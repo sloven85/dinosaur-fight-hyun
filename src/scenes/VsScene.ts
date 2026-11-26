@@ -54,6 +54,7 @@ export class VsScene extends BaseScene {
       const [loaded] = await Promise.all([
         Promise.all([loadCharacterAssets(context.assets, p1), loadCharacterAssets(context.assets, p2)]),
         preloadStages(context.assets, [getStage(context.session.stage)]),
+        this.preloadDot(context, p1, p2),
       ]);
       if (this.disposed) return;
       if (!loaded.every(hasDisplayableSprite)) {
@@ -63,6 +64,27 @@ export class VsScene extends BaseScene {
       this.characterAssets = loaded;
     } catch {
       if (!this.disposed) this.loadFailed = true;
+    }
+  }
+
+  /**
+   * 도트 빌드: 대전에 쓸 두 종의 도트 시트를 여기서 받아 둔다.
+   * 이게 없으면 대전 첫 프레임들이 옛 벡터 렌더러로 그려져 화면이 한 번 번쩍인다(정종길 11/27).
+   * 모듈은 동적 import로 받아 공개 베타(벡터) 번들에는 들어가지 않게 한다.
+   */
+  private async preloadDot(context: GameContext, p1: string, p2: string): Promise<void> {
+    if (!dotUiEnabled(import.meta.env.DEV, typeof location === 'undefined' ? '' : location.search)) return;
+    try {
+      const [{ preloadSpecies }, { preloadPixelStage }] = await Promise.all([
+        import('../rendering/pixel/SpriteStage'),
+        import('../rendering/pixel/PixelBackground'),
+      ]);
+      await Promise.all([
+        preloadSpecies(context.assets, [p1, p2]),
+        preloadPixelStage(context.assets, context.session.stage),
+      ]);
+    } catch {
+      // 도트 로딩이 실패해도 VS 화면은 그대로 진행한다(대전에서 옛 렌더러로 폴백).
     }
   }
 

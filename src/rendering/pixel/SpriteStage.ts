@@ -20,7 +20,40 @@ export { spriteStageEnabled } from './pilotFlag';
 interface IndexEntry { character: string; frames: number; sheet: [number, number] }
 interface SpeciesIndex { version: number; cell: [number, number]; footY: number; anchorX: number; scale: number; species: Record<string, IndexEntry> }
 
-async function loadSpecies(loader: AssetLoader, folder: string): Promise<SpriteAssets> {
+/** 대전 시작 전에 미리 받아 두는 캐시. 같은 폴더는 한 번만 읽는다(모듈 전역, 씬이 바뀌어도 유지). */
+const speciesAssets = new Map<string, Promise<SpriteAssets>>();
+let indexCache: Promise<SpeciesIndex | null> | null = null;
+
+function loadIndex(loader: AssetLoader): Promise<SpeciesIndex | null> {
+  if (!indexCache) indexCache = loader.loadJson<SpeciesIndex>(`${ROOT}index.json`);
+  return indexCache;
+}
+
+/**
+ * VS 화면에서 두 종의 도트 시트를 미리 받아 둔다.
+ * 이게 없으면 대전 첫 몇 프레임이 옛 렌더러(벡터)로 그려져 화면이 한 번 번쩍인다(정종길 11/27).
+ */
+export async function preloadSpecies(loader: AssetLoader, ids: readonly string[]): Promise<void> {
+  const index = await loadIndex(loader);
+  if (!index) return;
+  const folders = ids
+    .map((id) => Object.entries(index.species).find(([, entry]) => entry.character === id)?.[0])
+    .filter((folder): folder is string => !!folder);
+  await Promise.all(folders.map((folder) => loadSpecies(loader, folder).catch(() => null)));
+}
+
+function loadSpecies(loader: AssetLoader, folder: string): Promise<SpriteAssets> {
+  const cached = speciesAssets.get(folder);
+  if (cached) return cached;
+  const promise = readSpecies(loader, folder).catch((error: unknown) => {
+    speciesAssets.delete(folder);
+    throw error;
+  });
+  speciesAssets.set(folder, promise);
+  return promise;
+}
+
+async function readSpecies(loader: AssetLoader, folder: string): Promise<SpriteAssets> {
   const raw = await loader.loadJson<unknown>(`${ROOT}${folder}/manifest.json`);
   if (!raw) throw new Error(`${folder} manifest를 읽지 못했습니다.`);
   const manifest = parseSpriteManifest(raw);
@@ -166,7 +199,7 @@ export class SpriteStage {
 
   private async boot(): Promise<void> {
     try {
-      const raw = await this.loader.loadJson<SpeciesIndex>(`${ROOT}index.json`);
+      const raw = await loadIndex(this.loader);
       if (!raw) throw new Error('dev-art/species/index.json이 없습니다.');
       for (const [folder, entry] of Object.entries(raw.species)) this.byCharacter.set(entry.character, folder);
       const total = Object.values(raw.species).reduce((n, s) => n + s.frames, 0);

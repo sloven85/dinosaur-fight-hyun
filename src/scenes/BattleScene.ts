@@ -73,6 +73,10 @@ export class BattleScene extends BaseScene {
   private finishY = 600;
   private pixelPilot: PixelPilot | null = null;
   private spriteStage: SpriteStage | null = null;
+  /** 도트 재생기 화면인가(빌드 상수/개발 쿼리). 준비 전 프레임에 옛 렌더러가 새지 않게 한다. */
+  private dotView = false;
+  /** 도트 재생기 준비를 기다린 프레임 수(무한 대기 방지). */
+  private dotWaitFrames = 0;
   private disposed = false;
 
   constructor(private readonly characterAssets: [CharacterAssets, CharacterAssets] | null = null) {
@@ -93,6 +97,7 @@ export class BattleScene extends BaseScene {
     const dotView = DOT_PILOT_BUILD ||
       (import.meta.env.DEV && typeof location !== 'undefined' &&
         new URLSearchParams(location.search).get('pixelStage') === '1');
+    this.dotView = dotView;
     if (dotView) {
       void import('../rendering/pixel/SpriteStage').then(({ SpriteStage }) => {
         if (!this.disposed) this.spriteStage = new SpriteStage(context.assets);
@@ -132,6 +137,12 @@ export class BattleScene extends BaseScene {
   }
 
   protected tick(dt: number): void {
+    // 도트 재생기가 붙기 전 몇 프레임은 옛 벡터 화면이 그려진다(정종길 11/27 "순간순간 예전 화면").
+    // 준비될 때까지 경기를 멈추고 이전 화면(도트 VS)을 그대로 둔다. 1초 넘으면 옛 렌더러로 진행.
+    if (this.dotView && !this.spriteStage && this.dotWaitFrames < 60) {
+      this.dotWaitFrames += 1;
+      return;
+    }
     const input = this.context.input;
     const settings = this.context.settings.value;
     const stage = getStage(this.context.session.stage);
@@ -448,6 +459,8 @@ export class BattleScene extends BaseScene {
   }
 
   render(g: CanvasRenderingContext2D, width: number, height: number): void {
+    // 도트 준비 전에는 아무것도 덮어쓰지 않는다 — 캔버스에 남은 도트 VS 화면이 그대로 보인다.
+    if (this.dotView && !this.spriteStage && this.dotWaitFrames < 60) return;
     const stage = getStage(this.context.session.stage);
     const shake = this.shakeOffset();
 
