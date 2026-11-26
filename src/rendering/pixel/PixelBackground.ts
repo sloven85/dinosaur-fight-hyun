@@ -130,6 +130,24 @@ export interface PixelLayerSet {
   ground: CanvasImageSource;
 }
 
+/** VS 화면에서 경기장 레이어를 미리 받아 둔다 — 대전 첫 프레임부터 배경이 서게(정종길 11/27). */
+export async function preloadPixelStage(loader: AssetLoader, stage: string): Promise<void> {
+  if (!hasDotStageLayers(stage)) return;
+  try {
+    const raw = await loader.loadJson<PixelStageLayers>(`dev-art/stages/${stage}/layers.json`);
+    if (!raw?.layers) return;
+    stageSpecs.set(stage, raw);
+    await Promise.all((['far', 'mid', 'ground'] as const).map((name) => (
+      loader.loadImage(`dev-art/stages/${stage}/${layerRef(raw.layers[name]).file}`)
+    )));
+  } catch {
+    // 레이어가 없으면 대전 중에 준비된다(절차적 배경으로 시작).
+  }
+}
+
+/** VS 화면에서 받아 둔 레이어 정보 — 대전 첫 프레임부터 배경이 서게 한다. */
+const stageSpecs = new Map<string, PixelStageLayers>();
+
 export class PixelBackground {
   private readonly images = new Map<string, CanvasImageSource>();
   private readonly specs = new Map<string, PixelStageLayers>();
@@ -141,7 +159,7 @@ export class PixelBackground {
   /** 무대의 3레이어를 꺼낸다. 아직 없으면 로딩을 걸고 null(호출부는 대체 배경을 쓴다). */
   private layersFor(stage: string): PixelLayerSet | null {
     if (!hasDotStageLayers(stage)) return null;
-    const spec = this.specs.get(stage);
+    const spec = this.specs.get(stage) ?? this.adoptCached(stage);
     if (!spec) { this.ensure(stage); return null; }
     // 이미지는 '폴더/파일' 전체 경로로 보관한다 — 파일 이름만으로 찾으면 영원히 못 찾는다.
     const pathFor = (name: 'far' | 'mid' | 'ground'): string => `${this.root}${stage}/${layerRef(spec.layers[name]).file}`;
@@ -226,6 +244,19 @@ export class PixelBackground {
     }
     g.restore();
     return true;
+  }
+
+  /** 미리 받아 둔 레이어 정보를 즉시 채택한다(비동기 대기 없이 첫 프레임부터 그린다). */
+  private adoptCached(stage: string): PixelStageLayers | null {
+    const cached = stageSpecs.get(stage);
+    if (!cached) return null;
+    this.specs.set(stage, cached);
+    (['far', 'mid', 'ground'] as const).forEach((name) => {
+      const path = `${this.root}${stage}/${layerRef(cached.layers[name]).file}`;
+      const image = this.loader.image(path);
+      if (image) this.images.set(path, image);
+    });
+    return cached;
   }
 
   private ensure(stage: string): void {
