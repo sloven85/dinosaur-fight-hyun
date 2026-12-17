@@ -52,6 +52,15 @@ afterEach(() => {
 });
 
 describe('입력 엣지 처리', () => {
+  it('같은 틱 사이에 뗐다 다시 누른 공격을 한 번 더 전달한다', () => {
+    const { win, dispatch } = createFakeWindow();
+    const input = new InputManager(win);
+    dispatch('keydown', 'KeyF'); input.update();
+    dispatch('keyup', 'KeyF'); dispatch('keydown', 'KeyF'); input.update();
+    expect(input.isPressed(0, 'light')).toBe(true);
+    dispatch('keydown', 'KeyF'); input.update();
+    expect(input.isPressed(0, 'light')).toBe(false);
+  });
   it('두 틱 사이에 눌렸다 뗀 짧은 탭도 한 번은 전달한다', () => {
     const { win, dispatch } = createFakeWindow();
     const input = new InputManager(win);

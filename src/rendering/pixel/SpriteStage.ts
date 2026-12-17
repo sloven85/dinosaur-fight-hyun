@@ -4,11 +4,11 @@ import type { AssetLoader } from '../AssetLoader';
 import { renderPlaceholder, renderShadow } from '../FighterRenderer';
 import { LAYER_PARALLAX, PIXEL_ART_SCALE, PIXEL_VIEW_H, PIXEL_VIEW_W, PixelBackground, pixelScaleFor } from './PixelBackground';
 import {
-  ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, drawSpriteFrame, sampleFighter,
+  ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, drawSpriteFrame, sampleFighter, attackBaseline,
   parseSpriteManifest, type SpriteAssets, type SpriteState,
 } from './SpeciesSprite';
 import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
-import { contactOffsetArt } from './ContactAlign';
+import { contactOffsetArt, contactRamp } from './ContactAlign';
 import { DOT_PILOT_BUILD } from './pilotFlag';
 import { renderDotBackdrop } from './PixelStageFallback';
 
@@ -61,6 +61,21 @@ async function readSpecies(loader: AssetLoader, folder: string): Promise<SpriteA
   if (!image) throw new Error(`${folder} 시트 PNG를 읽지 못했습니다.`);
   if (manifest.frames.some((f) => f.x + f.w > image.naturalWidth || f.y + f.h > image.naturalHeight)) {
     throw new Error(`${folder} 시트 경계를 벗어난 프레임이 있습니다.`);
+  }
+  // 시트 하단의 투명 1~2줄을 로드 시 한 번만 보정한다. 두 팔레트 공통.
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.drawImage(image, 0, 0);
+    const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    for (const state of ['light', 'strong', 'special'] as const) {
+      for (const index of manifest.clips[state].frames) {
+        const frame = manifest.frames[index];
+        frame.anchor.y = attackBaseline(rgba, canvas.width, frame);
+      }
+    }
   }
   // 2P 팔레트 시트는 같은 크기·같은 프레임 좌표를 전제한다. 어긋나면 아예 쓰지 않는다.
   let p2: SpriteAssets['p2'];
@@ -264,6 +279,7 @@ export class SpriteStage {
       const folder = this.folderFor(f);
       if (folder) this.ensure(folder);
     });
+    if (this.panel.style.display === 'none') return;
     this.poseStep++;
     this.drawPreview();
 
@@ -343,8 +359,20 @@ export class SpriteStage {
     // 그림→판정 정합: 공격 중에는 접촉 프레임의 주둥이가 판정 앞끝에 닿도록 그림만 내민다.
     // 피해·사거리·상자 수치는 건드리지 않는다(마스터 조건 8044694).
     const move = fighter.state === 'attack' ? fighter.attack?.move : undefined;
-    const contactArt = move ? contactOffsetArt(fighter, move, assets.manifest) : 0;
-    const drawX = fighter.x + contactArt * scale * (fighter.facing === 1 ? 1 : -1);
+    let contactArt = move ? contactOffsetArt(fighter, move, assets.manifest) : 0;
+    if (fighter.duel && move?.kind === 'light' && fighter.attack) {
+      // 다단 물기도 각 판정 구간의 현재 그림 끝을 사용한다.
+      const tick = fighter.attack.frame;
+      const hits = move.script?.hits ?? [];
+      const box = (hits.find(h => tick <= h.to) ?? hits.at(-1))?.box;
+      if (box) {
+        const tip = (fighter.bodyFront + box.x + box.w) / scale;
+        contactArt = Math.round((tip - frame.w + frame.anchor.x) * contactRamp(move, tick));
+      }
+    }
+    const recoil = fighter.state === 'hit' ? -Math.round(fighter.reaction.torso.value * 2)
+      : fighter.state === 'guard' ? -Math.ceil(fighter.guardFrames / 4) : 0;
+    const drawX = fighter.x + (contactArt + recoil) * scale * fighter.facing;
     // 표식은 캐릭터 뒤(링)·앞(머리 마커)에 둔다. 미러가 아니면 그리지 않는다.
     // 링 72×10아트px, 위쪽을 접지선(=feetY)에 맞추고 두 발 중앙에 둔다.
     if (this.mirror) drawGroundRing(g, fighter.x, feetY, color, scale);
@@ -392,4 +420,3 @@ const FOLDER_LABEL: Record<string, string> = {
   trex: '티라노', trike: '트리케라', velo: '벨로키', spino: '스피노', anky: '안킬로', stego: '스테고',
   carno: '카르노', pachy: '파키', theri: '테리지노', dilo: '딜로포', brachio: '브라키오', ptera: '프테라',
 };
-

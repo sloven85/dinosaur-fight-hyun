@@ -73,6 +73,7 @@ export class BattleScene extends BaseScene {
   private finishY = 600;
   private pixelPilot: PixelPilot | null = null;
   private spriteStage: SpriteStage | null = null;
+  private readonly trail = [1, 1];
   /** 도트 재생기 화면인가(빌드 상수/개발 쿼리). 준비 전 프레임에 옛 렌더러가 새지 않게 한다. */
   private dotView = false;
   /** 도트 재생기 준비를 기다린 프레임 수(무한 대기 방지). */
@@ -111,7 +112,7 @@ export class BattleScene extends BaseScene {
     this.prevPhase = '';
     this.finishFrames = 0;
     // 다시 하기를 눌러 새 경기를 시작할 때도 저장된 난이도·도움 설정을 그대로 다시 읽는다.
-    const options = { difficulty: settings.difficulty, assist: settings.assist, specialCutin: true, partContacts: contactCandidate(), impactTiming: true };
+    const options = { difficulty: settings.difficulty, assist: settings.assist, specialCutin: true, partContacts: contactCandidate(), impactTiming: true, duel: dotView };
     this.match = this.characterAssets
       ? new Match(session.mode, session.characters, this.characterAssets, options)
       : new Match(session.mode, session.characters, undefined, options);
@@ -173,6 +174,11 @@ export class BattleScene extends BaseScene {
 
     const pixelFrozen = this.match.fighters.map(f => f.hitstopFrames > 0 || this.match.cutinFrames > 0);
     this.match.step(input, dt);
+    this.match.fighters.forEach((fighter, i) => {
+      const hp = fighter.health / fighter.maxHealth;
+      const hold = fighter.hitstopFrames > 0 || fighter.state === 'held';
+      this.trail[i] = Math.max(hp, this.trail[i] - (hold ? 0 : 0.006));
+    });
     this.pixelPilot?.step(this.match, pixelFrozen);
     this.spriteStage?.step(this.match, pixelFrozen);
     // 개발 서버 전용: ?devko=1이면 2P 체력을 1로(KO 연출 확인용). 배포 빌드에는 들어가지 않는다.
@@ -291,11 +297,13 @@ export class BattleScene extends BaseScene {
         attackerId: event.attackerId,
       });
       const sfx = sfxIdForEvent(event);
-      this.context.audio.playSfx(sfx === 'light' ? 'light_review' : sfx, 0.25);
+      const blocked = event.type === 'guard';
+      const gain = !this.dotView ? 0.25 : blocked ? 0.22 : event.kind === 'light' ? 0.3 : 0.46;
+      this.context.audio.playSfx(sfx === 'light' ? 'light_review' : sfx, gain);
 
       if (vibration) {
         const special = event.kind === 'special';
-        this.context.input.rumble(event.player, special ? 0.8 : 0.45, special ? 180 : 90);
+        this.context.input.rumble(event.player, blocked ? 0.18 : special ? 0.8 : 0.45, blocked ? 45 : special ? 180 : 90);
       }
       if (screenShake && event.type === 'hit' && (event.kind === 'heavy' || event.kind === 'special')) {
         this.triggerShake(event.kind === 'special' ? SHAKE_SPECIAL : SHAKE_HEAVY);
@@ -305,11 +313,11 @@ export class BattleScene extends BaseScene {
   }
 
   /** 직전 틱 상태(효과음 신호용). */
-  private cuePrev: { state: string; onGround: boolean; dash: number; holding: boolean; attackId: number; hit: boolean }[] = [];
+  private cuePrev: { state: string; onGround: boolean; dash: number; holding: boolean; attackId: number; hit: boolean; recovering: boolean }[] = [];
 
   /**
    * 몸 상태 변화로 효과음을 낸다(점프·착지·대시·다운·기상·잡기·헛방). 전투 규칙과 무관한 연출.
-   * 헛방: 기술이 끝났는데 아무것도 맞히지 못했을 때.
+   * 헛방: 마지막 유효 구간이 끝날 때 한 번. 도중에 맞아 끊긴 공격은 제외한다.
    */
   private playFighterCues(): void {
     const audio = this.context.audio;
@@ -324,9 +332,11 @@ export class BattleScene extends BaseScene {
         if (prev.state !== 'fallen' && f.state === 'fallen') audio.playSfx('knockdown');
         if (prev.state === 'fallen' && f.state !== 'fallen' && f.state !== 'down') audio.playSfx('getup');
         if (!prev.holding && f.holding) audio.playSfx('throw_grab');
-        if (prev.attackId !== 0 && prev.attackId !== attackId && !prev.hit) audio.playSfx('whiff');
+        const missed = f.duel && f.recovering && !hit && !prev.recovering;
+        const ended = prev.attackId !== 0 && prev.attackId !== attackId && !prev.hit && !prev.recovering && f.canAct();
+        if (missed || ended) audio.playSfx('whiff', f.duel ? 0.32 : 1);
       }
-      this.cuePrev[i] = { state: f.state, onGround: f.onGround, dash: f.dashFrames, holding: !!f.holding, attackId, hit };
+      this.cuePrev[i] = { state: f.state, onGround: f.onGround, dash: f.dashFrames, holding: !!f.holding, attackId, hit, recovering: f.duel && f.recovering };
     });
   }
 
@@ -531,6 +541,9 @@ export class BattleScene extends BaseScene {
         p1,
         p2,
         timeLeft: this.match.timeLeftSeconds,
+        trail: this.trail,
+        versus: this.context.session.mode === 'versus',
+        remapped: Object.keys(this.context.input.currentKeyMapping).length > 0,
         difficulty: this.match.difficulty,
         assist: this.match.assistActive,
         sprites: dotSprites(this.context.assets),

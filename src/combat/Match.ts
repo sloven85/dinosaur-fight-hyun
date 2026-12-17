@@ -93,6 +93,7 @@ export const SPECIAL_CUTIN_FRAMES = 36;
 
 /** 계획서 16절 프롬프트 5: 난이도·도움 설정·테스트용 난수원. */
 export interface MatchOptions {
+  duel?: boolean;
   difficulty?: CpuDifficulty;
   assist?: boolean;
   random?: () => number;
@@ -169,6 +170,7 @@ export class Match {
     this.fighters[0].opponent = this.fighters[1];
     for (const fighter of this.fighters) fighter.partContacts = options.partContacts === true;
     for (const fighter of this.fighters) fighter.impactTiming = this.impactTiming;
+    for (const fighter of this.fighters) fighter.duel = !!options.duel && !fighter.partContacts;
     this.fighters[1].opponent = this.fighters[0];
     // 동일 캐릭터일 때만 2P에 보조색을 적용해 구분한다.
     this.fighters[1].useAlternatePalette = this.mirrorMatch;
@@ -399,7 +401,7 @@ export class Match {
     a.clampToArena();
     b.clampToArena();
     // Transfer unresolved separation to the free fighter when the other is against a wall.
-    const remaining = supportsContact(a) && supportsContact(b) ? minGap - Math.abs(a.x - b.x) : 0;
+    const remaining = a.duel || (supportsContact(a) && supportsContact(b)) ? minGap - Math.abs(a.x - b.x) : 0;
     if (remaining > 0.01) {
       const sign = a.x <= b.x ? -1 : 1;
       a.x += sign * remaining; a.clampToArena();
@@ -408,7 +410,10 @@ export class Match {
     }
   }
 
-  pushWidth(f: Fighter): number { return supportsContact(f) ? f.data.displayHeight * 0.42 : f.bodyWidth; }
+  pushWidth(f: Fighter): number {
+    if (f.duel) return f.hurtFront * 1.9;
+    return supportsContact(f) ? f.data.displayHeight * 0.42 : f.bodyWidth;
+  }
 
   /** AABB candidate rejection only; a part sweep is always required for a pilot hit. */
   private touching(attacker: Fighter, defender: Fighter, legacy: Rect, groundArea = false): boolean {
@@ -574,7 +579,11 @@ export class Match {
         target.vy = 0;
         continue;
       }
-      target.x = holder.x + holder.facing * (holder.bodyFront + hold.x);
+      // 전신 도트는 파츠처럼 턱이 따로 늘어나지 않는다. 물고 흔드는 폭만 제한한다.
+      const offset = holder.duel && holder.data.id === 'tyrannosaurus'
+        ? holder.hurtFront + target.hurtFront * 0.47 + (hold.x - 190) * 0.28
+        : holder.bodyFront + hold.x;
+      target.x = holder.x + holder.facing * offset;
       target.y = Math.min(0, holder.y + hold.y);
       target.onGround = target.y >= 0;
       target.vy = 0;
@@ -616,6 +625,9 @@ export class Match {
   }
 
   private resolveScripts(): void {
+    // 약공격끼리 같은 틱에 닿으면 순서 때문에 2P 공격이 지워지지 않게 둘 다 수집한다.
+    const trade = this.fighters.every(f => f.duel && f.attack?.move.kind === 'light');
+    const strikes: (() => void)[] = [];
     for (const attacker of this.fighters) {
       const attack = attacker.attack;
       const script = attacker.activeScript;
@@ -687,7 +699,9 @@ export class Match {
         const guarded = !hit.unguardable && defender.isGuarding(attacker, hit.level ?? 'mid');
         // 밀려나는 방향은 '공격자에게서 멀어지는 쪽'(뒤돌아 꼬리로 칠 때도 맞다).
         const away: 1 | -1 = this.contacts.get(defender)?.direction ?? (defender.x >= attacker.x ? 1 : -1);
-        this.applyDamage(attacker, defender, hit, attack.move.kind, guarded, away, false);
+        if (trade) {
+          strikes.push(() => this.applyDamage(attacker, defender, hit, attack.move.kind, guarded, away, false, undefined, attack.attackId));
+        } else this.applyDamage(attacker, defender, hit, attack.move.kind, guarded, away, false);
       });
 
       // 사건: 해당 프레임에 한 번.
@@ -758,6 +772,7 @@ export class Match {
         }
       });
     }
+    for (const strike of strikes) strike();
   }
 
   private pushFx(
@@ -843,7 +858,22 @@ export class Match {
   ): void {
     if (!held && this.counterHit(attacker, defender)) return;
     if (!guarded && !held) defender.startImpactRecoil(moveKind, direction);
-    if(this.impactTiming) hit={...hit,hitstop:impactStop(attacker.data.id,moveKind,hit.hitstop,guarded,held)};
+    if (attacker.duel) {
+      const attack = attacker.attack;
+      if (!guarded && !held && attack && atX === undefined && moveKind === 'light') {
+        attack.confirmedAt = attack.frame;
+        if (defender.recovering) {
+          attacker.punishFrames = 32;
+          hit = { ...hit, hitstun: hit.hitstun + 4 };
+        }
+      }
+      const multi = (attack?.move.script?.hits?.length ?? 0) > 2;
+      const stop = held ? Math.min(hit.hitstop, 2) : guarded ? 3
+        : moveKind === 'light' ? 5 : multi ? 4 : moveKind === 'heavy' ? 8 : 9;
+      hit = { ...hit, hitstop: stop };
+    } else if (this.impactTiming) {
+      hit = { ...hit, hitstop: impactStop(attacker.data.id, moveKind, hit.hitstop, guarded, held) };
+    }
     const contact = this.contacts.get(defender);
     if (contact && !guarded && supportsContact(defender)) {
       react(defender, contact);
@@ -871,7 +901,7 @@ export class Match {
       defender.health = Math.max(GUARD_MIN_HEALTH, defender.health - damage);
       defender.kbPerFrame = (direction * Math.max(hit.knockback, 60) * GUARD_KNOCKBACK_RATIO) / KNOCKBACK_FRAMES;
       defender.kbFrames = KNOCKBACK_FRAMES;
-      defender.guardRecoil(GUARD_RECOIL_FRAMES);
+      defender.guardRecoil(attacker.duel && moveKind === 'light' ? 8 : GUARD_RECOIL_FRAMES);
     } else {
       defender.health = Math.max(0, defender.health - damage);
       attacker.meter = Math.min(MAX_METER, attacker.meter + METER_ON_HIT);
@@ -935,7 +965,7 @@ export class Match {
     const contact = this.contacts.get(defender);
     this.events.push({
       type: guarded ? 'guard' : 'hit',
-      x: contact?.x ?? atX ?? (attacker.x + defender.x) / 2,
+      x: contact?.x ?? atX ?? (defender.duel ? defender.x - direction * defender.hurtFront : (attacker.x + defender.x) / 2),
       y: contact?.y ?? defender.y - defender.bodyHeight * 0.55,
       region: contact?.region,
       part: contact?.part,

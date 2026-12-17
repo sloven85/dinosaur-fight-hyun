@@ -142,11 +142,27 @@ export class AIController implements FighterInput {
     const distance = Math.abs(toOpponent);
     const direction: 1 | -1 = toOpponent >= 0 ? 1 : -1;
     const profile = STYLE_PROFILES[self.data.cpuStyle] ?? STYLE_PROFILES.balanced;
-    const attackRange = self.reachOf(profile.prefer) + opponent.bodyWidth / 2 + RANGE_MARGIN;
+    const target = self.duel ? opponent.hurtFront : opponent.bodyWidth / 2 + RANGE_MARGIN;
+    const attackRange = self.reachOf(profile.prefer) + target;
+    const close = distance < self.reachOf('light') + target;
+    const recovering = opponent.recovering;
+    if (self.duel && this.difficulty === 'normal') {
+      if (self.canChain && this.random() < 0.6) {
+        this.pressed.add('heavy');
+        this.restMs = this.rollRest();
+        return;
+      }
+      if (recovering && close && self.canAct() && this.restMs <= 0 && this.random() < this.attackChance()) {
+        this.pressed.add('light');
+        this.restMs = this.rollRest();
+        return;
+      }
+    }
 
     // 상대가 공격 중이고 가까우면 가드를 고른다. 상대의 보이는 상태만 보고 판단한다.
     const guardReach = self.reachOf('heavy') + self.bodyWidth + GUARD_REACTION_MARGIN;
-    if (opponent.state === 'attack' && distance <= guardReach && this.random() < profile.guard) {
+    const punishWindow = self.duel && this.difficulty === 'normal' && recovering;
+    if (opponent.state === 'attack' && !punishWindow && distance <= guardReach && this.random() < profile.guard) {
       this.holdAway(direction);
       return;
     }
