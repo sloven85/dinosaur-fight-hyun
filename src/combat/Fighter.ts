@@ -22,6 +22,7 @@ import type { Action } from '../input/actions';
 import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
 import { spriteScale } from '../rendering/rig';
+import { FRONT, quickLight } from './duel';
 import { contactPilotMove } from './chargePilot';
 import { expandedPilotMove } from './expandedPilot';
 import { bitePilotMove, alignCloseBite } from './bitePilot';
@@ -208,6 +209,28 @@ export class Fighter {
 
   // --- 판정 상자 ---
   impactTiming = false;
+  duel = false;
+  punishFrames = 0;
+  private jumpBuffer = 0;
+
+  get recovering(): boolean {
+    const a = this.attack;
+    const s = a?.move.script;
+    if (!a || !s || this.holding || this.state !== 'attack') return false;
+    if (s.grab) return !!a.script?.grabResolved && !a.script.grabbed;
+    if (s.counter || !s.hits?.length) return false;
+    return s.hits.every(h => a.frame > h.to);
+  }
+
+  get hurtFront(): number {
+    return this.duel ? FRONT[this.data.id] * 4 : this.bodyFront;
+  }
+
+  get canChain(): boolean {
+    const a = this.attack;
+    return this.duel && this.onGround && this.state === 'attack' && a?.move.kind === 'light'
+      && a.confirmedAt !== undefined && a.frame - a.confirmedAt < 8;
+  }
   private frozenAttack: AttackKind | null = null;
   private frozenAge = 0;
 
@@ -310,7 +333,7 @@ export class Fighter {
 
     const crouch = this.state === 'crouch' ? CROUCH_HEIGHT_RATIO : 1;
     const left = box.left;
-    const right = box.right;
+    const right = this.hurtFront;
     const top = box.top * crouch;
     const bottom = box.bottom;
 
@@ -440,6 +463,9 @@ export class Fighter {
     this.landedThisStep = false;
     if (this.state === 'down' || this.state === 'victory') return;
 
+    if (this.duel && input.isPressed(this.player, 'up')) this.jumpBuffer = 5;
+    if (this.punishFrames > 0) this.punishFrames--;
+
     if (this.hitstopFrames > 0) {
       if (this.impactTiming) {
         for (const kind of ['light', 'heavy', 'special'] as const) {
@@ -466,6 +492,10 @@ export class Fighter {
     // 붙잡힌 동안 위치는 잡은 쪽(Match)이 정한다.
     if (this.state === 'held') {
       this.readInput(input);
+      if (this.duel) {
+        this.jumpBuffer = 0;
+        this.bufferedAttack = null;
+      }
       return;
     }
 
@@ -474,12 +504,12 @@ export class Fighter {
 
     this.readInput(input);
     if (this.impactTiming && this.frozenAttack) {
-      if (this.canAct()) {
+      if (this.canAct() || this.canChain) {
         this.bufferAttack(this.frozenAttack);
         this.frozenAttack = null;
       }
     }
-    this.tickBuffer();
+    if (!this.duel) this.tickBuffer();
 
     if (this.kbFrames > 0) {
       this.x += this.kbPerFrame;
@@ -523,13 +553,21 @@ export class Fighter {
         if (this.guardFrames <= 0) this.state = 'idle';
         break;
       case 'attack':
-        this.advanceAttack();
+        if (this.canChain && (this.bufferedAttack === 'heavy' ||
+            (this.bufferedAttack === 'special' && this.isMeterFull()))) {
+          this.endAttack();
+          this.tryStartAttack();
+        } else this.advanceAttack();
         break;
       default:
         if (!this.tryStartAttack()) this.updateFreeMovement();
         break;
     }
 
+    if (this.duel) {
+      this.tickBuffer();
+      if (this.jumpBuffer > 0) this.jumpBuffer--;
+    }
     if (!this.scriptOwnsHeight()) this.applyGravity();
     this.clampToArena();
   }
@@ -694,6 +732,10 @@ export class Fighter {
   }
 
   resetForRound(x: number, facing: 1 | -1): void {
+    this.punishFrames = 0;
+    this.jumpBuffer = 0;
+    this.lastTapDir = 0;
+    this.prevLeftHeld = this.prevRightHeld = false;
     this.biteAnchor = null;
     this.reaction = newReaction();
     this.lastContact = null;
@@ -755,10 +797,10 @@ export class Fighter {
     const player = this.player;
     this.inputLeft = input.isHeld(player, 'left');
     this.inputRight = input.isHeld(player, 'right');
-    this.inputUp = input.isPressed(player, 'up');
+    this.inputUp = input.isPressed(player, 'up') || this.jumpBuffer > 0;
     this.inputUpHeld = input.isHeld(player, 'up');
     this.inputDown = input.isHeld(player, 'down');
-    this.readDashTap();
+    this.readDashTap(input);
 
     // A newer press supersedes an older press saved during hitstop.
     if (this.impactTiming && ['light', 'heavy', 'special'].some(kind => input.isPressed(player, kind as AttackKind))) {
@@ -771,9 +813,9 @@ export class Fighter {
   }
 
   /** 좌·우를 새로 누른 순간을 기록하고, 같은 방향을 DASH_TAP_WINDOW 안에 두 번 누르면 대시를 시작한다. */
-  private readDashTap(): void {
-    const tapLeft = this.inputLeft && !this.prevLeftHeld;
-    const tapRight = this.inputRight && !this.prevRightHeld;
+  private readDashTap(input: FighterInput): void {
+    const tapLeft = this.inputLeft && (!this.prevLeftHeld || input.isPressed(this.player, 'left'));
+    const tapRight = this.inputRight && (!this.prevRightHeld || input.isPressed(this.player, 'right'));
     this.prevLeftHeld = this.inputLeft;
     this.prevRightHeld = this.inputRight;
     this.lastTapAge += 1;
@@ -826,6 +868,7 @@ export class Fighter {
     }
 
     let move = this.partContacts ? expandedPilotMove(contactPilotMove(this.moves[kind])) : this.moves[kind];
+    if (this.duel && kind === 'light') move = quickLight(move);
     if (this.partContacts && this.assets.parts?.rig.parts.backing) {
       move = alignCloseBite(bitePilotMove(move), this.opponent ? Math.abs(this.opponent.x-this.x) : 540);
     }
@@ -895,7 +938,7 @@ export class Fighter {
 
   private updateFreeMovement(): void {
     const direction = (this.inputRight ? 1 : 0) - (this.inputLeft ? 1 : 0);
-    const speed = BASE_MOVE_SPEED * this.data.speedScale * FIXED_DT;
+    const speed = BASE_MOVE_SPEED * this.data.speedScale * FIXED_DT * (this.duel ? 1.15 : 1);
 
     if (this.onGround) {
       if (this.dashFrames > 0) {
@@ -906,6 +949,7 @@ export class Fighter {
         this.dashFrames -= 1;
         this.state = 'walk';
         if (this.inputUp) {
+          this.jumpBuffer = 0;
           this.dashFrames = 0;
           this.vy = JUMP_VELOCITY;
           this.onGround = false;
@@ -922,6 +966,7 @@ export class Fighter {
       this.x += direction * speed;
 
       if (this.inputUp) {
+        this.jumpBuffer = 0;
         this.vy = JUMP_VELOCITY;
         this.onGround = false;
         this.state = 'jump';

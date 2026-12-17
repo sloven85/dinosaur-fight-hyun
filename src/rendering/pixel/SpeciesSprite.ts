@@ -47,6 +47,17 @@ export interface SpriteClip {
   artLabel: string;
 }
 
+/** 공격 시트만 사용. 의도적인 공중 여백은 그대로 두고 두 줄 이내만 보정한다. */
+export function attackBaseline(rgba: Uint8ClampedArray, stride: number, f: SpriteFrame): number {
+  for (let row = f.h - 1; row >= Math.max(0, f.h - 3); row--) {
+    const start = (f.y + row) * stride + f.x;
+    for (let col = 0; col < f.w; col++) {
+      if (rgba[(start + col) * 4 + 3]) return row + 1;
+    }
+  }
+  return f.anchor.y;
+}
+
 export interface SpriteManifest {
   version: 1;
   character: string;

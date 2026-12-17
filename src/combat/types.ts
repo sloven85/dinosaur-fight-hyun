@@ -62,6 +62,7 @@ export interface MoveData {
 
 /** 공격 1회분. attackId로 같은 공격이 같은 상대를 두 번 때리지 않게 한다(계획서 3절). */
 export interface AttackInstance {
+  confirmedAt?: number;
   readonly move: MoveData;
   readonly attackId: number;
   frame: number;

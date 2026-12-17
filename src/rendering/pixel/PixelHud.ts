@@ -16,6 +16,9 @@ import type { DotSpritesApi } from './DotSprites';
 import { DOT, DOT_K_BATTLE, box, dither, inDotGrid, outline, panel, text } from './PixelStyle';
 
 export interface HudView {
+  trail?: readonly number[];
+  versus?: boolean;
+  remapped?: boolean;
   p1: Fighter;
   p2: Fighter;
   timeLeft: number;
@@ -81,12 +84,16 @@ function blockBar(
   g: CanvasRenderingContext2D,
   x: number, y: number, w: number, h: number,
   ratio: number, color: string, mirrored: boolean,
+  trail = 0,
 ): void {
   box(g, x, y, w, h, DOT.ink);
   box(g, x + 1, y + 1, w - 2, h - 2, DOT.hpBack);
   const clamped = Math.max(0, Math.min(1, ratio));
   const inner = w - 2;
   const filled = Math.round(inner * clamped);
+  const lost = Math.round(inner * trail) - filled;
+  if (lost > 0) box(g, mirrored ? x + 1 + inner - filled - lost : x + 1 + filled,
+    y + 1, lost, h - 2, DOT.p1);
   const block = 4;
   const count = Math.floor(filled / block);
   for (let i = 0; i < count; i++) {
@@ -171,7 +178,7 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, height:
       portrait(c, sprites, fighter.data.id, edge(mirrored, 4, 52), 4, 52, fighter.useAlternatePalette, accent);
 
       // 체력: 가운데에서 바깥으로 줄어드는 방향(1P 왼쪽 정렬, 2P 오른쪽 정렬).
-      blockBar(c, edge(mirrored, 62, 138), 6, 138, 12, ratio, DOT.hp, mirrored);
+      blockBar(c, edge(mirrored, 62, 138), 6, 138, 12, ratio, DOT.hp, mirrored, view.trail?.[fighter.player]);
 
       // 1P/2P 색 표식(체력바 바로 아래 얇은 띠).
       box(c, edge(mirrored, 62, 34), 19, 34, 2, accent);
@@ -180,7 +187,11 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, height:
       const meterW = 70;
       const ready = fighter.meter >= MAX_METER;
       blockBar(c, edge(mirrored, 62, meterW), 23, meterW, 6, fighter.meter / MAX_METER, ready ? DOT.gold : DOT.moss, mirrored);
-      if (ready) {
+      if (!ready && fighter.specialFlashFrames > 0) {
+        text(c, '게이지 부족', anchor(mirrored, 136), 21, {
+          size: 9, color: DOT.gold, align: mirrored ? 'right' : 'left',
+        });
+      } else if (ready) {
         text(c, SPECIAL_READY_LABEL, anchor(mirrored, 136), 21, {
           size: 9, color: DOT.gold, align: mirrored ? 'right' : 'left',
         });
@@ -199,7 +210,9 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, height:
     text(c, `${view.timeLeft}`, VIEW_W / 2, 9, { size: 16, color: DOT.gold, align: 'center' });
 
     // 1인 대전에서만 난이도·도움을 가운데 아래에 알려 준다(양쪽 이름표·라운드 점과 겹치지 않는 자리).
-    if (view.difficulty === 'easy' || view.assist) {
+    if (view.versus) {
+      text(c, '1P vs 2P', VIEW_W / 2, 49, { size: 9, color: DOT.dim, align: 'center' });
+    } else {
       const label = `난이도 ${view.difficulty === 'easy' ? '쉬움' : '보통'}${view.assist ? ' · 도움 켜짐' : ''}`;
       text(c, label, VIEW_W / 2, 49, { size: 9, color: DOT.dim, align: 'center' });
     }
@@ -214,7 +227,15 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, height:
         size: 10, color: mark.color, align: mirrored ? 'right' : 'left',
       });
     }
-    text(c, 'F/G/H · J/K/L · Esc', VIEW_W / 2, 256, { size: 8, color: DOT.stone, align: 'center' });
+    const chain = p1.canChain ? '1P' : p2.canChain ? '2P' : '';
+    const punish = p1.punishFrames ? '1P' : p2.punishFrames ? '2P' : '';
+    const tip = punish ? `${punish} 반격 성공!`
+      : chain ? `${chain} 명중!  강공격으로 연계`
+      : p1.state === 'guard' || p2.state === 'guard' ? '가드!  상대가 빈틈을 보이면 약공격'
+      : view.remapped ? '뒤·아래 방어  /  방향 두 번 대시  /  약공격 명중 후 강공격'
+      : view.timeLeft % 8 >= 4 ? '이동 WASD · 방향키   /   약·강·특수 FGH · JKL'
+      : '뒤·아래 방어   /   좌우 두 번 대시   /   위 점프';
+    text(c, tip, VIEW_W / 2, 255, { size: 9, color: chain || punish ? DOT.gold : DOT.dim, align: 'center' });
   });
 }
 

@@ -122,7 +122,7 @@ export class InputManager {
       if (slot.padIndex !== null) {
         this.applyGamepad(next, pads[slot.padIndex] ?? null);
       }
-      this.commit(slot, next);
+      this.commit(slot, next, tapped);
     }
 
     if (this.blockFrames > 0) {
@@ -349,12 +349,13 @@ export class InputManager {
     }
   }
 
-  private commit(slot: PlayerSlot, next: HeldMap): void {
+  private commit(slot: PlayerSlot, next: HeldMap, tapped: ReadonlySet<string>): void {
     for (const action of ACTIONS) {
       const state = slot.states[action];
       const previous = slot.held[action];
       const current = next[action];
-      state.pressed = current && !previous;
+      // 틱 사이에 뗐다 다시 누르면 held는 그대로지만 새 누름은 살아 있다.
+      state.pressed = current && (!previous || slot.keyboard[action].some(code => tapped.has(code)));
       state.released = !current && previous;
       state.held = current;
       slot.held[action] = current;

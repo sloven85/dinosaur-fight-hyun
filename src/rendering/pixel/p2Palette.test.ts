@@ -2,6 +2,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { Match } from '../../combat/Match';
+import { FRONT } from '../../combat/duel';
+import { attackBaseline } from './SpeciesSprite';
 import { getMove } from '../../data';
 import { parseSpriteManifest, spriteSheetFor, type SpriteAssets } from './SpeciesSprite';
 import { HEAD_MARKER_SIZE, PLAYER_COLORS, RING_H, RING_W, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
@@ -109,6 +111,22 @@ describe('2P 미러 색 — 12종 전부 팔레트 교체(런타임 tint 금지)
     expect([b.width, b.height]).toEqual([a.width, a.height]);
     const alpha = (s: Sheet): Buffer => Buffer.from(s.rgba.filter((_v, i) => i % 4 === 3));
     expect(alpha(b).equals(alpha(a))).toBe(true);
+    const m = manifestOf(folder);
+    const idle = m.frames[m.clips.idle.frames[0]];
+    expect(idle.w - idle.anchor.x).toBe(FRONT[m.character]);
+    const pixels = new Uint8ClampedArray(a.rgba.buffer);
+    for (const state of ['light', 'strong', 'special'] as const) {
+      for (const index of m.clips[state].frames) {
+        const f = m.frames[index];
+        const base = attackBaseline(pixels, a.width, f);
+        const opaque = (row: number) => {
+          const start = ((f.y + row) * a.width + f.x) * 4;
+          return pixels.subarray(start, start + f.w * 4).some((v, i) => i % 4 === 3 && v > 0);
+        };
+        expect(opaque(base - 1)).toBe(true);
+        for (let row = base; row < f.h; row++) expect(opaque(row)).toBe(false);
+      }
+    }
   });
 
   it.each(FOLDERS)('%s: 색 하나가 색 하나로만 바뀐다(전수 치환)', (folder) => {
