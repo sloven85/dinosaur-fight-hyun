@@ -24,6 +24,7 @@ import {
   type CpuDifficulty,
 } from '../core/settings';
 import type { GameMode } from '../core/session';
+import { closing, overlapPoint } from './contactBeat';
 import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
 import { Fighter, NULL_INPUT, type FighterInput } from './Fighter';
@@ -72,6 +73,10 @@ export type RoundPhase = 'intro' | 'fight' | 'roundOver' | 'matchOver';
  * 이벤트는 보이는 연출 전용이라 전투 수치에 영향을 주지 않는다.
  */
 export interface MatchEvent {
+  hurtAtContact?: Rect;
+  boxAtContact?: Rect;
+  grip?: 'catch' | 'release';
+  dot?: { x: number; y: number; projectile: boolean; move: AttackKind };
   /** fx = 기술 스크립트가 낸 화면 연출(흔들림·먼지·충격파·물보라·번쩍). stun = 기절 시작. */
   type: 'hit' | 'guard' | 'ko' | 'fx' | 'stun' | 'special';
   fx?: 'shake' | 'dust' | 'shockwave' | 'splash' | 'flash' | 'slash' | 'feathers';
@@ -146,6 +151,11 @@ export class Match {
   private readonly impactTiming: boolean;
   /** 지금 날아가는 투사체. */
   projectiles: Projectile[] = [];
+  // Sample both bodies after motion but before hit, guard, launch or grip.
+  beforeCollision?: (match:Match)=>void;
+  flightContact?: (p:Projectile,target:Fighter)=>{x:number;y:number}|undefined;
+  strikeContact?: (target:Fighter)=>{x:number;y:number}|undefined;
+  readonly lastFlight: Projectile[]=[];
 
   constructor(
     private readonly mode: GameMode,
@@ -228,6 +238,7 @@ export class Match {
   }
 
   step(input: FighterInput, dt: number): void {
+    this.lastFlight.length=0;
     this.phaseFrames += 1;
 
     switch (this.phase) {
@@ -267,6 +278,7 @@ export class Match {
         this.updateHeld();
         this.updateFacing();
         this.separate();
+        this.beforeCollision?.(this);
         this.resolveScripts();
         this.updateHeld();
         this.stepProjectiles(dt);
@@ -553,6 +565,20 @@ export class Match {
         continue;
       }
       const hold = holder.holdOffset();
+      const lift = holder.attack?.script?.hornLift;
+      if (lift) {
+        const t = (holder.attack!.frame - 30) / 22;
+        const ease = (v: number) => v*v*(3-2*v);
+        // Both calls per tick sample the same curve, never accumulate deltas.
+        holder.x = lift.from + (lift.to - lift.from) * ease(t);
+        target.x = lift.x + (lift.landing - lift.x) * ease(t*t*(1.6-.6*t));
+        target.y = t < .65 ? lift.y + (-396 - lift.y)*ease(Math.min(1,t/.53))
+          : -396 + (396 + hold.y)*ease((t-.65)/.35);
+        target.vy = 0;
+        target.onGround = target.y >= 0;
+        target.facing = (t < .62 ? -holder.facing : holder.facing) as 1|-1;
+        continue;
+      }
       if (integratedBite(holder) && target.biteAnchor) {
         const anchor = target.biteAnchor;
         const mouth = contactPose(holder).mouth;
@@ -580,7 +606,9 @@ export class Match {
         continue;
       }
       // 전신 도트는 파츠처럼 턱이 따로 늘어나지 않는다. 물고 흔드는 폭만 제한한다.
-      const offset = holder.duel && holder.data.id === 'tyrannosaurus'
+      const offset = holder.attack?.move.id === 'grab'
+        ? holder.hurtFront + target.hurtFront * .72 + (hold.x - 190) * .5
+        : holder.duel && holder.data.id === 'tyrannosaurus'
         ? holder.hurtFront + target.hurtFront * 0.47 + (hold.x - 190) * 0.28
         : holder.bodyFront + hold.x;
       target.x = holder.x + holder.facing * offset;
@@ -600,6 +628,15 @@ export class Match {
     return { left, right: left + box.w, top, bottom: top + box.h };
   }
 
+  // The authored box limits reach. Only the painted weapon cell can confirm
+  // a strike within that reach; ground waves retain their area test.
+  private weaponBox(target:Fighter,broad:Rect):Rect|undefined {
+    if(!this.strikeContact)return broad;
+    const tip=this.strikeContact(target);
+    if(tip)return {left:tip.x-2,right:tip.x+2,top:tip.y-2,bottom:tip.y+2};
+    return undefined;
+  }
+
   /** 디버그 표시용: 지금 프레임에 켜진 스크립트 판정 상자. */
   scriptHitboxes(fighter: Fighter): Rect[] {
     const script = fighter.activeScript;
@@ -607,10 +644,11 @@ export class Match {
     if (!script) return [];
     const boxes: Rect[] = [];
     for (const hit of script.hits ?? []) {
-      if (hit.box && frame >= hit.from && frame <= hit.to) boxes.push(this.scriptBoxRect(fighter, hit.box));
+      if (hit.onCounter && !fighter.attack?.script?.countered) continue;
+      if (hit.box && closing(frame, hit)) boxes.push(this.scriptBoxRect(fighter, hit.box));
     }
     const grab = script.grab;
-    if (grab && frame >= grab.from && frame <= grab.to) boxes.push(this.scriptBoxRect(fighter, grab.box));
+    if (grab && closing(frame, grab)) boxes.push(this.scriptBoxRect(fighter, grab.box));
     return boxes;
   }
 
@@ -628,7 +666,11 @@ export class Match {
     // 약공격끼리 같은 틱에 닿으면 순서 때문에 2P 공격이 지워지지 않게 둘 다 수집한다.
     const trade = this.fighters.every(f => f.duel && f.attack?.move.kind === 'light');
     const strikes: (() => void)[] = [];
-    for (const attacker of this.fighters) {
+    // A same-tick strike interrupts the common throw regardless of seat.
+    const order = this.p1.attack?.move.id === 'grab' ? [this.p2, this.p1] : this.fighters;
+    const clash = this.fighters.every(f => f.attack?.move.id === 'grab' && f.attack.frame === f.attack.move.startupFrames &&
+      this.scriptHitboxes(f).some(box => rectsOverlap(box, this.opponentOf(f).hurtbox())));
+    for (const attacker of order) {
       const attack = attacker.attack;
       const script = attacker.activeScript;
       const run = attack?.script;
@@ -639,15 +681,27 @@ export class Match {
 
       // 잡기: 구간 안에 닿으면 붙잡고 성공 경로로, 끝까지 못 잡으면 헛방 경로로.
       const grab = script.grab;
-      if (grab && !run.grabResolved && f >= grab.from && f <= grab.to) {
+      if (grab && !run.grabResolved && closing(f, grab)) {
+        const reach = this.scriptBoxRect(attacker, grab.box);
+        const gripBox=this.weaponBox(defender,reach);
         const touch =
+          (!attacker.duel || (attack.move.id === 'grab' ? defender.throwable && !clash :
+            !defender.throwGrace && !['guard','hit','stun'].includes(defender.state))) &&
           this.canBeTouched(defender) &&
           defender.state !== 'held' &&
-          this.touching(attacker, defender, this.scriptBoxRect(attacker, grab.box));
-        if (touch) {
+          gripBox && this.touching(attacker, defender, reach);
+        if (touch && gripBox) {
+          const capturedHurt=defender.hurtbox();
+          if (attacker.duel) {
+            const hurt = capturedHurt;
+            this.events.push({ type: 'fx', grip: 'catch', player: defender.player, direction: attacker.facing,
+              kind: attack.move.kind, hurtAtContact: hurt, boxAtContact: gripBox,
+              ...overlapPoint(gripBox, hurt, attacker.facing) });
+          }
           if (supportsContact(defender)) defender.lastContact = this.contacts.get(defender) ?? null;
           run.grabResolved = true;
           run.grabbed = true;
+          if (attacker.duel) defender.dashFrames = 0;
           defender.releaseHold();
           defender.attack = null;
           defender.scriptVisual = null;
@@ -662,14 +716,26 @@ export class Match {
               y: (-m[1] * dx + m[0] * dy) / det, dx: c.x - mouth.x, dy: c.y - mouth.y };
           }
           attacker.holding = defender;
+          if (attacker.duel && attack.move.id === 'triceratops_heavy') {
+            // Reserve room for separation *and* the facing change before the throw.
+            const dir = attacker.facing, gap = (this.pushWidth(attacker)+this.pushWidth(defender))/2;
+            const wall = defender.arenaX(-dir*Infinity,dir);
+            const to = attacker.arenaX(attacker.arenaX(dir*Math.max(dir*attacker.x,dir*wall+gap),dir),-dir);
+            run.hornLift = { from: attacker.x, to, x: defender.x, y: defender.y, landing: to-dir*gap };
+          }
           if (grab.success !== undefined && !integratedBite(attacker)) attack.frame = grab.success;
           attacker.applyScriptFrame();
           this.updateHeld();
           this.pushFx(attacker, 'dust', 1);
           continue;
         }
-        if (f === grab.to) {
+        if (f === grab.to || clash) {
           run.grabResolved = true;
+          // Only the failed branch lasts through jump landing + smash startup.
+          if (attack.move.id === 'grab') {
+            script.frames = grab.miss + 55;
+            attack.move.recoveryFrames = script.frames - grab.to - 1;
+          }
           attack.frame = grab.miss;
           attacker.applyScriptFrame();
           continue;
@@ -678,11 +744,11 @@ export class Match {
 
       // 다단히트: 판정마다 한 번씩.
       (script.hits ?? []).forEach((hit, index) => {
-        if (run.landed.has(index) || f < hit.from || f > hit.to) return;
+        if (run.landed.has(index) || !closing(f, hit)) return;
         // 반격 성공 실행에서만 들어가는 판정(안킬로 철벽 반격의 후속타).
         if (hit.onCounter && !run.countered) return;
         if (hit.target === 'held') {
-          if (attacker.holding === defender) {
+          if (attacker.holding === defender && (!this.strikeContact||this.strikeContact(defender))) {
             if (supportsContact(attacker) && defender.lastContact) {
               const weapon = contactPose(attacker).weapon[0];
               this.contacts.set(defender, { ...defender.lastContact, x: weapon.x, y: weapon.y, direction: attacker.facing });
@@ -694,14 +760,16 @@ export class Match {
         }
         if (!hit.box || !this.canBeTouched(defender, hit.otg) || defender.state === 'held') return;
         if (hit.groundOnly && !defender.onGround) return;
-        if (!this.touching(attacker, defender, this.scriptBoxRect(attacker, hit.box), !!hit.groundOnly)) return;
+        const reach = this.scriptBoxRect(attacker, hit.box);
+        const box=hit.groundOnly?reach:this.weaponBox(defender,reach);
+        if (!box||!this.touching(attacker, defender, reach, !!hit.groundOnly)) return;
         run.landed.add(index);
         const guarded = !hit.unguardable && defender.isGuarding(attacker, hit.level ?? 'mid');
         // 밀려나는 방향은 '공격자에게서 멀어지는 쪽'(뒤돌아 꼬리로 칠 때도 맞다).
         const away: 1 | -1 = this.contacts.get(defender)?.direction ?? (defender.x >= attacker.x ? 1 : -1);
         if (trade) {
-          strikes.push(() => this.applyDamage(attacker, defender, hit, attack.move.kind, guarded, away, false, undefined, attack.attackId));
-        } else this.applyDamage(attacker, defender, hit, attack.move.kind, guarded, away, false);
+          strikes.push(() => this.applyDamage(attacker, defender, hit, attack.move.kind, guarded, away, false, undefined, attack.attackId, box));
+        } else this.applyDamage(attacker, defender, hit, attack.move.kind, guarded, away, false, undefined, undefined, box);
       });
 
       // 사건: 해당 프레임에 한 번.
@@ -747,14 +815,16 @@ export class Match {
               this.contacts.set(target, { ...target.lastContact, x: weapon.x, y: weapon.y });
             }
             attacker.releaseHold();
-            if (event.behind && !supportsContact(attacker)) {
+            if (!run.hornLift && event.behind && !supportsContact(attacker)) {
               target.x = attacker.x - attacker.facing * (attacker.bodyWidth * 0.5);
             }
             const dir = event.behind ? -attacker.facing : attacker.facing;
             target.health = Math.max(0, target.health - Math.round(event.damage * attacker.data.damageScale));
             target.launch(dir * event.vx, event.vy, event.knockdown);
             attacker.meter = Math.min(MAX_METER, attacker.meter + METER_ON_HIT);
-            this.pushHitEvent(attacker, target, attack.move.kind, false, dir as 1 | -1);
+            const rect = attacker.duel ? target.hurtbox() : undefined;
+            this.pushHitEvent(attacker, target, attack.move.kind, false, dir as 1 | -1, undefined,
+              rect ? { x:(rect.left+rect.right)/2, y:(rect.top+rect.bottom)/2, projectile:false, move:attack.move.kind } : undefined, true, rect);
             break;
           }
           case 'swap': {
@@ -830,10 +900,12 @@ export class Match {
         !(p.spec.groundOnly && !target.onGround) &&
         (regions ? !!projectileContact : rectsOverlap(box, target.hurtbox()))
       ) {
+        const ink=this.flightContact?.(p,target);
+        if(this.flightContact&&!ink){alive.push(p);continue;}
         if (projectileContact) this.contacts.set(target, projectileContact);
         const guarded = !p.spec.unguardable && target.isGuarding(owner, p.spec.level ?? 'mid');
-        this.applyDamage(owner, target, p.spec, p.kind, guarded, p.facing, false, p.x, p.attackId);
-        if (!p.spec.pierce) continue;
+        this.applyDamage(owner, target, p.spec, p.kind, guarded, p.facing, false, p.x, p.attackId, box,ink);
+        if (!p.spec.pierce) {this.lastFlight.push(p);continue;}
         p.spent = true;
       }
       alive.push(p);
@@ -855,8 +927,18 @@ export class Match {
     held: boolean,
     atX?: number,
     sourceAttackId?: number,
+    box?: Rect,
+    ink?: {x:number;y:number},
   ): void {
     if (!held && this.counterHit(attacker, defender)) return;
+    if (defender.duel) defender.dashFrames = 0;
+    // Capture the overlap before recoil; a projectile can land during a different move.
+    const hurt = attacker.duel ? defender.hurtbox() : undefined;
+    const dot = hurt && box ? {
+      ...(ink??overlapPoint(box, hurt, direction)),
+      projectile: atX !== undefined, move: moveKind,
+    } : held && attacker.duel ? { x: defender.x, y: defender.y - defender.bodyHeight / 2,
+      projectile: false, move: moveKind } : undefined;
     if (!guarded && !held) defender.startImpactRecoil(moveKind, direction);
     if (attacker.duel) {
       const attack = attacker.attack;
@@ -894,7 +976,7 @@ export class Match {
       defender.fallenFrames = Math.max(defender.fallenFrames, 24);
       attacker.hitstopFrames = hit.hitstop;
       defender.hitstopFrames = hit.hitstop;
-      this.pushHitEvent(attacker, defender, hit.fx ?? moveKind, false, direction, atX);
+      this.pushHitEvent(attacker, defender, hit.fx ?? moveKind, false, direction, atX, dot, false, hurt, box);
       return;
     }
     if (guarded) {
@@ -951,7 +1033,7 @@ export class Match {
 
     attacker.hitstopFrames = hit.hitstop;
     defender.hitstopFrames = hit.hitstop;
-    this.pushHitEvent(attacker, defender, hit.fx ?? moveKind, guarded, direction, atX);
+    this.pushHitEvent(attacker, defender, hit.fx ?? moveKind, guarded, direction, atX, dot, false, hurt, box);
   }
 
   private pushHitEvent(
@@ -961,9 +1043,15 @@ export class Match {
     guarded: boolean,
     direction: 1 | -1,
     atX?: number,
+    dot?: MatchEvent['dot'],
+    release = false,
+    hurtAtContact?: Rect, boxAtContact?: Rect,
   ): void {
     const contact = this.contacts.get(defender);
     this.events.push({
+      ...(dot && { dot }),
+      ...(hurtAtContact && { hurtAtContact, boxAtContact }),
+      ...(release && attacker.duel && { grip: 'release' as const }),
       type: guarded ? 'guard' : 'hit',
       x: contact?.x ?? atX ?? (defender.duel ? defender.x - direction * defender.hurtFront : (attacker.x + defender.x) / 2),
       y: contact?.y ?? defender.y - defender.bodyHeight * 0.55,

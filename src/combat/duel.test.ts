@@ -25,6 +25,152 @@ const press = (key: string, guard = false) => ({
   isHeld: (p: number, k: string) => guard && p === 1 && k === 'right',
 });
 
+function controller(m: Match, player = 0, guard = false) {
+  let last: string[] = [];
+  return (...keys: string[]) => {
+    m.step({ isHeld: (p,k) => p === player ? keys.includes(k) : guard && k === 'down',
+      isPressed: (p,k) => p === player && keys.includes(k) && !last.includes(k) }, dt);
+    last = keys;
+  };
+}
+
+it.each(CHARACTERS.map(c => c.id))('%s: 양쪽 플레이어·방향별 공통기 판정과 회복', id => {
+  for (const side of [1,-1]) for (const player of [0,1]) {
+    const dir = player ? -side : side;
+    const front = dir === 1 ? 'right' : 'left', back = dir === 1 ? 'left' : 'right';
+    for (const move of ['smash','grab','rush','rise','dash','back']) {
+      const m = duel(id, id, side, move === 'dash' ? 200 : 0);
+      const tick = controller(m, player, move === 'grab');
+      const a = m.fighters[player], d = m.fighters[1-player];
+      const before = a.x;
+      if (move === 'grab') tick('down','heavy','light');
+      if (move === 'smash') { tick('heavy'); tick('heavy','light'); }
+      if (move === 'rise') {
+        tick('down'); tick('down',front); tick(front); tick(front,'up'); tick('up'); tick('up','heavy');
+        expect(a.onGround).toBe(true);
+      }
+      if (move === 'rush' || move === 'dash' || move === 'back') {
+        const key = move === 'back' ? back : front;
+        tick(key); tick(); tick(key);
+        expect(a.dashFrames).toBeGreaterThan(0);
+        expect(a.dashForward).toBe(move !== 'back');
+        if (move !== 'rush') {
+          for (let i=0;i<20;i++) tick();
+          expect((a.x-before)*dir*(move==='back'?-1:1)).toBeGreaterThan(40);
+          continue;
+        }
+        tick('light');
+      }
+      expect(a.attack?.move.id).toBe(move);
+      let held = false, high = 0;
+      for (let i=0;i<110;i++) {
+        tick(); held ||= d.heldBy === a; high = Math.min(high, d.y);
+      }
+      expect(held).toBe(move === 'grab');
+      expect(high < -180).toBe(move === 'rise');
+      expect(d.health, move).toBeLessThan(d.maxHealth);
+      expect([a.state,d.state]).toEqual(['idle',move === 'grab' ? 'crouch' : 'idle']);
+    }
+  }
+});
+
+it('헛잡기와 버튼 유지: 다른 공격으로 바뀌거나 재발동하지 않는다', () => {
+  const m = duel(undefined, undefined, 1, 200), tick = controller(m);
+  for (let i=0;i<65;i++) {
+    tick('down','heavy','light');
+    if (i===10) expect(m.p1.recovering).toBe(true);
+  }
+  expect(m.p1.state).toBe('crouch');
+  expect(m.p2.health).toBe(m.p2.maxHealth);
+});
+
+it('일반 점프는 즉시, 반바퀴 중 강을 생략하면 점프 복원', () => {
+  for (const prefix of [false,true]) {
+    const m = duel(), tick = controller(m);
+    if (prefix) { tick('down'); tick('down','right'); tick('right'); tick('up','right'); }
+    tick('up');
+    expect(m.p1.onGround).toBe(prefix);
+    for (let i=0;i<6;i++) tick('up');
+    expect(m.p1.state).toBe('jump');
+  }
+});
+
+const throwKeys = ['down','light','heavy'];
+function exchange(m: Match, seat: number) {
+  let prev: string[][] = [[],[]];
+  return (a:string[]=[], b:string[]=[]) => {
+    const keys=seat ? [b,a] : [a,b];
+    m.step({isHeld:(i,k)=>keys[i].includes(k),isPressed:(i,k)=>keys[i].includes(k)&&!prev[i].includes(k)},dt);
+    prev=keys;
+  };
+}
+
+it.each([0,1])('잡기 %i: 같은 프레임 선제타·점프 후 강타·동시 잡기', seat => {
+  for (const side of [1,-1]) for (const reply of ['strike','jump','clash']) {
+    const m=duel('tyrannosaurus','tyrannosaurus',side), tick=exchange(m,seat);
+    const a=m.fighters[seat], b=m.fighters[1-seat];
+    a.invulnFrames=20;
+    tick(throwKeys,reply==='jump'?['up']:reply==='clash'?throwKeys:[]);
+    expect(a.invulnFrames).toBe(0);
+    tick([],reply==='strike'?['light']:[]);
+    for(let j=0;j<8;j++) tick();
+    expect(b.heldBy).toBeNull();
+    if(reply==='strike') expect(a.health).toBeLessThan(a.maxHealth);
+    if(reply==='clash') expect(a.recovering && b.recovering).toBe(true);
+    if(reply==='jump') {
+      for(let j=0;!b.onGround && j<55;j++) tick();
+      expect(a.recovering).toBe(true);
+      tick([],['heavy','light']);
+      for(let j=0;j<11;j++) tick();
+      expect(a.health).toBeLessThan(a.maxHealth);
+    }
+  }
+});
+
+it.each([0,1])('잡기 %i: 가드 경직·기상 직후 보호와 구석 탈출', seat => {
+  for(const side of [1,-1]) for(const state of ['guard','post','wake','corner']) {
+    const m=duel('tyrannosaurus','tyrannosaurus',side), tick=exchange(m,seat);
+    const a=m.fighters[seat], b=m.fighters[1-seat];
+    if(state==='corner') {
+      b.x=a.facing*3000; b.clampToArena(); a.x=b.x-a.facing*640;
+      tick(throwKeys,['down']);
+      for(let j=0;j<100 && !b.throwGrace;j++) tick([a.facing===1?'right':'left']);
+      expect(b.health).toBeLessThan(b.maxHealth);
+      expect(b.throwGrace).toBe(13);
+      expect(Math.abs(a.x-b.x)).toBeLessThan(a.hurtFront+b.hurtFront+46);
+    } else {
+      if(state==='wake') b.knockDown(1); else b.guardRecoil(state==='post'?1:12);
+      tick();
+    }
+    tick(throwKeys,['down']);
+    for(let j=0;j<8;j++) tick([],['down']);
+    expect(b.heldBy,state).toBeNull();
+    expect(a.recovering).toBe(true);
+    expect(b.invulnFrames).toBe(0);
+    for(let j=0;j<60;j++) tick([],['down']);
+    tick(throwKeys,['down']);
+    for(let j=0;j<6;j++) tick([],['down']);
+    expect(b.heldBy===a).toBe(true);
+  }
+});
+
+it('보통 CPU는 굳힌 가드를 잡되 경직 중에는 잡지 않는다',()=>{
+  for(const guard of [false,true]) {
+    const m=duel(); controller(m)('down');
+    if(guard) m.p1.guardRecoil(6);
+    const cpu=new AIController(1,{difficulty:'normal',random:()=>0});
+    cpu.decide(m.p2,m.p1);
+    expect(cpu.isPressed(1,'light') && cpu.isPressed(1,'heavy') && cpu.isHeld(1,'down')).toBe(!guard);
+  }
+});
+
+it('아래 강공격과 연속 방향 전환은 새 기술이 아니다', () => {
+  const m = duel(), tick = controller(m);
+  tick('left'); tick('right'); tick('left'); tick('down','heavy');
+  expect(m.p1.attack?.move).toBe(m.p1.moves.heavy);
+  expect(m.p1.attack?.frame).toBe(0);
+});
+
 it.each(CHARACTERS.map(c => c.id))('%s: 양방향 근접 약공격은 12종 모두에 닿는다', id => {
   for (const other of CHARACTERS) for (const side of [1, -1]) {
     const m = duel(id, other.id, side);

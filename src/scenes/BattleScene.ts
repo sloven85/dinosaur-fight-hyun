@@ -20,6 +20,7 @@ import { DOT_PILOT_BUILD } from '../rendering/pixel/pilotFlag';
 import type { SpriteStage } from '../rendering/pixel/SpriteStage';
 import { drawPixelCallout, drawPixelHud } from '../rendering/pixel/PixelHud';
 import { dotSprites } from '../rendering/pixel/DotSprites';
+import { ImpactDots } from '../rendering/pixel/ImpactDots';
 import { DOT, DOT_K_BATTLE } from '../rendering/pixel/PixelStyle';
 
 /** 컷인 초상 자르기 크기(아트 px). 배율 4로 그려 화면 416px. */
@@ -53,6 +54,7 @@ export class BattleScene extends BaseScene {
   private debugBoxes = false;
   private elapsed = 0;
   private readonly effects = new EffectSystem();
+  private readonly dots = new ImpactDots();
   private shakeFrames = 0;
   private shakeStrength = 0;
   private flashFrames = 0;
@@ -76,8 +78,6 @@ export class BattleScene extends BaseScene {
   private readonly trail = [1, 1];
   /** 도트 재생기 화면인가(빌드 상수/개발 쿼리). 준비 전 프레임에 옛 렌더러가 새지 않게 한다. */
   private dotView = false;
-  /** 도트 재생기 준비를 기다린 프레임 수(무한 대기 방지). */
-  private dotWaitFrames = 0;
   private disposed = false;
 
   constructor(private readonly characterAssets: [CharacterAssets, CharacterAssets] | null = null) {
@@ -100,13 +100,22 @@ export class BattleScene extends BaseScene {
         new URLSearchParams(location.search).get('pixelStage') === '1');
     this.dotView = dotView;
     if (dotView) {
-      void import('../rendering/pixel/SpriteStage').then(({ SpriteStage }) => {
-        if (!this.disposed) this.spriteStage = new SpriteStage(context.assets);
+      void import('../rendering/pixel/SpriteStage').then(async ({ SpriteStage }) => {
+        if (this.disposed) return;
+        const stage = new SpriteStage(context.assets);
+        try { await stage.prime(this.match); }
+        catch (error) { stage.dispose(); throw error; }
+        if (this.disposed) stage.dispose();
+        else this.spriteStage = stage;
+      }).catch(async () => {
+        const { VsScene } = await import('./VsScene');
+        if (!this.disposed) context.setScene(new VsScene());
       });
     }
     const { session, settings } = context;
     this.elapsed = 0;
     this.effects.clear();
+    this.dots.clear();
     this.shakeFrames = 0;
     this.flashFrames = 0;
     this.prevPhase = '';
@@ -121,7 +130,7 @@ export class BattleScene extends BaseScene {
     this.cuePrev = [];
     setOverlayLoader(context.assets);
     setStageLoader(context.assets);
-    void context.assets.loadImages([LOGO_ROUND, LOGO_FIGHT, LOGO_KO]);
+    if (!dotView) void context.assets.loadImages([LOGO_ROUND, LOGO_FIGHT, LOGO_KO]);
     this.koFrames = 0;
     this.koLogoAt = -1;
     this.announcedRound = 0;
@@ -139,11 +148,7 @@ export class BattleScene extends BaseScene {
 
   protected tick(dt: number): void {
     // 도트 재생기가 붙기 전 몇 프레임은 옛 벡터 화면이 그려진다(정종길 11/27 "순간순간 예전 화면").
-    // 준비될 때까지 경기를 멈추고 이전 화면(도트 VS)을 그대로 둔다. 1초 넘으면 옛 렌더러로 진행.
-    if (this.dotView && !this.spriteStage && this.dotWaitFrames < 60) {
-      this.dotWaitFrames += 1;
-      return;
-    }
+    if (this.dotView && !this.spriteStage) return;
     const input = this.context.input;
     const settings = this.context.settings.value;
     const stage = getStage(this.context.session.stage);
@@ -168,11 +173,13 @@ export class BattleScene extends BaseScene {
       this.koFrames -= 1;
       if (this.koTick % 2 === 0) {
         this.effects.update(dt);
+        this.dots.tick();
         return;
       }
     }
 
     const pixelFrozen = this.match.fighters.map(f => f.hitstopFrames > 0 || this.match.cutinFrames > 0);
+    if(this.spriteStage) this.match.beforeCollision=m=>this.spriteStage?.sampleMotion(m);
     this.match.step(input, dt);
     this.match.fighters.forEach((fighter, i) => {
       const hp = fighter.health / fighter.maxHealth;
@@ -204,6 +211,7 @@ export class BattleScene extends BaseScene {
         phase: this.match.phase,
       };
     }
+    this.dots.tick();
     this.consumeMatchEvents(stage.groundY, settings.screenShake, settings.vibration);
     if (effectsOn(this.pixelPilot, this.spriteStage)) this.spawnLandingDust(stage.groundY);
     this.effects.update(dt);
@@ -240,6 +248,7 @@ export class BattleScene extends BaseScene {
   private consumeMatchEvents(groundY: number, screenShake: boolean, vibration: boolean): void {
     if ((this.pixelPilot && !this.pixelPilot.effects) || (this.spriteStage && !this.spriteStage.effects)) {
       this.match.consumeEvents();
+      this.dots.clear();
       this.effects.clear();
       this.shakeFrames = this.flashFrames = this.finishFrames = this.koFrames = 0;
       return;
@@ -247,6 +256,7 @@ export class BattleScene extends BaseScene {
     for (const event of this.match.consumeEvents()) {
       const y = groundY + event.y;
       if (event.type === 'fx') {
+        if (event.grip === 'catch') this.dots.add(event, groundY, this.spriteStage?.contact(event.player));
         const strength = event.strength ?? 1;
         if (event.fx === 'shake') {
           if (screenShake) this.triggerShake(SHAKE_HEAVY * strength);
@@ -290,7 +300,9 @@ export class BattleScene extends BaseScene {
         continue;
       }
 
-      this.effects.spawnHit(event.x, y, {
+      const point = this.spriteStage?.contact(event.player);
+      if (this.dotView) this.dots.add(event, groundY, point);
+      else this.effects.spawnHit(point?.x ?? event.x, point ? groundY + point.y : y, {
         kind: event.kind,
         guarded: event.type === 'guard',
         direction: event.direction,
@@ -324,7 +336,7 @@ export class BattleScene extends BaseScene {
     this.match.fighters.forEach((f, i) => {
       const prev = this.cuePrev[i];
       const attackId = f.attack?.attackId ?? 0;
-      const hit = !!f.attack && (f.attack.hitTargets.size > 0 || (f.attack.script?.landed.size ?? 0) > 0 || !!f.holding);
+      const hit = !!f.attack && (f.attack.hitTargets.size > 0 || (f.attack.script?.landed.size ?? 0) > 0 || !!f.attack.script?.grabbed || !!f.holding);
       if (prev) {
         if (prev.onGround && !f.onGround && f.state === 'jump') audio.playSfx('jump');
         if (!prev.onGround && f.onGround && prev.state === 'jump') audio.playSfx('land');
@@ -470,21 +482,22 @@ export class BattleScene extends BaseScene {
 
   render(g: CanvasRenderingContext2D, width: number, height: number): void {
     // 도트 준비 전에는 아무것도 덮어쓰지 않는다 — 캔버스에 남은 도트 VS 화면이 그대로 보인다.
-    if (this.dotView && !this.spriteStage && this.dotWaitFrames < 60) return;
+    if (this.dotView && !this.spriteStage) return;
     const stage = getStage(this.context.session.stage);
     const shake = this.shakeOffset();
+    const pan = this.spriteStage?.cornerPan ?? 0;
 
     // 흔들림은 무대·캐릭터·이펙트에만 적용하고 HUD는 고정한다.
     g.save();
-    g.translate(shake.x, shake.y);
-    if (this.finishFrames > 0) {
-      // 마무리 확대: 멈춤 동안 최대, 이후 서서히 풀린다. 맞은 지점을 중심으로.
-      const t = Math.min(1, this.finishFrames / FINISH_ZOOM_FRAMES);
-      const z = 1 + (FINISH_ZOOM - 1) * t;
-      g.translate(this.finishX, this.finishY);
-      g.scale(z, z);
-      g.translate(-this.finishX, -this.finishY);
-    }
+    // Fixed from round intro. Move the whole world, including floor and FX, not the HUD.
+    const zoom = 1 + (FINISH_ZOOM - 1) * Math.min(1, this.finishFrames / FINISH_ZOOM_FRAMES);
+    const dx = shake.x + pan + (1 - zoom) * this.finishX;
+    const dy = shake.y + (this.spriteStage ? 80 : 0) + (1 - zoom) * this.finishY;
+    const frame = this.match.phase === 'roundOver'
+      ? this.spriteStage?.finishCamera(width, height, stage.groundY, dx, dy, zoom) : undefined;
+    g.translate(frame?.x ?? dx, frame?.y ?? dy);
+    const scale = frame?.zoom ?? zoom;
+    g.scale(scale, scale);
 
     const focusX = (this.match.p1.x + this.match.p2.x) / 2;
     // 도트 배경 3레이어가 준비된 무대는 정수배·타일로 그리고, 없으면 기존 배경을 쓴다.
@@ -493,21 +506,25 @@ export class BattleScene extends BaseScene {
     const dotBackground = DOT_PILOT_BUILD || import.meta.env.DEV;
     const pixelBackground = dotBackground &&
       !!this.spriteStage?.renderBackground(g, stage.id, stage.groundY, focusX, width, height);
-    if (!pixelBackground) renderStage(g, stage, width, height, this.elapsed, focusX);
+    if (!pixelBackground && !this.dotView) renderStage(g, stage, width, height, this.elapsed, focusX);
 
     // 잡힌 쪽은 잡은 쪽 뒤에 그린다(입에 물린 것처럼).
     const order = drawOrder(this.match.fighters);
     for (const fighter of order) {
-      if (!this.spriteStage?.render(g, fighter, stage.groundY) && !this.pixelPilot?.render(g, fighter, stage.groundY)) {
+      if (!this.spriteStage?.render(g, fighter, stage.groundY) && !this.dotView && !this.pixelPilot?.render(g, fighter, stage.groundY)) {
         renderFighter(g, fighter, stage.groundY, this.elapsed, effectsOn(this.pixelPilot, this.spriteStage));
       }
     }
+    // Render the actual final flight sample, with the same atlas, scale and
+    // rotation. A spent projectile is not advanced or tested a second time.
+    if(this.spriteStage) for(const p of this.match.lastFlight) this.renderProjectile(g,p,stage.groundY);
     for (const projectile of this.match.projectiles) {
       this.renderProjectile(g, projectile, stage.groundY);
     }
 
     // 이펙트는 캐릭터 뒤가 아니라 앞에 그려 타격이 보이게 한다.
     this.effects.render(g);
+    if (effectsOn(this.pixelPilot, this.spriteStage)) this.dots.render(g);
 
     if (this.debugBoxes) {
       this.renderDebugBoxes(g, stage.groundY);
@@ -538,6 +555,10 @@ export class BattleScene extends BaseScene {
     // 도트 재생기가 켜진 화면은 HUD도 같은 격자·같은 팔레트로 그린다(벡터 HUD가 한 화면도 남지 않게).
     if (this.spriteStage) {
       drawPixelHud(g, width, 1080, {
+        result: this.match.phase !== 'roundOver' ? undefined
+          : this.koLogoAt >= 0 && this.elapsed - this.koLogoAt < 1.6 ? 'K.O.'
+          : this.match.roundWinner === null ? '무승부' : `${this.match.roundWinner + 1}P 승리`,
+        intro: this.match.phase === 'intro',
         p1,
         p2,
         timeLeft: this.match.timeLeftSeconds,
@@ -784,17 +805,6 @@ export class BattleScene extends BaseScene {
       drawPixelCallout(g, width, height, fight ? '시작!' : `라운드 ${this.match.roundNumber}`, '', fight ? DOT.p1 : DOT.gold);
       return;
     }
-    if (this.koLogoAt >= 0 && this.elapsed - this.koLogoAt < 1.6) {
-      drawPixelCallout(g, width, height, 'K.O.', '', DOT.p1);
-      return;
-    }
-    if (phase === 'roundOver') {
-      drawPixelCallout(
-        g, width, height,
-        this.match.roundWinner === null ? '무승부' : `${this.match.roundWinner + 1}P 라운드 승리`,
-      );
-      return;
-    }
     if (phase === 'matchOver') {
       drawPixelCallout(
         g, width, height,
@@ -824,6 +834,9 @@ export class BattleScene extends BaseScene {
   /** 투사체: 그림이 있으면 그림, 없으면 색 마름모. 진행 방향으로 뒤집고 속도선 3줄을 붙인다. */
   private renderProjectile(g: CanvasRenderingContext2D, p: Projectile, groundY: number): void {
     const { spec } = p;
+    // The whole-body slam already paints the club. The legacy arc uses the
+    // unshifted root and its loading placeholder covers the striking pose.
+    if (this.spriteStage && spec.harmless && spec.sprite === 'assets/effects/anky_club_arc.png') return;
     const image = spec.sprite ? this.context.assets.image(spec.sprite) : null;
     if (spec.sprite && !image) void this.context.assets.loadImage(spec.sprite);
     g.save();
@@ -868,6 +881,7 @@ export class BattleScene extends BaseScene {
  */
 export function drawOrder(fighters: readonly Fighter[]): Fighter[] {
   const rank = (f: Fighter): number => {
+    if (f.state === 'victory') return 3;
     if (f.state === 'held') return 0;
     if (f.state === 'attack') return 2;
     return 1;

@@ -23,6 +23,7 @@ import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
 import { spriteScale } from '../rendering/rig';
 import { FRONT, quickLight } from './duel';
+import { commandMove, RisingInput, type Command } from './commands';
 import { contactPilotMove } from './chargePilot';
 import { expandedPilotMove } from './expandedPilot';
 import { bitePilotMove, alignCloseBite } from './bitePilot';
@@ -210,8 +211,18 @@ export class Fighter {
   // --- 판정 상자 ---
   impactTiming = false;
   duel = false;
+  throwGrace = 0;
+  get throwable() {
+    return this.onGround && !this.throwGrace && !this.invulnFrames &&
+      !['guard', 'hit', 'stun', 'held', 'fallen', 'down', 'victory'].includes(this.state);
+  }
   punishFrames = 0;
   private jumpBuffer = 0;
+  private readonly rising = new RisingInput();
+  private chord: { id: number; first: 'light' | 'heavy'; side: number } | null = null;
+  private tapFacing = 0;
+  private command?: Command;
+  private firstButton?: 'light' | 'heavy';
 
   get recovering(): boolean {
     const a = this.attack;
@@ -463,11 +474,16 @@ export class Fighter {
     this.landedThisStep = false;
     if (this.state === 'down' || this.state === 'victory') return;
 
+    if (this.duel && (!this.canAct() || this.state === 'guard' || !this.onGround)) {
+      this.dashFrames = this.lastTapDir = 0;
+      this.rising.reset();
+    }
+
     if (this.duel && input.isPressed(this.player, 'up')) this.jumpBuffer = 5;
     if (this.punishFrames > 0) this.punishFrames--;
 
     if (this.hitstopFrames > 0) {
-      if (this.impactTiming) {
+      if (this.impactTiming && !(this.duel && input.isPressed(this.player,'light') && input.isPressed(this.player,'heavy'))) {
         for (const kind of ['light', 'heavy', 'special'] as const) {
           if (input.isPressed(this.player, kind)) {
             this.frozenAttack = kind;
@@ -500,8 +516,10 @@ export class Fighter {
     }
 
     if (this.invulnFrames > 0) this.invulnFrames -= 1;
+    if (this.throwGrace > 0) this.throwGrace--;
     if (this.specialFlashFrames > 0) this.specialFlashFrames -= 1;
 
+    this.command = this.firstButton = undefined;
     this.readInput(input);
     if (this.impactTiming && this.frozenAttack) {
       if (this.canAct() || this.canChain) {
@@ -541,7 +559,8 @@ export class Fighter {
         if (this.fallenFrames <= 0) {
           this.state = 'idle';
           this.landedThisStep = true;
-          this.invulnFrames = Math.max(this.invulnFrames, GET_UP_INVULN_FRAMES);
+          if (this.duel) this.throwGrace = 13;
+          else this.invulnFrames = Math.max(this.invulnFrames, GET_UP_INVULN_FRAMES);
         }
         break;
       case 'stun':
@@ -550,7 +569,10 @@ export class Fighter {
         break;
       case 'guard':
         this.guardFrames -= 1;
-        if (this.guardFrames <= 0) this.state = 'idle';
+        if (this.guardFrames <= 0) {
+          this.state = 'idle';
+          if (this.duel) this.throwGrace = 9;
+        }
         break;
       case 'attack':
         if (this.canChain && (this.bufferedAttack === 'heavy' ||
@@ -560,7 +582,10 @@ export class Fighter {
         } else this.advanceAttack();
         break;
       default:
-        if (!this.tryStartAttack()) this.updateFreeMovement();
+        if (!this.tryStartAttack(this.command)) this.updateFreeMovement();
+        else if (this.firstButton && this.attack) {
+          this.chord = { id: this.attack.attackId, first: this.firstButton, side: this.facing };
+        }
         break;
     }
 
@@ -597,7 +622,7 @@ export class Fighter {
       sampleChannel(script, 'xr', f) * run.dashDistance +
       sampleChannel(script, 'xw', f) * run.wallDistance +
       sampleChannel(script, 'xo', f) * run.opponentGap;
-    this.x = run.startX + run.startFacing * forward;
+    this.x = run.hornLift && f > 52 ? run.hornLift.to : run.startX + run.startFacing * forward;
     if (hasChannel(script, 'y')) {
       this.y = Math.min(0, run.startY + sampleChannel(script, 'y', f));
       this.onGround = this.y >= 0;
@@ -721,17 +746,23 @@ export class Fighter {
 
   /** 스프라이트 실측 폭을 고려해 화면 밖으로 나가지 않게 한다(계획서 2절: 양끝을 통과하지 않는다). */
   clampToArena(): void {
+    this.x = this.arenaX(this.x, this.facing);
+  }
+
+  arenaX(x: number, facing: number): number {
     const box = this.displayBox;
     if (!box) {
-      this.x = clamp(this.x, ARENA_LEFT, ARENA_RIGHT);
-      return;
+      return clamp(x, ARENA_LEFT, ARENA_RIGHT);
     }
-    const minX = this.facing === 1 ? ARENA_LEFT - box.left : ARENA_LEFT + box.right;
-    const maxX = this.facing === 1 ? ARENA_RIGHT - box.right : ARENA_RIGHT + box.left;
-    this.x = Math.min(Math.max(this.x, minX), Math.max(minX, maxX));
+    const minX = facing === 1 ? ARENA_LEFT - box.left : ARENA_LEFT + box.right;
+    const maxX = facing === 1 ? ARENA_RIGHT - box.right : ARENA_RIGHT + box.left;
+    return Math.min(Math.max(x, minX), Math.max(minX, maxX));
   }
 
   resetForRound(x: number, facing: 1 | -1): void {
+    this.throwGrace = 0;
+    this.rising.reset();
+    this.chord = null;
     this.punishFrames = 0;
     this.jumpBuffer = 0;
     this.lastTapDir = 0;
@@ -807,9 +838,41 @@ export class Fighter {
       this.frozenAttack = null;
       this.frozenAge = 0;
     }
+    if (this.duel && this.readCommands(input)) return;
     if (input.isPressed(player, 'special')) this.bufferAttack('special');
     else if (input.isPressed(player, 'heavy')) this.bufferAttack('heavy');
     else if (input.isPressed(player, 'light')) this.bufferAttack('light');
+  }
+
+  private readCommands(input: FighterInput): boolean {
+    const light = input.isPressed(this.player, 'light'), heavy = input.isPressed(this.player, 'heavy');
+    const special = input.isPressed(this.player, 'special');
+    const free = this.onGround && this.canAct() && this.state !== 'guard';
+    const x = Number(this.inputRight) - Number(this.inputLeft);
+    const y = Number(this.inputUpHeld) - Number(this.inputDown);
+    const invalid = (this.inputLeft && this.inputRight) || (this.inputDown && this.inputUpHeld);
+    const motion = this.rising.read(this.facing, 5 + x * this.facing + 3 * y, heavy,
+      invalid || !free || special || light || this.dashFrames > 0);
+    if (motion.defer || motion.launch) { this.jumpBuffer = 0; this.inputUp = false; }
+    if (motion.jump) this.inputUp = true;
+    if (this.chord && !input.isHeld(this.player, this.chord.first)) this.chord = null;
+    if (special || (!light && !heavy)) return false;
+    if (invalid && light && heavy) return true;
+    const a = this.attack, first = this.chord;
+    const overlap = first && a && first.id === a.attackId && first.side === this.facing && a.frame < 2
+      && input.isHeld(this.player, first.first) && (first.first === 'light' ? heavy : light);
+    // Never reinterpret a rejected chord as a buffered heavy (including on block).
+    if (!free && !overlap) return light && heavy;
+    let command: Command | undefined;
+    if (overlap || (light && heavy)) command = this.inputDown ? 'grab' : 'smash';
+    else if (motion.launch) command = 'rise';
+    else if (this.dashFrames > 0 && this.dashForward && this.dashDir === this.facing) command = 'rush';
+    if (overlap) this.endAttack();
+    this.lastTapDir = 0;
+    this.bufferAttack(command || heavy ? 'heavy' : 'light');
+    this.command = command;
+    if (!command && !invalid && !this.dashFrames) this.firstButton = heavy ? 'heavy' : 'light';
+    return true;
   }
 
   /** 좌·우를 새로 누른 순간을 기록하고, 같은 방향을 DASH_TAP_WINDOW 안에 두 번 누르면 대시를 시작한다. */
@@ -819,6 +882,15 @@ export class Fighter {
     this.prevLeftHeld = this.inputLeft;
     this.prevRightHeld = this.inputRight;
     this.lastTapAge += 1;
+    if (this.duel) {
+      if (this.tapFacing !== this.facing) this.lastTapDir = 0;
+      this.tapFacing = this.facing;
+      if (this.inputDown || this.inputUpHeld || this.inputLeft && this.inputRight || !this.onGround
+          || this.dashFrames || !['idle', 'walk'].includes(this.state)) {
+        this.lastTapDir = 0;
+        return;
+      }
+    }
     const tap: -1 | 0 | 1 = tapRight ? 1 : tapLeft ? -1 : 0;
     if (tap === 0) return;
     if (tap === this.lastTapDir && this.lastTapAge <= DASH_TAP_WINDOW) {
@@ -853,7 +925,7 @@ export class Fighter {
     if (this.bufferFrames <= 0) this.bufferedAttack = null;
   }
 
-  private tryStartAttack(): boolean {
+  private tryStartAttack(command?: Command): boolean {
     if (!this.canAct() || this.bufferedAttack === null) return false;
 
     const kind = this.bufferedAttack;
@@ -869,6 +941,8 @@ export class Fighter {
 
     let move = this.partContacts ? expandedPilotMove(contactPilotMove(this.moves[kind])) : this.moves[kind];
     if (this.duel && kind === 'light') move = quickLight(move);
+    if (command) move = commandMove(command, move, this.hurtFront, this.bodyFront);
+    if (command === 'grab') this.invulnFrames = 0;
     if (this.partContacts && this.assets.parts?.rig.parts.backing) {
       move = alignCloseBite(bitePilotMove(move), this.opponent ? Math.abs(this.opponent.x-this.x) : 540);
     }

@@ -21,6 +21,7 @@ export class ResultScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'ResultScene';
   private index = 0;
+  private armed = false;
   /** 결과 화면 뒤에 깔 경기장 밀림 배경(전투와 같은 레이어·같은 시차). */
   private backdrop: PixelBackground | null = null;
 
@@ -33,7 +34,7 @@ export class ResultScene extends BaseScene {
 
   private get options(): ResultOption[] {
     return [
-      { label: '다시 할래', run: () => this.context.setScene(new BattleScene(this.characterAssets)) },
+      { label: '다시 대전', run: () => this.context.setScene(new BattleScene(this.characterAssets)) },
       { label: '공룡 바꾸기', run: () => this.context.setScene(new CharacterSelectScene()) },
       { label: '처음으로', run: () => this.context.setScene(new TitleScene()) },
     ];
@@ -41,6 +42,11 @@ export class ResultScene extends BaseScene {
 
   protected tick(_dt: number): void {
     const input = this.context.input;
+    // A finishing mash must not confirm a rematch before either player releases.
+    if (!this.armed) {
+      this.armed = !input.isHeld(0, 'confirm') && !input.isHeld(1, 'confirm');
+      return;
+    }
     const options = this.options;
 
     // 결과 화면 버튼은 가로로 늘어놓는다 — 좌우로도 움직여야 보이는 방향과 맞는다(정종길 11/4).

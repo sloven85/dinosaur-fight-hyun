@@ -220,6 +220,7 @@ export interface ClipSpan {
 
 /** 진행 중 스크립트 상태(공격 1회분). */
 export interface ScriptRuntime {
+  hornLift?: { from: number; to: number; x: number; y: number; landing: number };
   startX: number;
   startY: number;
   startFacing: 1 | -1;

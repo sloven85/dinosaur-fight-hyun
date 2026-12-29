@@ -26,6 +26,7 @@ export class TitleScene extends BaseScene {
     super.enter(context);
     this.elapsed = 0;
     context.audio.playBgm('title');
+    if (dotUiEnabled(import.meta.env.DEV, typeof location === 'undefined' ? '' : location.search)) return;
     // 경기장 배경·썸네일을 미리 받아 둔다(대전 시작 때 배경이 늦게 뜨지 않게).
     // 작은 썸네일만 먼저 받고, 전경 8곳(5MB)은 유휴 시간에 한 곳씩 받는다.
     void context.assets.loadImages(STAGES.map((s) => s.thumbnailPath));

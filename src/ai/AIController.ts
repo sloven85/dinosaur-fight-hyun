@@ -80,6 +80,7 @@ export class AIController implements FighterInput {
   private nextDecisionMs: number;
   private restMs = 0;
   private specialCooldownMs = 0;
+  private grabCooldownMs = 0;
 
   constructor(player: PlayerIndex, options: AiOptions) {
     this.player = player;
@@ -104,6 +105,7 @@ export class AIController implements FighterInput {
     this.pressed.clear();
 
     const ms = dt * 1000;
+    this.grabCooldownMs = Math.max(0, this.grabCooldownMs - ms);
     this.decisionTimerMs += ms;
     if (this.specialCooldownMs > 0) this.specialCooldownMs -= ms;
     if (this.restMs > 0) this.restMs -= ms;
@@ -116,6 +118,7 @@ export class AIController implements FighterInput {
 
   /** 라운드가 바뀔 때 판단·입력 상태를 정확히 초기화한다. */
   reset(): void {
+    this.grabCooldownMs = 0;
     this.held.clear();
     this.pressed.clear();
     this.decisionTimerMs = 0;
@@ -147,6 +150,15 @@ export class AIController implements FighterInput {
     const close = distance < self.reachOf('light') + target;
     const recovering = opponent.recovering;
     if (self.duel && this.difficulty === 'normal') {
+      if (self.onGround && self.canAct() && self.state !== 'guard' && this.restMs <= 0 &&
+          opponent.guardStance && opponent.throwable && !this.grabCooldownMs &&
+          distance < self.hurtFront + target + 32 && this.random() < .45 * this.attackFrequencyScale) {
+        this.held.add('down');
+        this.pressed.add('light'); this.pressed.add('heavy');
+        this.grabCooldownMs = 3000;
+        this.restMs = this.rollRest();
+        return;
+      }
       if (self.canChain && this.random() < 0.6) {
         this.pressed.add('heavy');
         this.restMs = this.rollRest();

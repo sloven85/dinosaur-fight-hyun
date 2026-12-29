@@ -39,10 +39,10 @@ export interface DotSpritesApi {
 export const PORTRAIT_SIZE = 66;
 const ROOT = 'dev-art/species/';
 
-let shared: DotSpritesApi | null = null;
+let shared: DotSpriteSet | null = null;
 
 /** 화면들이 같은 시트와 같은 로딩을 공유한다(중복 요청 없음). */
-export function dotSprites(loader: AssetLoader): DotSpritesApi {
+export function dotSprites(loader: AssetLoader): DotSpriteSet {
   if (!shared) shared = new DotSpriteSet(loader);
   return shared;
 }
@@ -56,8 +56,18 @@ class DotSpriteSet implements DotSpritesApi {
   private index: Record<string, string> | null = null;
   private indexPending: Promise<void> | null = null;
   private readonly manifests = new Map<string, ManifestData | null>();
-  private readonly sheets = new Map<string, HTMLImageElement | null>();
-  private readonly p2Sheets = new Map<string, HTMLImageElement | null>();
+  private readonly sheets = new Map<string, CanvasImageSource | null>();
+  private readonly p2Sheets = new Map<string, CanvasImageSource | null>();
+  private readonly ready = new Set<string>();
+
+  // A successful VS load supersedes menu failures, even pending idle callbacks.
+  adopt(id: string, manifest: ManifestData, image: CanvasImageSource, p2?: CanvasImageSource): void {
+    this.ready.add(id);
+    this.requested.add(id);
+    this.manifests.set(id, manifest);
+    this.sheets.set(id, image);
+    this.p2Sheets.set(id, p2 ?? null);
+  }
   private readonly requested = new Set<string>();
 
   constructor(private readonly loader: AssetLoader) {}
@@ -83,18 +93,24 @@ class DotSpriteSet implements DotSpritesApi {
 
   private async load(characterId: string): Promise<void> {
     await this.ensureIndex();
+    if (this.ready.has(characterId)) return;
     const folder = this.index?.[characterId];
     if (!folder) { this.manifests.set(characterId, null); return; }
-    const manifest = await this.loader.loadJson<ManifestData>(`${ROOT}${folder}/manifest.json`);
+    const manifest = await this.loader.loadJson<ManifestData>(`${ROOT}${folder}/duel.json`);
+    if (this.ready.has(characterId)) return;
     if (!manifest) { this.manifests.set(characterId, null); return; }
     this.manifests.set(characterId, manifest);
-    this.sheets.set(characterId, await this.loader.loadImage(`${ROOT}${folder}/${manifest.image}`));
+    const image = await this.loader.loadImage(`${ROOT}${folder}/${manifest.image}`);
+    if (this.ready.has(characterId)) return;
+    this.sheets.set(characterId, image);
     // 2P 팔레트 시트는 미러전에서만 쓴다. 선택 화면에서 12종을 한꺼번에 받으면 대역폭이 두 배가 되고
     // 썸네일이 그만큼 늦게 뜬다(정종길 11/4). 1P 시트가 뜬 뒤 유휴 시간에 채운다.
     if (manifest.p2Image) {
       const p2Path = `${ROOT}${folder}/${manifest.p2Image}`;
       const loadP2 = (): void => {
-        void this.loader.loadImage(p2Path).then((image) => this.p2Sheets.set(characterId, image));
+        void this.loader.loadImage(p2Path).then((alt) => {
+          if (!this.ready.has(characterId)) this.p2Sheets.set(characterId, alt);
+        });
       };
       const ric = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
       if (ric) ric(loadP2, { timeout: 1500 });
@@ -106,7 +122,7 @@ class DotSpriteSet implements DotSpritesApi {
     return !!this.sheets.get(characterId);
   }
 
-  private sheet(characterId: string, alternatePalette: boolean): HTMLImageElement | null {
+  private sheet(characterId: string, alternatePalette: boolean): CanvasImageSource | null {
     return (alternatePalette ? this.p2Sheets.get(characterId) ?? this.sheets.get(characterId) : this.sheets.get(characterId)) ?? null;
   }
 
@@ -122,7 +138,9 @@ class DotSpriteSet implements DotSpritesApi {
     const sw = Math.min(size, frame.w);
     const sh = Math.min(size, Math.round(frame.h * 0.78), frame.h);
     const sx = clamp(frame.x + frame.w - sw, frame.x, frame.x + frame.w - sw);
-    const sy = clamp(frame.y + Math.round(frame.h * 0.02), frame.y, frame.y + frame.h - sh);
+    // Stegosaurus carries its eye at (161,64), below the dorsal plates.
+    const top = characterId === 'stegosaurus' ? 64 - sh / 2 : frame.h * 0.02;
+    const sy = clamp(frame.y + Math.round(top), frame.y, frame.y + frame.h - sh);
     return { image, sx, sy, sw, sh };
   }
 

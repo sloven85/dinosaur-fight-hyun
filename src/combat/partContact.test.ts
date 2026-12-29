@@ -119,6 +119,27 @@ describe('part contact pilot', () => {
     react(f, { region: 'head', part: 'head', x: 0, y: 0, direction: 1, t: 0 });
     f.resetForRound(500, 1); expect(f.lastContact).toBeNull(); expect(f.reaction).toEqual(newReaction());
   });
+  it('samples before damage and keeps the final flight position for one tick only', () => {
+    const m = match();
+    m.phase='fight'; m.p1.x=500; m.p2.x=1300;
+    const target=contactPose(m.p2).hurt.find(c=>c.region==='torso')!;
+    const hp=m.p2.health;
+    m.projectiles.push({owner:0,kind:'light',x:target.x-2,y:target.y,vx:120,vy:0,
+      gravity:0,rotation:0,spin:0,life:1,age:0,attackId:123,spent:false,facing:1,
+      spec:{x:0,y:0,vx:120,w:2,h:2,life:1,sprite:'',damage:10,hitstop:0,hitstun:12,knockback:0}});
+    const samples:number[]=[];
+    m.beforeCollision=state=>samples.push(state.p2.health);
+    m.step(NULL_INPUT,1/60);
+    expect(samples).toEqual([hp]);
+    expect(m.lastFlight).toHaveLength(1);
+    expect(m.lastFlight[0].x).toBeCloseTo(target.x);
+    expect(m.projectiles).toHaveLength(0);
+    const after=m.p2.health;
+    expect(after).toBeLessThan(hp);
+    m.step(NULL_INPUT,1/60);
+    expect(m.lastFlight).toHaveLength(0);
+    expect(m.p2.health).toBe(after);
+  });
   for (const id of ids) for (const region of ['head', 'torso', 'leg'] as BodyRegion[]) {
     it(`${id}: ${region} yields a distinct contact and unchanged damage via projectile resolution`, () => {
       const m = new Match('versus', [ids[0], id], [pilotAssets(ids[0]), pilotAssets(id)], { partContacts: true });

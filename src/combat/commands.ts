@@ -1,0 +1,66 @@
+import type { MoveData } from './types';
+
+// Relative numpad directions. Only a completed 236 prefix can borrow a jump.
+export class RisingInput {
+  private index = 0;
+  private side = 0;
+  private age = 0;
+  private dwell = 0;
+
+  reset() { this.index = this.age = this.dwell = 0; }
+
+  read(side: number, dir: number, heavy: boolean, cancel: boolean) {
+    const sequence = [2, 3, 6, 9, 8];
+    const pending = this.index >= 4;
+    if (cancel || side !== this.side || ++this.age > 28 || ++this.dwell > (pending ? 5 : 10)) {
+      this.reset();
+      this.side = side;
+      if (pending || cancel) return { jump: pending && !cancel };
+    }
+    if (dir === sequence[this.index]) {
+      if (!this.index) this.age = 0;
+      this.index++;
+      this.dwell = 0;
+    } else if (dir !== sequence[this.index - 1] && !(this.index === 5 && dir === 5)) {
+      this.reset();
+      if (dir === 2) this.index = 1;
+      return { jump: pending };
+    }
+    if (heavy) {
+      const launch = this.index === 5;
+      this.reset();
+      return { launch };
+    }
+    return { defer: this.index >= 4 };
+  }
+}
+
+export type Command = 'smash' | 'grab' | 'rush' | 'rise';
+const specs = {
+  smash: { name: '강타', start: 11, drive: 48, reach: 110, damage: 15, push: 190, frames: 36 },
+  grab: { name: '잡기', start: 5, drive: 0, reach: 46, damage: 13, push: 0, frames: 43 },
+  rush: { name: '대시 공격', start: 7, drive: 148, reach: 72, damage: 10, push: 130, frames: 32 },
+  rise: { name: '띄우기', start: 9, drive: 36, reach: 84, damage: 12, push: 0, frames: 40 },
+};
+
+export function commandMove(id: Command, base: MoveData, front: number, body: number): MoveData {
+  const { name, start, drive, reach, damage, push, frames } = specs[id];
+  const rise = id === 'rise';
+  const box = { x: front - body - 130, y: rise ? -500 : -320, w: reach + 130, h: rise ? 490 : 292 };
+  const window = { from: start, to: start + 2, box };
+  return {
+    ...base, id, name, startupFrames: start, activeFrames: 3, recoveryFrames: frames - start - 3,
+    damage, knockback: push, hitstunFrames: 17, hitstopFrames: 8, hitboxes: [],
+    script: id === 'grab' ? {
+      frames, reach, grab: { ...window, success: 8, miss: 24 },
+      keys: [{ f: 8, hold: { x: 190, y: 0 } }, { f: 15, hold: { x: 125, y: -116 } },
+        { f: 20, hold: { x: 235, y: -72 } }],
+      events: [{ f: 20, type: 'throw', damage, vx: 510, vy: -440, knockdown: 16 }],
+    } : {
+      frames, reach, keys: [{ f: 0, x: 0 }, { f: start, x: drive, ease: id === 'rush' ? 'out' : 'in' },
+        { f: start + 4, x: drive + 12 }, { f: frames - 1, x: drive }],
+      hits: [{ ...window, damage, knockback: push, hitstun: 17, hitstop: 8,
+        ...(rise && { launch: { vx: 200, vy: -1080 }, knockdown: 10 }) }],
+    },
+  };
+}
