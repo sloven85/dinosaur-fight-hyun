@@ -76,6 +76,10 @@ export interface SpriteManifest {
 }
 
 export interface SpriteAssets {
+  outlines?: Map<SpriteFrame, number[]>;
+  pixels?: Uint8ClampedArray;
+  jawPixels?: Uint8ClampedArray;
+  bite?: HTMLImageElement;
   manifest: SpriteManifest;
   image: CanvasImageSource & { width: number; height: number };
   /** 동종 미러에서 2P가 쓰는 같은 프레임의 다른 팔레트 시트. 프레임 좌표는 1P와 동일하다. */
@@ -310,6 +314,7 @@ export function drawSpriteFrame(
   facing: 1 | -1,
   scale: number,
   alternatePalette = false,
+  lean=0, sole=0,
 ): void {
   const { manifest } = assets;
   // 같은 프레임 사각형, 같은 배율. 2P는 팔레트만 다른 시트를 쓴다(모양·크기 동일).
@@ -321,6 +326,7 @@ export function drawSpriteFrame(
   // 이렇게 해야 캐릭터 블록(4px)과 배경 블록(4px)이 같은 격자 위에 놓인다.
   g.translate(snapToScale(x, scale), snapToScale(y, scale));
   g.scale(flip, 1);
+  if(lean){g.translate(0,-sole*scale);g.rotate(lean);}
   g.drawImage(image as CanvasImageSource, frame.x, frame.y, frame.w, frame.h,
     -frame.anchor.x * scale, -frame.anchor.y * scale, frame.w * scale, frame.h * scale);
   g.restore();

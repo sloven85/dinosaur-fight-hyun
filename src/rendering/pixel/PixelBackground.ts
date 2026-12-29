@@ -133,16 +133,13 @@ export interface PixelLayerSet {
 /** VS 화면에서 경기장 레이어를 미리 받아 둔다 — 대전 첫 프레임부터 배경이 서게(정종길 11/27). */
 export async function preloadPixelStage(loader: AssetLoader, stage: string): Promise<void> {
   if (!hasDotStageLayers(stage)) return;
-  try {
-    const raw = await loader.loadJson<PixelStageLayers>(`dev-art/stages/${stage}/layers.json`);
-    if (!raw?.layers) return;
-    stageSpecs.set(stage, raw);
-    await Promise.all((['far', 'mid', 'ground'] as const).map((name) => (
-      loader.loadImage(`dev-art/stages/${stage}/${layerRef(raw.layers[name]).file}`)
-    )));
-  } catch {
-    // 레이어가 없으면 대전 중에 준비된다(절차적 배경으로 시작).
-  }
+  const raw = await loader.loadJson<PixelStageLayers>(`dev-art/stages/${stage}/layers.json`);
+  if (!raw?.layers) throw new Error('경기장 정보 누락');
+  const layers = await Promise.all((['far', 'mid', 'ground'] as const).map((name) => (
+    loader.loadImage(`dev-art/stages/${stage}/${layerRef(raw.layers[name]).file}`)
+  )));
+  if (!layers.every(Boolean)) throw new Error('경기장 배경 누락');
+  stageSpecs.set(stage, raw);
 }
 
 /** VS 화면에서 받아 둔 레이어 정보 — 대전 첫 프레임부터 배경이 서게 한다. */
@@ -190,7 +187,13 @@ export class PixelBackground {
     // top도 배율 격자에 맞춘다(지면선 행이 격자에 걸쳐 있으면 아트 픽셀이 반 칸 어긋난다).
     const top = Math.round((groundY - spec.standLine * k) / k) * k;
     const center = width / 2;
-    const offset = (coef: number): number => -clampInt((focusX - center) * coef);
+    // The world transform includes corner pan and shake. Keep layer edges
+    // outside the viewport even when parallax is already at its limit.
+    const shift = Math.ceil(Math.abs(g.getTransform?.().e ?? 0) / k) * k;
+    const offset = (coef: number, pad = 0): number => {
+      const slack = Math.max(0, (PIXEL_LAYER_W + 2 * pad) * k / 2 - center - shift);
+      return Math.max(-slack, Math.min(slack, -clampInt((focusX - center) * coef)));
+    };
 
     g.save();
     g.imageSmoothingEnabled = false;
@@ -204,13 +207,13 @@ export class PixelBackground {
       [layerRef(spec.layers.mid), layers.mid, parallax.mid],
       [layerRef(spec.layers.ground), layers.ground, parallax.ground],
     ] as const) {
-      drawCenteredLayer(g, image, k, offset(coef), ref.pad ?? 0, top, width);
+      drawCenteredLayer(g, image, k, offset(coef, ref.pad), ref.pad ?? 0, top, width);
     }
     g.restore();
 
     // 캐릭터가 배경에서 떠 보이지 않게 아주 옅게 눌러 준다(기존 배경과 같은 처리).
     g.fillStyle = 'rgba(20, 24, 30, 0.12)';
-    g.fillRect(-60, -60, width + 120, height + 120);
+    g.fillRect(-shift, -60, width + 2 * shift, height + 120);
     return true;
   }
 

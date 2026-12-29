@@ -1,0 +1,22 @@
+// Full-body atlas landmarks relative to the foot anchor, steps 4 and 5.
+export const uniqueTips: Record<string, number[][]> = {
+  ankylosaurus_light: [[81, -47], [79, -46]],
+  ankylosaurus_special: [[72, -94], [71, -115]],
+  brachiosaurus_heavy: [[80, -23], [75, -5]],
+  brachiosaurus_special: [[49, -1], [48, -1]],
+  dilophosaurus_heavy: [[37, -92], [35, -93]],
+  pachycephalosaurus_heavy: [[45, -25], [58, -23]],
+  pachycephalosaurus_special: [[1, -1], [2, -1]],
+  pteranodon_heavy: [[44, -1], [41, -1]],
+  pteranodon_special: [[1, -3], [3, -2]],
+  spinosaurus_light: [[92, -64], [88, -66]],
+  spinosaurus_heavy: [[87, -46], [88, -45]],
+  stegosaurus_heavy: [[-3, -101], [-2, -100]],
+  stegosaurus_special: [[5, -116], [1, -120]],
+  therizinosaurus_heavy: [[62, -11], [67, -110]],
+  therizinosaurus_special: [[59, -41], [50, -97]],
+  tyrannosaurus_special: [[79, -71], [78, -69]],
+  triceratops_light: [[66, -64], [68, -58]],
+  triceratops_special: [[76, -75], [76, -73]],
+  velociraptor_heavy: [[63, -70], [66, -67]],
+};

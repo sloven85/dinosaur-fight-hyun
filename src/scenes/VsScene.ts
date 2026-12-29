@@ -1,6 +1,7 @@
 import { getCharacter, getStage } from '../data';
 import type { GameContext } from '../core/GameContext';
-import { loadCharacterAssets, type CharacterAssets } from '../rendering/CharacterAssets';
+import { emptyAssets, loadCharacterAssets, type CharacterAssets } from '../rendering/CharacterAssets';
+import { loadRig } from '../rendering/rig';
 import { preloadStages } from '../rendering/stageRenderer';
 import { BaseScene } from './BaseScene';
 import { BattleScene } from './BattleScene';
@@ -35,7 +36,7 @@ export class VsScene extends BaseScene {
     if (DOT_PILOT_BUILD && typeof location !== 'undefined' && location.search.includes('mirror=1')) {
       context.session.characters[1] = context.session.characters[0];
     }
-    void context.assets.loadImage(VS_BG);
+    if (!DOT_PILOT_BUILD) void context.assets.loadImage(VS_BG);
     this.elapsed = 0;
     this.characterAssets = null;
     this.disposed = false;
@@ -51,13 +52,16 @@ export class VsScene extends BaseScene {
     const [p1, p2] = context.session.characters;
     // 캐릭터와 함께 고른 경기장 배경도 이 화면에서 다 받아 둔다(대전 첫 화면부터 배경이 보이게).
     try {
+      const character = async (id: string) => DOT_PILOT_BUILD
+        ? { ...emptyAssets(id), rig: await loadRig(context.assets, getCharacter(id).rigPath) }
+        : loadCharacterAssets(context.assets, id);
       const [loaded] = await Promise.all([
-        Promise.all([loadCharacterAssets(context.assets, p1), loadCharacterAssets(context.assets, p2)]),
-        preloadStages(context.assets, [getStage(context.session.stage)]),
+        Promise.all([character(p1), character(p2)]),
+        DOT_PILOT_BUILD ? undefined : preloadStages(context.assets, [getStage(context.session.stage)]),
         this.preloadDot(context, p1, p2),
       ]);
       if (this.disposed) return;
-      if (!loaded.every(hasDisplayableSprite)) {
+      if (!loaded.every(a => DOT_PILOT_BUILD ? !!a.rig : hasDisplayableSprite(a))) {
         this.loadFailed = true;
         return;
       }
@@ -74,7 +78,6 @@ export class VsScene extends BaseScene {
    */
   private async preloadDot(context: GameContext, p1: string, p2: string): Promise<void> {
     if (!dotUiEnabled(import.meta.env.DEV, typeof location === 'undefined' ? '' : location.search)) return;
-    try {
       const [{ preloadSpecies }, { preloadPixelStage }] = await Promise.all([
         import('../rendering/pixel/SpriteStage'),
         import('../rendering/pixel/PixelBackground'),
@@ -83,9 +86,6 @@ export class VsScene extends BaseScene {
         preloadSpecies(context.assets, [p1, p2]),
         preloadPixelStage(context.assets, context.session.stage),
       ]);
-    } catch {
-      // 도트 로딩이 실패해도 VS 화면은 그대로 진행한다(대전에서 옛 렌더러로 폴백).
-    }
   }
 
   protected tick(dt: number): void {
@@ -125,7 +125,7 @@ export class VsScene extends BaseScene {
         stage: stage.name,
         progress: Math.min(1, this.elapsed / HOLD_SECONDS),
         status: this.loadFailed
-          ? '캐릭터를 불러오지 못했습니다 · 확인: 다시 시도 · 취소: 캐릭터 선택'
+          ? '그림을 불러오지 못했습니다 · 확인: 다시 시도 · 취소: 캐릭터 선택'
           : this.characterAssets ? '확인 버튼으로 바로 시작' : '캐릭터 준비 중…',
       });
       return;

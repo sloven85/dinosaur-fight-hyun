@@ -29,6 +29,7 @@ export class StageSelectScene extends BaseScene {
 
   enter(context: GameContext): void {
     super.enter(context);
+    if (dotUiEnabled(import.meta.env.DEV, typeof location === 'undefined' ? '' : location.search)) return;
     // 지금 고른 경기장만 먼저 받고 나머지는 유휴 시간에.
     void preloadStages(context.assets, [STAGES[this.cursor]]);
     void context.assets.loadImages(STAGES.map((s) => s.thumbnailPath));

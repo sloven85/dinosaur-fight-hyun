@@ -8,11 +8,36 @@ import {
   parseSpriteManifest, type SpriteAssets, type SpriteState,
 } from './SpeciesSprite';
 import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
-import { contactOffsetArt, contactRamp } from './ContactAlign';
+import { contactOffsetArt } from './ContactAlign';
+import { ceiling, outline, strike, type Pose } from './DuelMotion';
+import { inkAt, projectileInk, shotNames, type Mask } from './InkCollision';
 import { DOT_PILOT_BUILD } from './pilotFlag';
+import { dotSprites } from './DotSprites';
 import { renderDotBackdrop } from './PixelStageFallback';
 
 const ROOT = 'dev-art/species/';
+
+// Reserve the entire reaction before impact. Following individual flail cells
+// would bounce the camera during hitstop and again on wake-up.
+const rearReach = new WeakMap<SpriteAssets, number>();
+// The thrown fighter stays airborne after the holder has recovered and turned.
+const hornFlight = new WeakSet<Fighter>();
+function reactionReach(assets: SpriteAssets): number {
+  const cached = rearReach.get(assets);
+  if (cached !== undefined) return cached;
+  const { frames, clips, facing } = assets.manifest;
+  let reach = 0;
+  for (const state of ['idle','walk','jump','hit','flail'] as const) {
+    for (const i of clips[state].frames) {
+      const f = frames[i];
+      const rear = facing === 'right' ? f.anchor.x : f.w - f.anchor.x;
+      // Ground recoil can add eight art pixels to the hit drawing.
+      reach = Math.max(reach, rear + (state === 'hit' ? 8 : 0));
+    }
+  }
+  rearReach.set(assets, reach * PIXEL_ART_SCALE);
+  return reach * PIXEL_ART_SCALE;
+}
 
 // 켜는 조건은 pilotFlag에 있다(BattleScene이 무거운 이 모듈을 정적으로 끌어오지 않게).
 export { spriteStageEnabled } from './pilotFlag';
@@ -35,11 +60,13 @@ function loadIndex(loader: AssetLoader): Promise<SpeciesIndex | null> {
  */
 export async function preloadSpecies(loader: AssetLoader, ids: readonly string[]): Promise<void> {
   const index = await loadIndex(loader);
-  if (!index) return;
+  if (!index) { indexCache = null; throw new Error('도트 목록 누락'); }
   const folders = ids
     .map((id) => Object.entries(index.species).find(([, entry]) => entry.character === id)?.[0])
     .filter((folder): folder is string => !!folder);
-  await Promise.all(folders.map((folder) => loadSpecies(loader, folder).catch(() => null)));
+  if (folders.length !== ids.length) throw new Error('도트 종 누락');
+  const loaded = await Promise.all(folders.map((folder) => loadSpecies(loader, folder)));
+  loaded.forEach(({manifest,image,p2}, i) => dotSprites(loader).adopt(ids[i], manifest, image, p2));
 }
 
 function loadSpecies(loader: AssetLoader, folder: string): Promise<SpriteAssets> {
@@ -54,7 +81,7 @@ function loadSpecies(loader: AssetLoader, folder: string): Promise<SpriteAssets>
 }
 
 async function readSpecies(loader: AssetLoader, folder: string): Promise<SpriteAssets> {
-  const raw = await loader.loadJson<unknown>(`${ROOT}${folder}/manifest.json`);
+  const raw = await loader.loadJson<unknown>(`${ROOT}${folder}/duel.json`);
   if (!raw) throw new Error(`${folder} manifest를 읽지 못했습니다.`);
   const manifest = parseSpriteManifest(raw);
   const image = await loader.loadImage(`${ROOT}${folder}/${manifest.image}`);
@@ -67,15 +94,19 @@ async function readSpecies(loader: AssetLoader, folder: string): Promise<SpriteA
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
   const ctx = canvas.getContext('2d');
+  const outlines = new Map<SpriteAssets['manifest']['frames'][number], number[]>();
+  let pixels, jawPixels;
   if (ctx) {
     ctx.drawImage(image, 0, 0);
     const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    pixels=rgba;
     for (const state of ['light', 'strong', 'special'] as const) {
       for (const index of manifest.clips[state].frames) {
         const frame = manifest.frames[index];
         frame.anchor.y = attackBaseline(rgba, canvas.width, frame);
       }
     }
+    for (const f of manifest.frames) outlines.set(f, outline(rgba, canvas.width, f));
   }
   // 2P 팔레트 시트는 같은 크기·같은 프레임 좌표를 전제한다. 어긋나면 아예 쓰지 않는다.
   let p2: SpriteAssets['p2'];
@@ -83,7 +114,14 @@ async function readSpecies(loader: AssetLoader, folder: string): Promise<SpriteA
     const alt = await loader.loadImage(`${ROOT}${folder}/${manifest.p2Image}`);
     if (alt && alt.naturalWidth === image.naturalWidth && alt.naturalHeight === image.naturalHeight) p2 = alt;
   }
-  return { manifest, image, p2 };
+  const bite = folder === 'trex' ? await loader.loadImage(`${ROOT}trex/bite.png`) : null;
+  if (!p2 || (folder === 'trex' && !bite)) throw new Error('도트 팔레트 또는 턱 누락');
+  if (ctx && bite) {
+    canvas.width=bite.naturalWidth; canvas.height=bite.naturalHeight;
+    ctx.drawImage(bite,0,0);
+    jawPixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+  }
+  return { manifest, image, p2, outlines, pixels, jawPixels, bite: bite ?? undefined };
 }
 
 /**
@@ -95,6 +133,161 @@ export class SpriteStage {
   private readonly species = new Map<string, SpriteAssets>();
   private readonly pendingLoad = new Map<string, Promise<SpriteAssets | null>>();
   private readonly clocks = [new SpriteClock(), new SpriteClock()];
+  private readonly poses = new Map<Fighter, Pose>();
+  private readonly contacts = new Map<number, { x: number; y: number }>();
+
+  contact(player: number) { return this.contacts.get(player); }
+  private sampled=false;
+  private readonly masks=new Map<string,Mask>();
+  bindCollision(match:Match){
+    match.flightContact=(shot,target)=>{
+      const p=this.poses.get(target);
+      return p && projectileInk(shot,p,target.hurtbox(),this.masks.get(shot.spec.sprite??''));
+    };
+    match.strikeContact=target=>{
+      const p=this.poses.get(target),tip=this.contact(target.player),h=target.hurtbox();
+      if(!p||!tip||tip.x<h.left||tip.x>h.right||tip.y<h.top||tip.y>h.bottom)return;
+      return inkAt(p,tip.x,tip.y)?tip:undefined;
+    };
+  }
+  sampleMotion(match:Match) {this.prepare(match);this.sampled=true;}
+
+  private pan = 0;
+  get cornerPan(): number { return this.pan; }
+
+  private impactRoots: number[] = [];
+
+  // Only the presentation poses move. Keep the collision sample intact during
+  // the freeze, then ease from its anchors to two distinct landing spots.
+  private stageResult(match: Match): void {
+    const pair = match.fighters.map(f => this.poses.get(f));
+    const [a, b] = pair;
+    if (!a || !b) return;
+    if (!match.phaseFrames || !this.impactRoots.length) {
+      this.impactRoots = [a.x, b.x];
+      return;
+    }
+    const [x, y] = this.impactRoots;
+    const side = x === y ? (a.dir ?? 1) : Math.sign(y - x);
+    const reach = (p: Pose, state: 'victory' | 'down') => {
+      const { frames, clips } = p.assets.manifest;
+      return Math.max(...clips[state].frames.map(i => {
+        const f = frames[i];
+        return Math.max(f.anchor.x, f.w - f.anchor.x);
+      })) * PIXEL_ART_SCALE;
+    };
+    const gap = reach(a, match.roundWinner === 0 ? 'victory' : 'down')
+      + reach(b, match.roundWinner === 1 ? 'victory' : 'down') + 40;
+    const extra = Math.max(0, gap - side * (b.x - a.x));
+    // Leave the fallen fighter near the hit and let the attacker spring back.
+    const share = match.roundWinner === null ? .5 : match.roundWinner === 0 ? .9 : .1;
+    const t = Math.min(1, match.phaseFrames / 13);
+    const ease = 1 - (1 - t) ** 3;
+    a.x = x + (a.x - side * extra * share - x) * ease;
+    b.x = y + (b.x + side * extra * (1 - share) - y) * ease;
+  }
+
+  // Constrain the shared world transform, including shake. Trim only the
+  // extra zoom if the two drawings would otherwise exceed the viewport.
+  finishCamera(width: number, height: number, floor: number, dx: number, dy: number, requested: number) {
+    if (this.poses.size !== 2) return;
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const p of this.poses.values()) {
+      const f = p.frame, s = PIXEL_ART_SCALE;
+      const flip = (p.dir ?? 1) * (p.assets.manifest.facing === 'right' ? 1 : -1);
+      const cos = Math.cos(p.lean ?? 0), sin = Math.sin(p.lean ?? 0);
+      for (const u of [-f.anchor.x, f.w - f.anchor.x]) for (const v of [-f.anchor.y, f.h - f.anchor.y]) {
+        const x = p.x + s * flip * (u * cos - v * sin);
+        const y = floor + p.y + s * (v * cos + u * sin - (p.sole ?? 0));
+        left = Math.min(left, x); right = Math.max(right, x);
+        top = Math.min(top, y); bottom = Math.max(bottom, y);
+      }
+    }
+    const pad = 20, hud = 96;
+    const zoom = Math.max(1, Math.min(requested, (width - 2 * pad) / (right - left),
+      (height - hud - 2 * pad) / (bottom - top)));
+    const fit = (v: number, lo: number, hi: number) => lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v));
+    return { zoom, x: fit(dx, pad - left * zoom, width - pad - right * zoom),
+      y: fit(dy, hud + pad - top * zoom, height - pad - bottom * zoom) };
+  }
+
+  private updatePan(): void {
+    const width = PIXEL_VIEW_W * PIXEL_ART_SCALE;
+    let left = width, right = width;
+    for (const [fighter, pose] of this.poses) {
+      // The grip snaps the victim onto the mouth/horn for a few ticks.
+      // Hold the previous framing rather than tracking this temporary root.
+      if (fighter.heldBy) return;
+      const rear = reactionReach(pose.assets);
+      if (fighter.facing === 1) left = Math.min(left, fighter.x - rear);
+      else right = Math.min(right, width - fighter.x - rear);
+    }
+    // Ease in over the last part of the approach, not on the first hit.
+    // At opposite walls share scarce space instead of favouring one seat.
+    const pressure = (gap: number) => Math.max(0, 128 - gap) / 2;
+    const target = Math.round((pressure(left) - pressure(right)) / PIXEL_ART_SCALE) * PIXEL_ART_SCALE;
+    const step = 2 * PIXEL_ART_SCALE;
+    this.pan += Math.max(-step, Math.min(step, target - this.pan));
+  }
+
+  private prepare(match: Match): void {
+    this.poses.clear();
+    this.contacts.clear();
+    for (const f of match.fighters) {
+      const assets = this.species.get(this.folderFor(f) ?? '');
+      if (!assets || !f.duel) continue;
+      const clock = this.clocks[f.player];
+      const sample = sampleFighter(assets.manifest, f, clock);
+      const { frames, clips } = assets.manifest;
+      const p = { assets, frame: frames[sample.frame], x: f.x, y: f.y, dir:f.facing };
+      const other = match.fighters[1 - f.player];
+      if (f.heldBy?.attack?.script?.hornLift) hornFlight.add(f);
+      else if (f.onGround || f.state!=='hit') hornFlight.delete(f);
+      if (f.state === 'hit' && f.onGround) {
+        const age = clock.read(f).tick;
+        // Take the impact in place before the head snaps back out of reach.
+        const followUp = other.attack?.move.script?.hits?.some(h => h.from > other.attack!.frame);
+        if (f.hitstopFrames > 0 || age === 0 || followUp) p.frame = frames[clips.idle.frames[0]];
+        else p.frame = frames[clips.hit.frames[age <= 5 ? 0 : 1]];
+      } else if (f.heldBy?.attack?.script?.hornLift && f.heldBy.attack.frame<34) {
+        p.frame = frames[clips.idle.frames[0]];
+      } else if ((f.state === 'hit' && !f.onGround && f.y < -48) || f.heldBy?.attack?.script?.hornLift) {
+        // Some flail cells already contain a jump offset. Use the compact
+        // tumble at altitude, with the trajectory coming from physics only.
+        const compact = clips.flail.frames.map(i => frames[i]).reduce((a,b) => a.h < b.h ? a : b);
+        p.frame = compact;
+        p.y += (compact.anchor.y - compact.h) * PIXEL_ART_SCALE;
+        if (hornFlight.has(f)) p.y = Math.max(p.y, (compact.anchor.y - 202) * PIXEL_ART_SCALE);
+      } else if (f.state === 'guard') {
+        p.x -= f.facing * Math.ceil(f.guardFrames / 3) * PIXEL_ART_SCALE;
+      } else if (f.heldBy?.data.id === 'tyrannosaurus') {
+        // Fixed grip on the chest instead of cycling through unrelated airborne silhouettes.
+        p.frame = frames[clips.flail.frames[0]];
+      } else if (f.heldBy?.data.id === 'triceratops') {
+        // The first flail drawing extends above the next cell. Keep the horn lift
+        // inside the fixed 245-row floor / 39-row HUD, including shake clearance.
+        p.y = Math.max(p.y, (p.frame.anchor.y - 202) * PIXEL_ART_SCALE);
+      }
+      this.poses.set(f, p);
+    }
+    // Wind-down and counter stances supply the pose that incoming attacks
+    // actually see. Resolve these first regardless of controller assignment.
+    const priority=(f:Fighter)=>f.recovering?0:f.attack?.move.script?.counter?1:2;
+    for (const f of [...match.fighters].sort((a,b)=>priority(a)-priority(b))) {
+      const d = match.fighters[1 - f.player], p = this.poses.get(f), target = this.poses.get(d);
+      if (!p || !target || f.state !== 'attack' || !f.attack?.move.script) continue;
+      const { frame, move } = f.attack;
+      if (move.id === 'rise') {
+        // Dip before contact and follow through upwards in whole art pixels.
+        const lift = frame < 9 ? -3 * Math.sin(Math.PI * frame / 9)
+          : 18 * Math.sin(Math.PI * Math.min(1, (frame - 9) / 19));
+        p.y -= Math.round(lift) * PIXEL_ART_SCALE;
+      }
+      const point = strike(f, d, p, target);
+      if (point) this.contacts.set(d.player, point);
+    }
+    for (const pose of this.poses.values()) ceiling(pose);
+  }
   private readonly panel = document.createElement('section');
   private readonly status = document.createElement('p');
   private readonly diagnostics = document.createElement('p');
@@ -117,14 +310,34 @@ export class SpriteStage {
   constructor(private readonly loader: AssetLoader) {
     this.background = new PixelBackground(loader);
     this.buildPanel();
-    // 통합 빌드에서는 개발 패널을 숨긴다(화면을 가리지 않게). ?panel=1이면 다시 보인다.
-    if (DOT_PILOT_BUILD && !(typeof location !== 'undefined' && location.search.includes('panel=1'))) {
+    // 통합 빌드에서는 개발 패널로 옛 화면을 선택할 수 없다.
+    if (DOT_PILOT_BUILD) {
       this.panel.style.display = 'none';
     }
     void this.boot();
   }
 
   get effects(): boolean { return this.effectsInput.checked; }
+
+  async prime(match: Match) {
+    await Promise.all(shotNames.map(async name=>{
+      const img=await this.loader.loadImage(name);
+      if(!img)throw Error('탄체 누락: '+name);
+      const canvas=document.createElement('canvas');canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+      const g=canvas.getContext('2d')!;g.drawImage(img,0,0);
+      this.masks.set(name,g.getImageData(0,0,canvas.width,canvas.height));
+    }));
+    this.bindCollision(match);
+    const index = await loadIndex(this.loader);
+    if (!index) throw new Error('도트 목록 누락');
+    await Promise.all(match.fighters.map(async f => {
+      const folder = Object.keys(index.species).find(k => index.species[k].character === f.data.id);
+      if (!folder) throw new Error('도트 종 누락');
+      this.byCharacter.set(f.data.id, folder);
+      this.species.set(folder, await loadSpecies(this.loader, folder));
+    }));
+    this.step(match, [true, true]);
+  }
 
   private buildPanel(): void {
     this.panel.setAttribute('aria-label', '12종 도트 스프라이트 비교판');
@@ -272,6 +485,7 @@ export class SpriteStage {
     this.mirror = match.mirrorMatch;
     if (this.round !== match.roundNumber) {
       this.round = match.roundNumber;
+      this.pan = 0;
       this.clocks.forEach((c) => c.reset());
     }
     match.fighters.forEach((f, i) => {
@@ -279,6 +493,11 @@ export class SpriteStage {
       const folder = this.folderFor(f);
       if (folder) this.ensure(folder);
     });
+    if(!this.sampled)this.prepare(match);
+    this.sampled=false;
+    if (match.phase === 'roundOver') this.stageResult(match);
+    else this.impactRoots = [];
+    this.updatePan();
     if (this.panel.style.display === 'none') return;
     this.poseStep++;
     this.drawPreview();
@@ -342,8 +561,12 @@ export class SpriteStage {
    */
   render(g: CanvasRenderingContext2D, fighter: Fighter, groundY: number): boolean {
     if (this.view.value !== 'pixel') return false;
-    const feetY = groundY + fighter.y;
+    const pose = this.poses.get(fighter);
+    const feetY = groundY + (pose?.y ?? fighter.y);
+    g.save();
+    g.translate((pose?.x ?? fighter.x)-fighter.x, 0);
     renderShadow(g, fighter, groundY);
+    g.restore();
     const folder = this.folderFor(fighter);
     const assets = folder ? this.species.get(folder) : null;
     if (!assets) {
@@ -352,32 +575,22 @@ export class SpriteStage {
       return true;
     }
     const sample = sampleFighter(assets.manifest, fighter, this.clocks[fighter.player]);
-    const frame = assets.manifest.frames[sample.frame];
+    const frame = pose?.frame ?? assets.manifest.frames[sample.frame];
     if (!frame) return true;
     const scale = this.scaleFor(g);
     const color = fighter.useAlternatePalette ? PLAYER_COLORS.p2 : PLAYER_COLORS.p1;
     // 그림→판정 정합: 공격 중에는 접촉 프레임의 주둥이가 판정 앞끝에 닿도록 그림만 내민다.
     // 피해·사거리·상자 수치는 건드리지 않는다(마스터 조건 8044694).
     const move = fighter.state === 'attack' ? fighter.attack?.move : undefined;
-    let contactArt = move ? contactOffsetArt(fighter, move, assets.manifest) : 0;
-    if (fighter.duel && move?.kind === 'light' && fighter.attack) {
-      // 다단 물기도 각 판정 구간의 현재 그림 끝을 사용한다.
-      const tick = fighter.attack.frame;
-      const hits = move.script?.hits ?? [];
-      const box = (hits.find(h => tick <= h.to) ?? hits.at(-1))?.box;
-      if (box) {
-        const tip = (fighter.bodyFront + box.x + box.w) / scale;
-        contactArt = Math.round((tip - frame.w + frame.anchor.x) * contactRamp(move, tick));
-      }
-    }
+    const contactArt = !pose && move ? contactOffsetArt(fighter, move, assets.manifest) : 0;
     const recoil = fighter.state === 'hit' ? -Math.round(fighter.reaction.torso.value * 2)
       : fighter.state === 'guard' ? -Math.ceil(fighter.guardFrames / 4) : 0;
-    const drawX = fighter.x + (contactArt + recoil) * scale * fighter.facing;
+    const drawX = pose?.x ?? fighter.x + (contactArt + recoil) * scale * fighter.facing;
     // 표식은 캐릭터 뒤(링)·앞(머리 마커)에 둔다. 미러가 아니면 그리지 않는다.
     // 링 72×10아트px, 위쪽을 접지선(=feetY)에 맞추고 두 발 중앙에 둔다.
-    if (this.mirror) drawGroundRing(g, fighter.x, feetY, color, scale);
+    if (this.mirror) drawGroundRing(g, drawX, feetY, color, scale);
     // 2P는 포장 단계에서 뽑아 둔 팔레트 시트로 같은 프레임을 그린다(모양·크기 동일).
-    drawSpriteFrame(g, assets, frame, drawX, feetY, fighter.facing, scale, fighter.useAlternatePalette);
+    drawSpriteFrame(g, pose?.assets ?? assets, frame, drawX, feetY, pose?.dir??fighter.facing, scale, fighter.useAlternatePalette,pose?.lean,pose?.sole);
     if (this.mirror) {
       const box = {
         left: drawX - frame.anchor.x * scale,

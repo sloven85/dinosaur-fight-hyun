@@ -40,7 +40,7 @@ export class CharacterSelectScene extends BaseScene {
 
   enter(context: GameContext): void {
     super.enter(context);
-    void this.preloadPortraits(context);
+    if (!dotUiEnabled(import.meta.env.DEV, typeof location === 'undefined' ? '' : location.search)) void this.preloadPortraits(context);
   }
 
   private async preloadPortraits(context: GameContext): Promise<void> {

@@ -532,6 +532,13 @@ export function drawPauseScreen(g: CanvasRenderingContext2D, view: PauseView): v
     c.globalAlpha = 0.86;
     box(c, 0, 0, W, H, DOT.ink);
     c.globalAlpha = 1;
+    textCenter(c, '기본 키   1P  WASD · F G H      2P  방향키 · J K L', W / 2, 17, { size: 12, color: DOT.gold });
+    textCenter(c, '이동 · 위 점프 · 뒤 또는 아래 가드    /    약 · 강 · 특수 순서', W / 2, 39, { size: 11, color: DOT.white });
+    textCenter(c, '약공격 명중 후 강공격으로 연계   ·   헛잡기 뒤에는 반격 기회', W / 2, 58, { size: 10, color: DOT.dim });
+    panel(c, 65, 285, 510, 68, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.stone });
+    textCenter(c, '공통 기술표   ·   상대가 왼쪽이면 좌우 반대', W / 2, 291, { size: 11, color: DOT.gold });
+    textCenter(c, '약+강  강타      ↓+약+강  근접 잡기      ↓↘→↗↑+강  띄우기', W / 2, 312, { size: 11, color: DOT.white });
+    textCenter(c, '→→  대시      대시 중 약 또는 강  대시 공격      ←←  역대시', W / 2, 332, { size: 11, color: DOT.white });
     panel(c, 150, 80, 340, 200, { fill: DOT.panel, top: DOT.panelTop, side: DOT.ink, border: DOT.ink });
     panel(c, 156, 86, 328, 188, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.stone });
     textCenter(c, view.title, W / 2, 96, { size: 16, color: DOT.gold });
