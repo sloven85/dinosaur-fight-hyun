@@ -143,10 +143,8 @@ export class Fighter {
   /** 착지하면 넘어질 프레임(띄우기·던지기 후). */
   pendingKnockdown = 0;
   fallenFrames = 0;
-  /** 이번 넘어짐의 전체 프레임(연출 단계 계산용). */
-  fallenTotal = 0;
-  /** 넘어지기 시작할 때의 몸 회전(공중에서 뒤로 돌던 각도, 라디안). 연출 전용. */
-  fallStartAngle = 0;
+  /** 공중에서 떨어져 넘어졌는지(선 채로 넘어진 것과 그림이 다르다). 연출 전용. */
+  fellFromAir = false;
   /** 띄워져 날아가는 동안의 경과 프레임(0 = 날아가는 중 아님). 연출 전용. */
   airTumble = 0;
   stunFrames = 0;
@@ -255,8 +253,8 @@ export class Fighter {
     this.reaction = newReaction();
     this.hitstunFrames = this.hitstopFrames = this.invulnFrames = this.specialFlashFrames = 0;
     this.kbFrames = this.kbPerFrame = this.vx = this.vy = 0;
-    this.pendingKnockdown = this.fallenFrames = this.fallenTotal = this.airTumble = this.stunFrames = this.guardFrames = 0;
-    this.fallStartAngle = 0; this.dashFrames = this.leapFrames = this.leapPerFrame = 0;
+    this.pendingKnockdown = this.fallenFrames = this.airTumble = this.stunFrames = this.guardFrames = 0;
+    this.fellFromAir = false; this.dashFrames = this.leapFrames = this.leapPerFrame = 0;
     this.bufferedAttack = null; this.bufferFrames = 0;
     this.inputLeft = this.inputRight = this.inputUp = this.inputUpHeld = this.inputDown = false;
     this.gliding = false;
@@ -694,8 +692,7 @@ export class Fighter {
     this.attack = null;
     this.vx = 0;
     this.fallenFrames = frames;
-    this.fallenTotal = frames;
-    this.fallStartAngle = this.airTumble > 0 ? -0.2 : 0;
+    this.fellFromAir = this.airTumble > 0;
     this.airTumble = 0;
     this.pendingKnockdown = 0;
     this.landedThisStep = true;
@@ -786,8 +783,7 @@ export class Fighter {
     this.vx = 0;
     this.pendingKnockdown = 0;
     this.fallenFrames = 0;
-    this.fallenTotal = 0;
-    this.fallStartAngle = 0;
+    this.fellFromAir = false;
     this.airTumble = 0;
     this.stunFrames = 0;
     this.guardFrames = 0;

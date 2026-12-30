@@ -589,12 +589,12 @@ export class BattleScene extends BaseScene {
 
 /**
  * 그리기 순서(뒤 → 앞). 공격 중인 쪽을 항상 앞에 그려 돌진·왕복 중 상대 몸 뒤로 숨지 않게 한다
- * (마스터 판정 2026-10-01). 잡힌 쪽은 잡은 쪽 뒤.
+ * (마스터 판정 2026-10-01). 잡히거나 넘어진 쪽은 상대 뒤.
  */
 export function drawOrder(fighters: readonly Fighter[]): Fighter[] {
   const rank = (f: Fighter): number => {
     if (f.state === 'victory') return 3;
-    if (f.state === 'held') return 0;
+    if (f.state === 'held' || f.state === 'fallen') return 0;
     if (f.state === 'attack') return 2;
     return 1;
   };

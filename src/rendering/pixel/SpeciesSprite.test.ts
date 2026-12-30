@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, clipTicks, parseSpriteManifest,
+  ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, fallenFrame, fallenStep, clipTicks, parseSpriteManifest,
   sampleFighter, sampleSpriteClip, spriteStateFor,
 } from './SpeciesSprite';
 import type { Fighter } from '../../combat/Fighter';
@@ -171,5 +171,53 @@ describe('재생', () => {
     const attacker = fighter({ state: 'attack', attack: { move: getMove('tyrannosaurus_light'), attackId: 1, frame: 15 } as Fighter['attack'] });
     clock.step(attacker, false);
     expect(sampleFighter(m, attacker, clock)?.step).toBe(1);
+  });
+});
+
+describe('쓰러짐', () => {
+  /** 넘어진 순간부터 일어날 때까지 보여 준 그림 번호(중복 제거). */
+  const steps = (total: number, fromAir: boolean) => {
+    const seen: number[] = [];
+    for (let tick = 0; tick < total; tick++) {
+      const step = fallenStep(tick, total - tick, fromAir);
+      if (seen.at(-1) !== step) seen.push(step);
+    }
+    return seen;
+  };
+
+  it('넘어지고, 누웠다가, 거꾸로 일어난다', () => {
+    for (const total of [36, 40, 50, 70]) {
+      expect(steps(total, false)).toEqual([0, 1, 2, 3, 1, 0]);
+      expect(steps(total, true)).toEqual([2, 3, 1, 0]);
+    }
+    // 짧은 넘어짐도 등이 한 번은 닿는다.
+    expect(steps(16, true)).toEqual([2, 1, 0]);
+  });
+
+  it('넘어진 상대가 또 맞으면 서지 않고 계속 누워 있다', () => {
+    expect(fallenStep(40, 24, false)).toBe(3);
+  });
+
+  it('화면에는 쓰러짐 그림을, 판정에는 기존 자세를 쓴다', () => {
+    const m = parseSpriteManifest(manifest());
+    const clock = new SpriteClock();
+    const f = fighter({ state: 'fallen', fallenFrames: 40, fellFromAir: false });
+    clock.step(f, false);
+    expect(fallenFrame(m, f, clock)).toBe(m.frames[m.clips.down.frames[0]]);
+    expect(sampleFighter(m, f, clock).state).toBe('flail');
+    expect(fallenFrame(m, fighter({ state: 'idle' }), clock)).toBeUndefined();
+  });
+
+  it('넘어진 채 KO되면 다시 일어서지 않는다', () => {
+    const clock = new SpriteClock();
+    clock.step(fighter({ state: 'fallen' }), false);
+    const down = fighter({ state: 'down' });
+    clock.step(down, false);
+    expect(clock.read(down).tick).toBeGreaterThanOrEqual(19);
+    // 서 있다가 KO되면 처음부터 넘어진다.
+    const standing = new SpriteClock();
+    standing.step(fighter({ state: 'idle' }), false);
+    standing.step(down, false);
+    expect(standing.read(down).tick).toBe(0);
   });
 });
