@@ -114,8 +114,7 @@ describe('어떤 전투 상태도 파츠 렌더러로 넘기지 않는다', () =
 
 describe('도트 렌더 모듈은 부위 조립 코드를 참조하지 않는다', () => {
   const dir = join(process.cwd(), 'src', 'rendering', 'pixel');
-  // PixelReview는 "기존 부위 렌더러 vs 도트"를 나란히 보여 주는 비교 전용 화면이라 예외다.
-  const files = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && f !== 'PixelReview.ts');
+  const files = readdirSync(dir).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
 
   it.each(files)('%s', (file) => {
     const source = readFileSync(join(dir, file), 'utf8');

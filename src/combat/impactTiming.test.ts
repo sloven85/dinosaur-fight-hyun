@@ -3,9 +3,8 @@ import {readFileSync} from 'node:fs';
 import {Match} from './Match';
 import {Fighter,NULL_INPUT} from './Fighter';
 import {emptyAssets} from '../rendering/CharacterAssets';
-import {getCharacter} from '../data';
 import {impactStop} from './impactTiming';
-const load=(id:string)=>{const c=getCharacter(id),base=`public/assets/characters/${id}`,dir=['tyrannosaurus','triceratops'].includes(id)?`${base}/parts/integrated-v3`:`public/${c.partsPath}`;const json=(p:string)=>JSON.parse(readFileSync(p,'utf8'));return {...emptyAssets(id),rig:json(`${base}/rig.json`),parts:{rig:json(`${dir}/rig.json`),motions:json(`${dir}/attack_motions.json`),images:{}}};};
+const load=(id:string)=>({...emptyAssets(id),rig:JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`,'utf8'))});
 describe('impact timing review',()=>{
  it('short weight tiers and no expanded long multi-hit stop',()=>{
   expect(impactStop('tyrannosaurus','light',1,false,false)).toBe(4);
@@ -67,19 +66,18 @@ describe('impact timing review',()=>{
   expect(f.attack).toBeNull();
  });
  it('standing guard produces guard events, distinct from a crouching miss',()=>{
-  const m=new Match('versus',['tyrannosaurus','triceratops'],[load('tyrannosaurus'),load('triceratops')],{partContacts:true,impactTiming:true});
+  const m=new Match('versus',['tyrannosaurus','triceratops'],[load('tyrannosaurus'),load('triceratops')],{impactTiming:true});
   m.phase='fight';m.p1.x=500;m.p2.x=800;const hp=m.p2.health;const events=[];
   for(let i=0;i<150;i++){
    m.step({isHeld:(p,k)=>p===1&&k==='right',isPressed:(p,k)=>p===0&&i===0&&k==='light'},1/60);
    events.push(...m.consumeEvents());
   }
-  // 트리케라 displayHeight를 아트 실측(360)으로 다시 잡은 뒤로는 뒤로 빠지는 2P에게 두 번째 물기가
-  // 닿지 않아 방어 이벤트가 1회다(기존 2회). 이동·판정 재조정은 별도 결정 사항.
-  expect(events.filter(e=>e.type==='guard')).toHaveLength(1);
+  // 두 번 무는 약공격이라 방어 이벤트도 2회다.
+  expect(events.filter(e=>e.type==='guard')).toHaveLength(2);
   expect(events.some(e=>e.type==='hit')).toBe(false);expect(m.p2.health).toBe(hp);
  });
  it('repeated light input does not leave permanent stop or stun after input ceases',()=>{
-  const m=new Match('versus',['tyrannosaurus','triceratops'],[load('tyrannosaurus'),load('triceratops')],{partContacts:true,impactTiming:true});
+  const m=new Match('versus',['tyrannosaurus','triceratops'],[load('tyrannosaurus'),load('triceratops')],{impactTiming:true});
   m.phase='fight';m.p1.x=500;m.p2.x=1040;m.p2.health=10000;
   for(let i=0;i<720;i++)m.step({isHeld:()=>false,isPressed:(p,k)=>i<360&&i%8===0&&p===0&&k==='light'},1/60);
   expect(m.p1.hitstopFrames).toBe(0);expect(m.p2.hitstopFrames).toBe(0);
@@ -90,7 +88,7 @@ describe('impact timing review',()=>{
   it(`${id}/${kind}/${side}/${mode}: damage preserved and recovery finite`,()=>{
    const results=[];
    for(const candidate of [false,true]){
-    const m=new Match('versus',[id,'triceratops'],[load(id),load('triceratops')],{partContacts:true,impactTiming:candidate});m.phase='fight';m.p1.meter=100;
+    const m=new Match('versus',[id,'triceratops'],[load(id),load('triceratops')],{impactTiming:candidate});m.phase='fight';m.p1.meter=100;
     const gap=mode==='miss'?1800:id==='tyrannosaurus'?540:450;
     m.p1.x=960-side*gap/2;m.p2.x=960+side*gap/2;m.p1.facing=side;m.p2.facing=-side as 1|-1;
     if(mode==='wall'){m.p2.x=side===1?1800:120;m.p1.x=m.p2.x-side*gap;}

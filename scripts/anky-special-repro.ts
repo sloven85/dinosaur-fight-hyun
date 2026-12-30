@@ -15,7 +15,7 @@ import { moveTotalFrames, type AttackKind } from '../src/combat/types';
 
 function assetsOf(id: string): CharacterAssets {
   const rig = JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) as RigData;
-  return { id, rig, master: null, portrait: null, poses: {} };
+  return { id, rig };
 }
 
 const manifest = parseSpriteManifest(JSON.parse(readFileSync('dev-art/species/anky/manifest.json', 'utf8')));

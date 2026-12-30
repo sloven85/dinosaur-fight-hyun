@@ -4,10 +4,7 @@ import { BaseScene } from './BaseScene';
 import { BattleScene } from './BattleScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
 import { TitleScene } from './TitleScene';
-import { drawButton, drawText } from '../ui/draw';
 import { moveListIndex } from '../ui/menu';
-import { COLORS, FONTS } from '../ui/theme';
-import { dotUiEnabled } from '../rendering/pixel/pilotFlag';
 import { drawResultScreen } from '../rendering/pixel/PixelScreens';
 import { PixelBackground } from '../rendering/pixel/PixelBackground';
 import { CHARACTERS } from '../data';
@@ -57,44 +54,18 @@ export class ResultScene extends BaseScene {
     }
   }
 
-  render(g: CanvasRenderingContext2D, width: number, height: number): void {
-    if (dotUiEnabled(import.meta.env.DEV, typeof location === 'undefined' ? '' : location.search)) {
-      this.backdrop ??= new PixelBackground(this.context.assets);
-      const winnerId = this.winner === null ? null : this.context.session.characters[this.winner];
-      drawResultScreen(g, {
-        loader: this.context.assets,
-        winner: this.winner,
-        winnerId,
-        winnerName: winnerId ? CHARACTERS.find((character) => character.id === winnerId)?.name : undefined,
-        options: this.options.map((option) => option.label),
-        index: this.index,
-        stage: this.context.session.stage,
-        background: this.backdrop,
-      });
-      return;
-    }
-    g.fillStyle = COLORS.bg;
-    g.fillRect(0, 0, width, height);
-
-    drawText(g, winnerLabel(this.winner), width / 2, 220, {
-      font: FONTS.title,
-      color: this.winner === null ? COLORS.textDim : this.winner === 0 ? COLORS.p1 : COLORS.p2,
-    });
-
-    const options = this.options;
-    options.forEach((option, index) => {
-      const y = 420 + index * 160;
-      drawButton(g, width / 2 - 320, y, 640, 120, option.label, index === this.index);
-    });
-
-    drawText(g, '좌우 이동 · 확인 선택', width / 2, 1010, {
-      font: FONTS.small,
-      color: COLORS.textDim,
+  render(g: CanvasRenderingContext2D): void {
+    this.backdrop ??= new PixelBackground(this.context.assets);
+    const winnerId = this.winner === null ? null : this.context.session.characters[this.winner];
+    drawResultScreen(g, {
+      loader: this.context.assets,
+      winner: this.winner,
+      winnerId,
+      winnerName: winnerId ? CHARACTERS.find((character) => character.id === winnerId)?.name : undefined,
+      options: this.options.map((option) => option.label),
+      index: this.index,
+      stage: this.context.session.stage,
+      background: this.backdrop,
     });
   }
-}
-
-function winnerLabel(winner: PlayerIndex | null): string {
-  if (winner === null) return '무승부';
-  return `${winner + 1}P 승리`;
 }

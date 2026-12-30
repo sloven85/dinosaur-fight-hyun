@@ -136,19 +136,8 @@ export interface ProjectileSpec extends HitParams {
   grow?: number;
   /** 투명해지며 사라진다. */
   fade?: boolean;
-}
-
-/** 기술 중 몸에 덧그리는 그림(딜로포 볏 펼침, 프테라 나는 자세). 좌표는 마스터 무대 px. */
-export interface ScriptOverlay {
-  sprite: string;
-  /** [x0, y0, x1, y1] 마스터 무대(2048×1536) 좌표. */
-  rect: [number, number, number, number];
-  from: number;
-  to: number;
-  /** true면 이 구간 동안 몸 그림을 감추고 이 그림만 그린다(자세 교체). */
-  hideBody?: boolean;
-  /** 번쩍(밝기 맥동). */
-  flash?: boolean;
+  /** 판정·연출 타이밍용일 뿐 그리지 않는다(몸 그림에 이미 무기가 그려져 있는 기술). */
+  hidden?: boolean;
 }
 
 /** 반격 자세: 구간 안에 맞으면 피해 없이 success 프레임으로 건너뛴다. */
@@ -196,7 +185,6 @@ export interface MoveScript {
   events?: ScriptEvent[];
   /** 이 기술 동안 몸끼리 밀어내지 않는다(상대를 통과하는 왕복 공격). */
   passThrough?: boolean;
-  overlays?: ScriptOverlay[];
   counter?: ScriptCounter;
   /**
    * 그림(클립) 한 사이클을 어느 프레임 구간에 걸쳐 재생할지.
@@ -377,9 +365,6 @@ export function validateScript(id: string, script: MoveScript): string[] {
   }
   if (script.counter && !(script.counter.from <= script.counter.to && script.counter.success < script.frames)) {
     errors.push(`${id}: 반격 프레임 순서가 맞지 않다`);
-  }
-  for (const o of script.overlays ?? []) {
-    if (o.from > o.to) errors.push(`${id}: 덧그림 구간 from>to`);
   }
   let lastSpanTo = -1;
   for (const span of script.clipSpans ?? []) {

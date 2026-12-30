@@ -83,20 +83,20 @@ const W = 1920;
 const H = 1080;
 
 describe('화면 렌더 스모크 (프롬프트 6)', () => {
-  it('public battle and restart enable timing without enabling contact; impact audio uses reviewed gain', () => {
+  it('battle and restart always use the dot duel rules; impact audio uses reviewed gain', () => {
     const context = makeContext();
     const play = vi.spyOn(context.audio, 'playSfx');
     for (let restart = 0; restart < 2; restart++) {
       const scene = new BattleScene(); scene.enter(context);
       const internals = scene as unknown as { match: Match; consumeMatchEvents(y: number, shake: boolean, vibration: boolean): void };
-      expect(internals.match.fighters.every(f => f.impactTiming && !f.partContacts)).toBe(true);
+      expect(internals.match.fighters.every(f => f.impactTiming && f.duel)).toBe(true);
       const base = { x: 500, y: -100, direction: 1, kind: 'light', player: 1 } as const;
       vi.spyOn(internals.match, 'consumeEvents').mockReturnValue([
         { ...base, type: 'hit' }, { ...base, type: 'guard' },
       ] as MatchEvent[]);
       internals.consumeMatchEvents(880, false, false);
-      expect(play).toHaveBeenCalledWith('light_review', 0.25);
-      expect(play).toHaveBeenCalledWith('guard', 0.25);
+      expect(play).toHaveBeenCalledWith('light_review', 0.3);
+      expect(play).toHaveBeenCalledWith('guard', 0.22);
       play.mockClear();
       vi.spyOn(internals.match, 'consumeEvents').mockReturnValue([]);
       internals.consumeMatchEvents(880, false, false);
@@ -131,12 +131,15 @@ describe('화면 렌더 스모크 (프롬프트 6)', () => {
     const scene = new SettingsScene();
     scene.enter(context);
     (scene as unknown as { mode: string }).mode = 'keys';
-    expect(() => scene.render(fakeContext(), W, H)).not.toThrow();
+    expect(() => scene.render(fakeContext())).not.toThrow();
   });
 
   it('이펙트 시스템은 화면 좌표로 예외 없이 그려진다', () => {
     const effects = new EffectSystem(() => 0.5);
-    effects.spawnHit(900, 700, { kind: 'special', direction: 1 });
+    effects.spawnDust(900, 700, 6);
+    effects.spawnShockwave(900, 700);
+    effects.spawnSlash(900, 700);
+    effects.spawnFeathers(900, 700);
     effects.spawnStars(900, 600, 6);
     expect(() => effects.render(fakeContext())).not.toThrow();
   });
