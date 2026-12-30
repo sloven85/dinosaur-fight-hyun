@@ -294,6 +294,10 @@ describe('그리기 순서(마스터 판정: 돌진 중 공격자를 상대 앞�
     match.p2.state = 'idle';
     match.p1.state = 'attack';
     expect(drawOrder(match.fighters)[1]).toBe(match.p1);
+    // 공격이 끝나도 넘어진 상대가 앞을 가리지 않는다.
+    match.p1.state = 'idle';
+    match.p2.state = 'fallen';
+    expect(drawOrder(match.fighters)[1]).toBe(match.p1);
   });
 });
 
