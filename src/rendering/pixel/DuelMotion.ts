@@ -67,7 +67,7 @@ const commands:Record<string,number[]>={smash:[52,53,54,55,56,57,58,59],rush:[2,
 const jawHeights=[43,51,60,68,76,85,93,102];
 const paths=new WeakMap<NonNullable<Fighter['attack']>,{x:number;y:number;frame:number;row:number;lean:number;px:number;py:number}>();
 const supports=new WeakMap<SpriteFrame,Map<number,number>>();
-function support(p:Pose,angle:number){
+export function support(p:Pose,angle:number){
   if(!angle)return 0;
   const f=p.frame,rows=p.assets.outlines?.get(f);
   let cache=supports.get(f);
