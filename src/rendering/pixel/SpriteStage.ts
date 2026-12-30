@@ -4,7 +4,7 @@ import type { AssetLoader } from '../AssetLoader';
 import { renderPlaceholder, renderShadow } from './FighterBase';
 import { LAYER_PARALLAX, PIXEL_ART_SCALE, PIXEL_VIEW_H, PIXEL_VIEW_W, PixelBackground, pixelScaleFor } from './PixelBackground';
 import {
-  ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, drawSpriteFrame, sampleFighter, attackBaseline,
+  ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, drawSpriteFrame, fallenFrame, sampleFighter, attackBaseline,
   parseSpriteManifest, type SpriteAssets, type SpriteState,
 } from './SpeciesSprite';
 import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
@@ -561,7 +561,8 @@ export class SpriteStage {
       return;
     }
     const sample = sampleFighter(assets.manifest, fighter, this.clocks[fighter.player]);
-    const frame = pose?.frame ?? assets.manifest.frames[sample.frame];
+    const frame = fallenFrame(assets.manifest, fighter, this.clocks[fighter.player])
+      ?? pose?.frame ?? assets.manifest.frames[sample.frame];
     if (!frame) return;
     const scale = this.scaleFor(g);
     const color = fighter.useAlternatePalette ? PLAYER_COLORS.p2 : PLAYER_COLORS.p1;
