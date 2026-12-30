@@ -24,7 +24,7 @@ import {
   type CpuDifficulty,
 } from '../core/settings';
 import type { GameMode } from '../core/session';
-import { closing, overlapPoint } from './contactBeat';
+import { closing, contactWindows, overlapPoint } from './contactBeat';
 import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
 import { Fighter, NULL_INPUT, type FighterInput } from './Fighter';
@@ -38,6 +38,8 @@ const FOLLOW_RATIO = 0.33;
 
 /** 막았을 때 반동 프레임(파란 방패 불꽃 + '팅'). */
 const GUARD_RECOIL_FRAMES = 10;
+/** 겹친 두 몸을 천천히 벌릴 때 한쪽이 프레임마다 움직이는 거리(px). */
+const EASE_APART_STEP = 9;
 import type { HitParams, ProjectileSpec, ScriptBox } from './moveScript';
 
 /** 날아가는 그림(골판·물결·충격파). 판정은 Match가, 그림은 BattleScene이 맡는다. */
@@ -377,11 +379,12 @@ export class Match {
   private separate(): void {
     const [a, b] = this.fighters;
     // 잡기 중이거나 상대를 통과하는 기술(왕복)은 밀어내지 않는다.
-    if (a.holding || b.holding || a.activeScript?.passThrough || b.activeScript?.passThrough) return;
+    if (a.holding || b.holding) return;
+    if (a.activeScript?.passThrough || b.activeScript?.passThrough) return this.easeApart();
     if (a.isIntangible() || b.isIntangible()) return;
     // 넘어진 상대는 넘어갈 수 있다(쓰러진 위로 지나가기).
-    if (a.state === 'fallen' || b.state === 'fallen') return;
-    const minGap = (this.pushWidth(a) + this.pushWidth(b)) / 2;
+    if (a.state === 'fallen' || b.state === 'fallen') return this.easeApart();
+    const minGap = this.minGap;
     const gap = Math.abs(a.x - b.x);
     if (gap >= minGap) return;
 
@@ -402,6 +405,36 @@ export class Match {
       a.x += sign * remaining; a.clampToArena();
       const rest = minGap - Math.abs(a.x - b.x);
       if (rest > 0) { b.x -= sign * rest; b.clampToArena(); }
+    }
+  }
+
+  private get minGap(): number {
+    return (this.pushWidth(this.p1) + this.pushWidth(this.p2)) / 2;
+  }
+
+  /**
+   * 돌진이 끝난 뒤나 넘어진 상대 위에 멈춰 섰을 때, 몸속에 박혀 있다가 마지막에 튕겨 나오지 않게
+   * 조금씩 벌린다. 때리는 중이거나 걸어서·뛰어서 넘어가는 중이면 건드리지 않는다.
+   */
+  private easeApart(): void {
+    const [a, b] = this.fighters;
+    const settled = (f: Fighter): boolean => {
+      if (!f.duel || !f.onGround || f.hitstopFrames > 0) return false;
+      if (f.state !== 'attack') return f.state !== 'walk' && f.state !== 'jump' && f.dashFrames <= 0;
+      if (!f.attack?.script || f.attack.script.hornLift) return false;
+      const windows = contactWindows(f.attack.move);
+      return windows.length > 0 && f.attack.frame > Math.max(...windows.map((w) => w.to));
+    };
+    if (!settled(a) || !settled(b)) return;
+    const push = Math.min(EASE_APART_STEP, (this.minGap - Math.abs(a.x - b.x)) / 2);
+    if (push <= 0) return;
+    const side = a.x <= b.x ? -1 : 1;
+    for (const [f, dx] of [[a, side * push], [b, -side * push]] as const) {
+      const from = f.x;
+      f.x += dx;
+      f.clampToArena();
+      // 스크립트 기술은 시작점 기준으로 자리를 다시 계산하므로 시작점도 같이 옮긴다.
+      if (f.attack?.script) f.attack.script.startX += f.x - from;
     }
   }
 

@@ -9,7 +9,9 @@ import {
 } from './SpeciesSprite';
 import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
 import { contactOffsetArt } from './ContactAlign';
-import { ceiling, outline, strike, type Pose } from './DuelMotion';
+import { ceiling, outline, strike, support, type Pose } from './DuelMotion';
+import { drawCrestFlare, showFor } from './Showcase';
+import { uniqueTips } from './UniqueTips';
 import { inkAt, projectileInk, shotNames, type Mask } from './InkCollision';
 import { dotSprites } from './DotSprites';
 import { renderDotBackdrop } from './PixelStageFallback';
@@ -561,8 +563,9 @@ export class SpriteStage {
       return;
     }
     const sample = sampleFighter(assets.manifest, fighter, this.clocks[fighter.player]);
+    const show = pose ? showFor(fighter) : undefined;
     const frame = fallenFrame(assets.manifest, fighter, this.clocks[fighter.player])
-      ?? pose?.frame ?? assets.manifest.frames[sample.frame];
+      ?? (show && assets.manifest.frames[show.frame]) ?? pose?.frame ?? assets.manifest.frames[sample.frame];
     if (!frame) return;
     const scale = this.scaleFor(g);
     const color = fighter.useAlternatePalette ? PLAYER_COLORS.p2 : PLAYER_COLORS.p1;
@@ -572,12 +575,19 @@ export class SpriteStage {
     const contactArt = !pose && move ? contactOffsetArt(fighter, move, assets.manifest) : 0;
     const recoil = fighter.state === 'hit' ? -Math.round(fighter.reaction.torso.value * 2)
       : fighter.state === 'guard' ? -Math.ceil(fighter.guardFrames / 4) : 0;
-    const drawX = pose?.x ?? fighter.x + (contactArt + recoil) * scale * fighter.facing;
+    const drawX = pose ? pose.x + Math.round(show?.shift ?? 0) * scale * fighter.facing
+      : fighter.x + (contactArt + recoil) * scale * fighter.facing;
+    const lean = show ? Math.round(show.lean * 32) / 32 : pose?.lean;
+    const sole = show && pose ? support({ ...pose, frame }, lean!) : pose?.sole;
     // 표식은 캐릭터 뒤(링)·앞(머리 마커)에 둔다. 미러가 아니면 그리지 않는다.
     // 링 72×10아트px, 위쪽을 접지선(=feetY)에 맞추고 두 발 중앙에 둔다.
     if (this.mirror) drawGroundRing(g, drawX, feetY, color, scale);
     // 2P는 포장 단계에서 뽑아 둔 팔레트 시트로 같은 프레임을 그린다(모양·크기 동일).
-    drawSpriteFrame(g, pose?.assets ?? assets, frame, drawX, feetY, pose?.dir??fighter.facing, scale, fighter.useAlternatePalette,pose?.lean,pose?.sole);
+    drawSpriteFrame(g, pose?.assets ?? assets, frame, drawX, feetY, pose?.dir??fighter.facing, scale, fighter.useAlternatePalette, lean, sole);
+    if (show) {
+      const [u, v] = uniqueTips.dilophosaurus_heavy[0];
+      drawCrestFlare(g, fighter, drawX + u * scale * fighter.facing, feetY + v * scale);
+    }
     if (this.mirror) {
       const box = {
         left: drawX - frame.anchor.x * scale,
