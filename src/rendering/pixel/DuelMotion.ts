@@ -15,7 +15,7 @@ const base:Record<string,number[][]>={
   ankylosaurus:[[70,-47],[90,-12],[76,-35]],brachiosaurus:[[121,-100],[90,-12],[134,-101]],
   carnotaurus:[[70,-64],[64,-55],[65,-43]],dilophosaurus:[[53,-47],[43,-44],[50,-45]],
   pachycephalosaurus:[[62,-53],[52,-37],[59,-36]],pteranodon:[[58,-47],[53,-3],[58,-34]],
-  spinosaurus:[[86,-80],[67,-36],[93,-61]],stegosaurus:[[82,-37],[75,-28],[92,-30]],
+  spinosaurus:[[86,-80],[67,-36],[93,-61]],stegosaurus:[[82,-37],[82,-37],[92,-30]],
   therizinosaurus:[[74,-45],[52,-38],[75,-54]],tyrannosaurus:[[79,-78],[69,-34],[80,-60]],
   triceratops:[[65,-50],[69,-32],[70,-67]],velociraptor:[[46,-21],[39,-44],[52,-40]],
 };
@@ -65,6 +65,8 @@ export function jawBeat(m:MoveData,t:number,held:boolean,blocked:boolean,stop:nu
 
 const commands:Record<string,number[]>={smash:[52,53,54,55,56,57,58,59],rush:[2,4,62,63,64,65,66,67],
   grab:[60,61,62,63,64,65,66,67],rise:[60,62,56,57,56,64,58,67]};
+/** 머리가 둘로 보이거나 꼬리가 손처럼 보이는 그림은 같은 공룡의 다른 자세로 대신한다. */
+const swaps:Record<string,Record<number,number>>={pachycephalosaurus:{54:31,55:24},stegosaurus:{56:18,57:19}};
 const jawHeights=[43,51,60,68,76,85,93,102];
 const paths=new WeakMap<NonNullable<Fighter['attack']>,{x:number;y:number;frame:number;row:number;lean:number;px:number;py:number}>();
 const supports=new WeakMap<SpriteFrame,Map<number,number>>();
@@ -104,7 +106,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const atk=a.attack!,{move:m,frame:t,script:r}=atk,s=m.script!,id=m.id;
   const {step,wind,h,back}=beat(m,t),g=s.grab,kind=m.kind==='light'?0:m.kind==='heavy'?1:2;
   const art=comboArt(id);
-  const cmd=art?.poses??commands[id],counter=id==='ankylosaurus_special'&&r?.countered;
+  const cmd=art?.poses??commands[id]?.map(f=>swaps[a.data.id]?.[f]??f),counter=id==='ankylosaurus_special'&&r?.countered;
   const {frames,clips}=p.assets.manifest;
   const path=paths.get(atk)??{x:0,y:0,frame:-1,row:3,lean:0,px:a.x,py:a.y};
   let k=step;
@@ -122,7 +124,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   if(!cmd&&!pair&&active&&id!=='triceratops_heavy')k=4;
   p.frame=frames[cmd?cmd[k]:counter?68+k:clips[kind===0?'light':kind===1?'strong':'special'].frames[k]];
   if(art?.windup&&t<h.from)p.frame=frames[art.windup[Math.min(art.windup.length-1,Math.floor(t*art.windup.length/h.from))]];
-  const jaw=a.data.id==='tyrannosaurus'&&kind!==2&&!cmd&&p.assets.bite;
+  const jaw=a.data.id==='tyrannosaurus'&&kind!==2&&!cmd&&!art&&p.assets.bite;
   const hurt=d.hurtbox();
   const near=target.assets.manifest.frames[target.assets.manifest.clips.idle.frames[0]];
   const low=d.recovering&&d.attack?.move.id==='grab';
@@ -136,7 +138,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const jawPose=p.frame.x/208;
   const tip=jaw?[jawPose===4?87:89,(jawPose===3?[40,48,56,65,73,82,90,99]:jawHeights)[path.row]-144]:art?art.tip:cmd?base[a.data.id][id==='smash'||id==='rise'?1:0]:
     id==='dilophosaurus_heavy'?[48,-72]:pair?.[k===5?1:0]??contactArt[a.data.id][kind];
-  const area=id==='brachiosaurus_special'||(id==='ankylosaurus_special'&&!counter)||id.startsWith('stegosaurus_')&&kind!==0;
+  const area=id==='brachiosaurus_special'||(id==='ankylosaurus_special'&&!counter)||id.startsWith('stegosaurus_')&&kind!==0&&!art;
   const when=Math.max(t,h.from),dir=r?r.startFacing*sampleFace(s,when):a.facing;
   const channel=(f:number)=>r?sampleChannel(s,'x',f)+sampleChannel(s,'xr',f)*r.dashDistance+sampleChannel(s,'xw',f)*r.wallDistance+sampleChannel(s,'xo',f)*r.opponentGap:0;
   const root=a.x+(r?.startFacing??dir)*(channel(when)-channel(t));

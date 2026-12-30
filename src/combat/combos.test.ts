@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AIController } from '../ai/AIController';
 import { emptyAssets } from '../rendering/CharacterAssets';
+import { CHARACTERS } from '../data';
 import { COMBO_ROUTES, comboArt, comboMoves } from './combos';
 import { Match } from './Match';
 import { validateScript } from './moveScript';
 
 const rig = (id: string) => ({ ...emptyAssets(id),
   rig: JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) });
-const FIGHTERS = ['velociraptor', 'ankylosaurus', 'dilophosaurus'];
+const FIGHTERS = CHARACTERS.map((c) => c.id);
 const KEY: Record<string, string> = { L: 'light', H: 'heavy', S: 'special' };
 
 function setup(id: string, x = 760) {
@@ -29,7 +30,7 @@ function play(m: Match, route: string, { guardFrom = 9, frames = 220 } = {}) {
     const key = now ? KEY[route[next++]] : '';
     m.step({ isPressed: (p, k) => p === 0 && k === key, isHeld: (p, k) => p === 1 && k === 'down' && seen.length >= guardFrom }, 1 / 60);
     if (m.p1.attack && !seen.includes(m.p1.attack.attackId)) { seen.push(m.p1.attack.attackId); hits.push(0); }
-    for (const e of m.consumeEvents()) if (e.type === 'hit' && e.player === 1) hits[hits.length - 1]++;
+    for (const e of m.consumeEvents()) if ((e.type === 'hit' || e.grip === 'catch') && e.player === 1) hits[hits.length - 1]++;
     best = Math.max(best, m.p1.comboHits);
   }
   return { hits, best, damage: m.p2.maxHealth - m.p2.health };
@@ -131,10 +132,4 @@ it('CPU는 강강강의 틈에서 확률에 따라 막는다', () => {
   };
   expect(damage(0.5)).toBe(0);
   expect(damage(0.9)).toBeGreaterThan(0);
-});
-
-it('연속기가 없는 공룡은 그대로다', () => {
-  const m = new Match('versus', ['tyrannosaurus', 'triceratops'], [rig('tyrannosaurus'), rig('triceratops')], { duel: true });
-  expect(m.p1.comboFighter).toBe(false);
-  expect(m.p1.comboOptions).toEqual([]);
 });

@@ -13,10 +13,20 @@ const INKS: Record<string, readonly [string, string, string]> = {
   velociraptor: ['#ffffdf', '#ffb13d', '#e0402a'],
   ankylosaurus: ['#ffffdf', '#ffdf46', '#b0702c'],
   dilophosaurus: ['#ffffdf', '#ffe85a', '#ff60bd'],
+  tyrannosaurus: ['#ffffdf', '#ff8a3c', '#c8202a'],
+  triceratops: ['#ffffff', '#ffd98a', '#c87828'],
+  spinosaurus: ['#ffffff', '#6fe6ff', '#2a78e0'],
+  stegosaurus: ['#ffffdf', '#c4f05a', '#e0522a'],
+  carnotaurus: ['#ffffdf', '#ff6a4a', '#a01830'],
+  pachycephalosaurus: ['#ffffff', '#ffe9a0', '#d09040'],
+  therizinosaurus: ['#ffffff', '#f0a8ff', '#8a3cd0'],
+  brachiosaurus: ['#ffffff', '#a8f0ff', '#4a90b8'],
+  pteranodon: ['#ffffff', '#c8b0ff', '#6a4ae0'],
 };
 const COUNT_INKS = [DOT.white, '#ffdf46', '#ff862e', '#ff60bd'];
 export const TRAIL_LIFE = 20;
 const COUNT_LIFE = 48;
+const COUNT_TOP = 345;
 export const BANNER_LIFE = 56;
 
 interface Trail { x: number; y: number; dir: 1 | -1; look: ComboLook; size: number; inks: readonly string[]; ground: number; age: number }
@@ -53,7 +63,8 @@ export class ComboShow {
     const x = contact?.x ?? e.dot?.x ?? e.x, y = ground + (contact?.y ?? e.dot?.y ?? e.y);
     if ((e.streak ?? 0) > 1) {
       const top = ground + Math.min(-300, (e.hurtAtContact?.top ?? e.y) - 40);
-      this.counts.set(1 - e.player, { x, y: Math.max(230, top), n: e.streak!, age: 0 });
+      // 키 큰 상대라도 화면 위쪽의 기술 이름 아래에 뜬다.
+      this.counts.set(1 - e.player, { x, y: Math.max(COUNT_TOP, top), n: e.streak!, age: 0 });
     }
     const look = comboLook(e.moveId);
     if (!look || !e.combo) return;
@@ -125,6 +136,10 @@ export function strokes(look: ComboLook, floor: number): Stroke[] {
     case 'slam': return [line(-4, -60, 2, floor - 2, 9), ...[-1, 1].flatMap((d) => [
       line(d * 4, floor - 2, d * 48, floor - 5, 4, 0.2), line(d * 12, floor - 3, d * 26, floor - 26, 4, 0.25), line(d * 26, floor - 3, d * 46, floor - 18, 3, 0.3)])];
     case 'spin': return [arc(60, Math.PI * 1.5, -Math.PI * 0.45, 9, 0.5, -16, 0), arc(46, Math.PI * 1.7, -Math.PI * 0.2, 4, 0.5, -16, 0, 0.1), ...rays(8, 14, 38, 3)];
+    // 위아래 이빨이 맞물린다.
+    case 'bite': return [-1, 1].flatMap((d) => [
+      { at: (t: number): [number, number] => [-34 + 68 * t, d * (30 - 22 * t)], width: 5 },
+      ...[0, 1, 2, 3].map((i) => line(-22 + i * 15, d * (26 - i * 5), -18 + i * 15, d * (6 - i), 5, 0.1 + i * 0.05))]);
     case 'rays': return rays(12, 14, 46, 4);
     case 'burst': return [...rays(14, 16, 56, 5), arc(34, 0, Math.PI * 2, 4)];
   }

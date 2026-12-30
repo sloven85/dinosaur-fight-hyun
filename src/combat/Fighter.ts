@@ -8,6 +8,7 @@ import {
   GRAVITY,
   HITBOX_OVERSHOOT,
   COMBO_FALL_DELAY,
+  COMBO_RELEASE_STUN,
   COMBO_SPECIAL_SCALE,
   CONSECUTIVE_HIT_LIMIT,
   INPUT_BUFFER_FRAMES,
@@ -271,6 +272,10 @@ export class Fighter {
     const a = this.attack, kind = this.comboQueue, opp = this.opponent;
     if (!a?.combo || !kind || !opp || !this.comboOptions.includes(kind)) return false;
     const route = a.combo + (kind === 'light' ? 'L' : 'H');
+    if (this.holding) {
+      opp.y = 0;
+      opp.hitstunFrames = COMBO_RELEASE_STUN;
+    }
     this.endAttack();
     this.comboQueue = this.frozenAttack = this.bufferedAttack = null;
     this.facing = opp.x >= this.x ? 1 : -1;
