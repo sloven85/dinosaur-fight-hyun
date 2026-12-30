@@ -7,7 +7,7 @@ import type { MoveData } from './types';
  * 앞 공격이 막히지 않고 맞았을 때만 다음 단으로 이어진다. 첫 단은 원래 약·강공격이고,
  * 여기에는 둘째·셋째 단만 적는다. 판정은 짧은 전진 타격 하나씩, 그림은 있는 프레임을 골라 쓴다.
  */
-export type ComboLook = 'stab' | 'claw' | 'kick' | 'sweep' | 'rise' | 'push' | 'dash' | 'slam' | 'spin' | 'rays' | 'burst';
+export type ComboLook = 'stab' | 'claw' | 'kick' | 'sweep' | 'rise' | 'push' | 'dash' | 'slam' | 'spin' | 'rays' | 'burst' | 'bite';
 
 interface ComboSpec {
   name: string;
@@ -45,6 +45,27 @@ const slash = (f: number): ScriptEvent => ({ f, type: 'fx', fx: 'slash', x: 60, 
 const dust = (f: number, strength = 1): ScriptEvent => ({ f, type: 'fx', fx: 'dust', strength, x: 0, y: 0 });
 const shake = (f: number, strength: number): ScriptEvent => ({ f, type: 'fx', fx: 'shake', strength });
 const flash = (f: number): ScriptEvent => ({ f, type: 'fx', fx: 'flash', strength: 1.2 });
+
+const splash = (f: number): ScriptEvent => ({ f, type: 'fx', fx: 'splash', strength: 1.2, x: 60, y: 0 });
+const feathers = (f: number): ScriptEvent => ({ f, type: 'fx', fx: 'feathers', strength: 1, x: 40, y: -160 });
+
+/** 여러 공룡이 같이 쓰는 이동: 치고 물러나기, 스쳐 지나가기, 뛰어 내려찍기, 물러섰다 돌진. */
+const BACK: ScriptKey[] = [{ f: 0, x: 0 }, { f: 7, x: 60, ease: 'in' }, { f: 10, x: 60 }, { f: 23, x: -110, ease: 'out' }];
+const PASS: ScriptKey[] = [{ f: 0, x: 0, xo: 0 }, { f: 7, x: 60, xo: 0, ease: 'in' }, { f: 10, x: 60, xo: 0 }, { f: 21, x: 280, xo: 1, ease: 'out' }, { f: 22, face: -1 }];
+const LEAP: ScriptKey[] = [{ f: 0, x: 0, y: 0 }, { f: 4, y: 0 }, { f: 15, x: 90, y: -300, ease: 'out' }, { f: 25, x: 200, y: -40, ease: 'in' }, { f: 28, y: 0 }];
+const CHARGE: ScriptKey[] = [{ f: 0, x: 0 }, { f: 8, x: -30, ease: 'out' }, { f: 17, x: -30 }, { f: 25, x: 260, ease: 'in' }];
+
+/** 단계별 기본 수치. 공룡마다 다른 것만 덮어쓴다. */
+const STEP = {
+  LL: { start: 6, frames: 29, drive: 60, reach: 100, damage: 5, push: 30, stun: 16 },
+  LH: { start: 7, frames: 36, drive: 60, reach: 100, damage: 8, push: 40, stun: 20 },
+  HH: { start: 7, frames: 37, drive: 100, reach: 110, damage: 6, push: 40, stun: 16 },
+  LLL: { start: 6, frames: 25, drive: 50, reach: 110, damage: 7, push: 180, stun: 14 },
+  LLH: { start: 9, frames: 43, drive: 60, reach: 120, damage: 11, push: 120, stun: 20, hit: { knockdown: 34 } },
+  LHH: { start: 11, frames: 53, drive: 90, reach: 120, damage: 13, push: 60, stun: 20, hit: { launch: { vx: 400, vy: -800 }, knockdown: 34 } },
+  HHL: { start: 7, frames: 34, drive: 60, reach: 115, damage: 9, push: 90, stun: 18 },
+  HHH: { start: 24, frames: 68, drive: 200, reach: 120, damage: 17, push: 60, stun: 20, hit: { launch: { vx: 880, vy: -720 }, knockdown: 44 } },
+};
 
 const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
   velociraptor: {
@@ -92,6 +113,96 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
       windup: [53, 53, 54, 54, 26, 27, 31, 33], tip: [50, -45],
       keys: [{ f: 0, x: 0 }, { f: 8, x: -30, ease: 'out' }, { f: 17, x: -30 }, { f: 25, x: 230, ease: 'in' }],
       hit: { launch: { vx: 900, vy: -700 }, knockdown: 44 }, events: [flash(13), dust(18, 1.2), shake(24, 0.7)] },
+  },
+  tyrannosaurus: {
+    LL: { ...STEP.LL, name: '덥석 물기', look: 'bite', poses: LUNGE, tip: [80, -60], damage: 6 },
+    LH: { ...STEP.LH, name: '머리 내리찍기', look: 'slam', poses: CLAW, tip: [69, -34] },
+    HH: { ...STEP.HH, name: '고개 쳐올리기', look: 'rise', poses: [26, 27, 27, 26, 33, 32, 36, 37], tip: [60, -98], damage: 10 },
+    LLL: { ...STEP.LLL, name: '머리로 밀어내기', look: 'push', poses: LIGHT, tip: [79, -78], push: 210, events: [dust(6)] },
+    LLH: { ...STEP.LLH, name: '물어서 내팽개치기', look: 'bite', poses: LUNGE, tip: [80, -60] },
+    LHH: { ...STEP.LHH, name: '머리 망치', look: 'slam', poses: CLAW, tip: [69, -34], events: [dust(12, 1.4), shake(12, 0.6)] },
+    HHL: { ...STEP.HHL, name: '돌진 박치기', look: 'dash', poses: LUNGE, tip: [80, -60], drive: 130, damage: 12, push: 150 },
+    HHH: { ...STEP.HHH, name: '포효하고 물어뜯기', look: 'burst', poses: LUNGE, tip: [80, -60], windup: [30, 31, 32, 33, 32, 33, 32, 33], damage: 21, events: [shake(10, 0.6), dust(24, 1.4), shake(24, 1)] },
+  },
+  triceratops: {
+    LL: { ...STEP.LL, name: '낮게 찌르기', look: 'stab', poses: [22, 23, 24, 24, 25, 25, 24, 22], tip: [74, -48] },
+    LH: { ...STEP.LH, name: '뿔 치켜들기', look: 'rise', poses: HEAVY, tip: [74, -87] },
+    HH: { ...STEP.HH, name: '어깨로 받기', look: 'push', poses: LUNGE, tip: [76, -75], damage: 11 },
+    LLL: { ...STEP.LLL, name: '프릴로 밀치기', look: 'push', poses: LIGHT, tip: [66, -64], push: 220, events: [dust(6)] },
+    LLH: { ...STEP.LLH, name: '세 뿔 찌르기', look: 'stab', poses: [22, 23, 24, 24, 25, 25, 24, 22], tip: [74, -48] },
+    LHH: { ...STEP.LHH, name: '뿔로 걷어올리기', look: 'rise', poses: [24, 25, 25, 25, 26, 27, 28, 29], tip: [74, -87], events: [dust(11)] },
+    HHL: { ...STEP.HHL, name: '짧은 돌진', look: 'dash', poses: [31, 33, 34, 34, 18, 35, 36, 37], tip: [66, -64], drive: 140, damage: 14, push: 150, events: [dust(2)] },
+    HHH: { ...STEP.HHH, name: '앞발 들어 내려찍기', look: 'slam', poses: [26, 27, 28, 27, 25, 25, 24, 22], tip: [74, -48], windup: [24, 26, 27, 28, 28, 27], damage: 21, events: [dust(24, 1.6), shake(24, 1)] },
+  },
+  spinosaurus: {
+    LL: { ...STEP.LL, name: '긴 주둥이 물기', look: 'bite', poses: LUNGE, tip: [93, -61] },
+    LH: { ...STEP.LH, name: '앞발 내려치기', look: 'claw', poses: CLAW, tip: [67, -36], events: [slash(7)] },
+    HH: { ...STEP.HH, name: '되감아 할퀴기', look: 'claw', poses: LIGHT, tip: [92, -64], events: [slash(7)] },
+    LLL: { ...STEP.LLL, name: '주둥이 찌르기', look: 'stab', poses: LUNGE, tip: [93, -61], push: 150 },
+    LLH: { ...STEP.LLH, name: '꼬리 돌려치기', look: 'sweep', poses: HEAVY, tip: [87, -46], events: [dust(9)] },
+    LHH: { ...STEP.LHH, name: '물보라 올려치기', look: 'rise', poses: [56, 57, 57, 56, 18, 19, 20, 21], tip: [92, -64], events: [splash(11)] },
+    HHL: { ...STEP.HHL, name: '물고 물러나기', look: 'bite', poses: LUNGE, tip: [93, -61], keys: BACK, push: 130 },
+    HHH: { ...STEP.HHH, name: '꼬리 회오리', look: 'spin', poses: HEAVY, tip: [87, -46], windup: [22, 24, 26, 28, 22, 24, 26, 28, 24], events: [splash(12), splash(24), shake(24, 0.8)] },
+  },
+  stegosaurus: {
+    LL: { ...STEP.LL, name: '가시 되치기', look: 'stab', poses: SWIPE, tip: [82, -37] },
+    LH: { ...STEP.LH, name: '꼬리 내리찍기', look: 'slam', poses: CLAW, tip: [75, -28] },
+    HH: { ...STEP.HH, name: '가시 휘두르기', look: 'claw', poses: LIGHT, tip: [82, -37], damage: 4 },
+    LLL: { ...STEP.LLL, name: '몸으로 밀기', look: 'push', poses: [22, 23, 25, 25, 26, 27, 28, 29], tip: [84, -38], push: 230, events: [dust(6)] },
+    LLH: { ...STEP.LLH, name: '가시 꼬리 쓸기', look: 'sweep', poses: CLAW, tip: [75, -28], events: [dust(9)] },
+    LHH: { ...STEP.LHH, name: '꼬리 걸어 올리기', look: 'rise', poses: [56, 57, 57, 56, 18, 19, 20, 21], tip: [82, -37], events: [dust(11)] },
+    HHL: { ...STEP.HHL, name: '가시 할퀴기', look: 'claw', poses: SWIPE, tip: [82, -37], events: [slash(7)] },
+    HHH: { ...STEP.HHH, name: '일어서서 내려찍기', look: 'slam', poses: CLAW, tip: [75, -28], damage: 14, windup: [53, 54, 54, 58, 54, 58, 54, 55], events: [dust(24, 1.6), shake(24, 1)] },
+  },
+  carnotaurus: {
+    LL: { ...STEP.LL, name: '뿔 한 번 더', look: 'stab', poses: SWIPE, tip: [70, -64] },
+    LH: { ...STEP.LH, name: '머리 받기', look: 'push', poses: HEAVY, tip: [64, -55] },
+    HH: { ...STEP.HH, name: '낮은 박치기', look: 'stab', poses: LUNGE, tip: [65, -43], damage: 4 },
+    LLL: { ...STEP.LLL, name: '뿔로 밀어내기', look: 'push', poses: LIGHT, tip: [70, -64], push: 200 },
+    LLH: { ...STEP.LLH, name: '몸 날려 들이받기', look: 'dash', poses: LUNGE, tip: [65, -43], drive: 110, events: [dust(3)] },
+    LHH: { ...STEP.LHH, name: '뿔 걸어 올리기', look: 'rise', poses: [26, 27, 27, 26, 18, 24, 28, 29], tip: [70, -64] },
+    HHL: { ...STEP.HHL, name: '치고 빠지기', look: 'stab', poses: HEAVY, tip: [64, -55], keys: BACK, damage: 7, push: 130 },
+    HHH: { ...STEP.HHH, name: '투우 대돌진', look: 'burst', poses: LUNGE, tip: [65, -43], windup: [31, 32, 31, 32, 31, 32, 33], drive: 260, keys: CHARGE, damage: 15, events: [dust(4), dust(10), dust(18, 1.3), shake(24, 0.9)] },
+  },
+  pachycephalosaurus: {
+    LL: { ...STEP.LL, name: '이마 콩콩', look: 'stab', poses: SWIPE, tip: [62, -53] },
+    LH: { ...STEP.LH, name: '박치기', look: 'push', poses: CLAW, tip: [52, -37] },
+    HH: { ...STEP.HH, name: '되받아 치기', look: 'stab', poses: LIGHT, tip: [62, -53], damage: 4 },
+    LLL: { ...STEP.LLL, name: '머리로 밀치기', look: 'push', poses: SWIPE, tip: [62, -53], push: 190 },
+    LLH: { ...STEP.LLH, name: '파고들어 박치기', look: 'dash', poses: CLAW, tip: [52, -37], drive: 110, events: [dust(3)] },
+    LHH: { ...STEP.LHH, name: '솟구쳐 박치기', look: 'rise', poses: [56, 57, 57, 56, 31, 36, 28, 29], tip: [42, -90], events: [dust(10)] },
+    HHL: { ...STEP.HHL, name: '콩 찍고 빠지기', look: 'stab', poses: LIGHT, tip: [62, -53], keys: BACK, damage: 7, push: 130 },
+    HHH: { ...STEP.HHH, name: '공중제비 박치기', look: 'slam', poses: HEAVY, tip: [45, -25], windup: [22, 23, 31, 36, 32, 25], drive: 200, frames: 70, keys: LEAP, damage: 14, events: [dust(4), dust(28, 1.5), shake(26, 0.8)] },
+  },
+  therizinosaurus: {
+    LL: { ...STEP.LL, name: '되돌려 할퀴기', look: 'claw', poses: SWIPE, tip: [74, -45], events: [slash(5)] },
+    LH: { ...STEP.LH, name: '내려 베기', look: 'claw', poses: CLAW, tip: [52, -38], events: [slash(7)] },
+    HH: { ...STEP.HH, name: '손끝 찌르기', look: 'stab', poses: LIGHT, tip: [74, -45] },
+    LLL: { ...STEP.LLL, name: '발톱 찌르기', look: 'stab', poses: SWIPE, tip: [74, -45], push: 150 },
+    LLH: { ...STEP.LLH, name: '무릎 베기', look: 'sweep', poses: HEAVY, tip: [62, -20], events: [slash(9)] },
+    LHH: { ...STEP.LHH, name: '발톱 올려 베기', look: 'rise', poses: [22, 23, 26, 26, 27, 28, 28, 29], tip: [67, -108], events: [slash(11)] },
+    HHL: { ...STEP.HHL, name: '가위 베기', look: 'claw', poses: CLAW, tip: [52, -38], events: [slash(7)] },
+    HHH: { ...STEP.HHH, name: '발톱 돌개바람', look: 'spin', poses: LUNGE, tip: [59, -41], windup: [31, 32, 33, 34, 35, 36, 31, 32, 33], events: [feathers(10), feathers(18), shake(24, 0.7)] },
+  },
+  brachiosaurus: {
+    LL: { ...STEP.LL, name: '목 되휘두르기', look: 'kick', poses: SWIPE, tip: [120, -100] },
+    LH: { ...STEP.LH, name: '머리 내리찍기', look: 'slam', poses: CLAW, tip: [90, -12] },
+    HH: { ...STEP.HH, name: '앞발 밀치기', look: 'push', poses: HEAVY, tip: [80, -23] },
+    LLL: { ...STEP.LLL, name: '목으로 밀어내기', look: 'push', poses: LIGHT, tip: [121, -100], push: 230 },
+    LLH: { ...STEP.LLH, name: '목 휩쓸기', look: 'sweep', poses: CLAW, tip: [90, -12], events: [dust(9)] },
+    LHH: { ...STEP.LHH, name: '목 걷어올리기', look: 'rise', poses: [56, 57, 57, 56, 18, 19, 20, 21], tip: [121, -100] },
+    HHL: { ...STEP.HHL, name: '목 채찍', look: 'kick', poses: SWIPE, tip: [120, -100] },
+    HHH: { ...STEP.HHH, name: '쿵쿵 내려찍기', look: 'slam', poses: HEAVY, tip: [80, -23], windup: [23, 24, 25, 26, 23, 24, 25], events: [dust(14, 1.4), shake(14, 0.8), dust(24, 2), shake(24, 1.3)] },
+  },
+  pteranodon: {
+    LL: { ...STEP.LL, name: '부리 콕콕', look: 'stab', poses: SWIPE, tip: [58, -47] },
+    LH: { ...STEP.LH, name: '날개 치기', look: 'sweep', poses: CLAW, tip: [53, -6] },
+    HH: { ...STEP.HH, name: '날아 쪼기', look: 'stab', poses: LUNGE, tip: [58, -34] },
+    LLL: { ...STEP.LLL, name: '날갯바람', look: 'push', poses: LUNGE, tip: [58, -34], push: 220, events: [feathers(6)] },
+    LLH: { ...STEP.LLH, name: '날개 쓸기', look: 'sweep', poses: CLAW, tip: [53, -6], events: [feathers(9)] },
+    LHH: { ...STEP.LHH, name: '부리 올려치기', look: 'rise', poses: [56, 57, 57, 56, 32, 33, 36, 37], tip: [46, -62], events: [feathers(11)] },
+    HHL: { ...STEP.HHL, name: '스쳐 날기', look: 'dash', poses: LUNGE, tip: [58, -34], keys: PASS, passThrough: true, events: [feathers(8)] },
+    HHH: { ...STEP.HHH, name: '하늘에서 내리꽂기', look: 'slam', poses: HEAVY, tip: [44, -4], windup: [30, 31, 32, 33, 24, 25], drive: 200, frames: 70, keys: LEAP, damage: 15, events: [dust(4), dust(28, 1.4), shake(26, 0.7)] },
   },
 };
 

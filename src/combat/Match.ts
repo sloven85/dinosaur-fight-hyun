@@ -1,5 +1,6 @@
 import {
   COMBO_FALL_DELAY,
+  COMBO_SHOT_GAP,
   COMBO_SHOW_FRAMES,
   CONSECUTIVE_HIT_LIMIT,
   GUARD_DAMAGE_SPECIAL_RATIO,
@@ -692,6 +693,12 @@ export class Match {
             run.hornLift = { from: attacker.x, to, x: defender.x, y: defender.y, landing: to-dir*gap };
           }
           if (grab.success !== undefined) attack.frame = grab.success;
+          // 붙잡은 동안의 타격이 따로 없으면 붙잡은 순간이 연속기의 첫 타다.
+          if (attack.combo && !script.hits?.length) {
+            attack.confirmedAt = attack.frame;
+            attacker.comboHits = 1;
+            attacker.comboFrames = COMBO_SHOW_FRAMES;
+          }
           attacker.applyScriptFrame();
           this.updateHeld();
           this.pushFx(attacker, 'dust', 1);
@@ -834,6 +841,8 @@ export class Match {
       }
       const target = this.fighters[1 - p.owner];
       const owner = this.fighters[p.owner];
+      // 다음 단으로 넘어갔으면 앞 기술의 여파가 끼어들어 넘어뜨리지 않게 한다.
+      if ((owner.attack?.combo?.length ?? 0) > 1 && p.attackId !== owner.attack!.attackId) continue;
       const grow = 1 + (p.spec.grow ?? 0) * p.age;
       const box: Rect = {
         left: p.x - (p.spec.w * grow) / 2,
@@ -880,7 +889,10 @@ export class Match {
   ): void {
     if (!held && this.counterHit(attacker, defender)) return;
     if (defender.duel) defender.dashFrames = 0;
-    const combo = atX === undefined && !held ? attacker.attack?.combo : undefined;
+    // 방금 날린 것이 코앞에서 맞으면 직접 맞힌 것처럼 이어진다.
+    const near = atX === undefined || (sourceAttackId === attacker.attack?.attackId
+      && Math.abs(defender.x - attacker.x) - attacker.hurtFront - defender.hurtFront < COMBO_SHOT_GAP);
+    const combo = near && !held ? attacker.attack?.combo : undefined;
     if (attacker.duel && !guarded) {
       const linked = ['hit', 'stun', 'held', 'fallen'].includes(defender.state) || (combo?.length ?? 0) > 1;
       attacker.comboHits = linked && attacker.comboFrames > 0 ? attacker.comboHits + 1 : 1;
@@ -904,6 +916,8 @@ export class Match {
         }
       }
       if (!guarded && combo) attack!.confirmedAt = attack!.frame;
+      // 붙잡고 넣은 첫 타 직후에 단추를 더 누르면 흔들기·던지기 대신 연속기로 넘어간다.
+      if (held && attack?.combo) attack.confirmedAt ??= attack.frame;
       const multi = (attack?.move.script?.hits?.length ?? 0) > 2;
       const stop = held ? Math.min(hit.hitstop, 2) : guarded ? 3
         : (moveKind === 'light' ? 5 : multi ? 4 : moveKind === 'heavy' ? 8 : 9) + finisherStop(combo);

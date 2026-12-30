@@ -57,6 +57,10 @@ export const CONSECUTIVE_HIT_LIMIT = 3;
 export const HIT_INVULN_FRAMES = 30;
 /** 연속기 첫 강공격이 상대를 넘어뜨리기까지 기다리는 프레임(이 사이에 다음 단을 잇는다). */
 export const COMBO_FALL_DELAY = 7;
+/** 날린 것(골판·물결)이 맞았을 때 연속기로 이어지는 최대 틈(몸 앞끝 사이 px). */
+export const COMBO_SHOT_GAP = 160;
+/** 붙잡았다가 연속기로 넘어갈 때 상대가 굳어 있는 프레임. */
+export const COMBO_RELEASE_STUN = 24;
 /** 3단째에 쓴 특수기의 피해 배율. */
 export const COMBO_SPECIAL_SCALE = 0.75;
 /** '3연타!' 표시가 남는 프레임. */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMBO_ROUTES, comboLook, isFinisher } from '../../combat/combos';
+import { CHARACTERS } from '../../data';
 import type { MatchEvent } from '../../combat/Match';
 import { BANNER_LIFE, ComboShow, countSize, strokes } from './ComboShow';
 
@@ -8,7 +9,7 @@ const hit = (over: Partial<MatchEvent>): MatchEvent =>
 
 describe('연속기 연출', () => {
   it('한 공룡의 끝내기 다섯 가지는 궤적이 서로 다르다', () => {
-    for (const id of ['velociraptor', 'ankylosaurus', 'dilophosaurus']) {
+    for (const id of CHARACTERS.map((c) => c.id)) {
       const looks = COMBO_ROUTES.filter(isFinisher).map((r) => comboLook(`${id}_${r}`));
       expect(looks).not.toContain(undefined);
       expect(new Set(looks).size, `${id}: ${looks}`).toBe(5);
