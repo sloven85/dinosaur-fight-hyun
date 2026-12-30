@@ -61,14 +61,12 @@ python3 scripts/render-sprite-board.py --out <evidence dir>   # 상태 보드 PN
 ```
 
 결과: `dev-art/species/<폴더>/{manifest.json, sheet.png}` + `index.json` (12종 669장).
-`dev-art`는 `public` 밖이라 배포 빌드에 들어가지 않는다(빌드 산출물에 `pixelStage` 문자열 0건 확인).
+`dev-art`는 `public` 밖이라 `npm run build`가 마지막에 `dist/dev-art`로 복사한다.
 
-## 4. 여는 법 (개발 전용)
+## 4. 여는 법
 
-`npm run dev` 후 `http://127.0.0.1:5178/?pixelStage=1` 또는 시작 화면 위
-**‘개발용 12종 도트 스프라이트 비교판’** 링크.
+게임은 도트 화면만 쓴다. 관찰 패널은 `npm run dev` 후 주소에 `?panel=1`을 붙이면 대전 화면에 뜬다.
 
-- 렌더러 선택: `도트 12종(신규)` / `기존 부위 렌더러` — 같은 경기를 유지한 채 그림만 바뀐다.
 - 연출/흔들림/이펙트 체크박스: 기본 꺼짐. A/B는 이 상태로 보는 것이 맞다.
 - 상태 표: 10상태별 클립 프레임 수·틱.
 - 자세 관찰: 12종 × 10상태를 4배로 그려 준다(발 기준선 고정, 실전 판정과 별개).

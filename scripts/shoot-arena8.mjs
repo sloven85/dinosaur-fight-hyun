@@ -2,7 +2,7 @@
  * 경기장 8곳 인게임 캡처 — 한 경기장마다 2인 대전(양쪽 서 있음) 배틀 화면을 찍는다.
  *
  * 사용: node scripts/shoot-arena8.mjs <baseUrl> <outDir> [stage,stage,...]
- * 화면 전환은 파일럿 빌드가 노출하는 window.__dotScene / __dotPhase 로 확인한다(고정 대기 없음).
+ * 화면 전환은 게임이 노출하는 window.__dotScene / __dotPhase 로 확인한다(고정 대기 없음).
  * 의존성 없음(Node 22 내장 WebSocket + fetch).
  */
 import { spawn } from 'node:child_process';

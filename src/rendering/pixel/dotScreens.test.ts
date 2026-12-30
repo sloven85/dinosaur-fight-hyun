@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { AssetLoader } from '../AssetLoader';
-import { dotUiEnabled } from './pilotFlag';
 import {
   RESULT_GROUND_Y, drawModeScreen, drawPauseScreen, drawResultScreen, drawSelectScreen, drawSettingsScreen, drawStageScreen, drawTitleScreen, drawVsScreen,
 } from './PixelScreens';
@@ -76,7 +75,7 @@ function assertDotOnly(calls: Call[], label: string): void {
 
 function realAssets(id: string): CharacterAssets {
   const rig = JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) as RigData;
-  return { id, rig, master: null, portrait: null, poses: {} };
+  return { id, rig };
 }
 
 describe('도트 화면 그리기(벡터 UI 없음)', () => {
@@ -220,13 +219,7 @@ describe('도트 배경이 없는 경기장도 같은 격자로 채운다', () =
   }
 });
 
-describe('도트 UI 켜기 조건', () => {
-  it('개발 서버에서는 ?dotUi=1일 때만, 파일럿 빌드 상수는 빌드에서 인라인된다', () => {
-    expect(dotUiEnabled(true, '?dotUi=1')).toBe(true);
-    expect(dotUiEnabled(true, '')).toBe(false);
-    expect(dotUiEnabled(false, '?dotUi=1')).toBe(false);
-  });
-
+describe('메뉴 격자', () => {
   it('메뉴 격자는 3px(640×360 → 1920×1080 정수배)', () => {
     expect(DOT_K_UI * 640).toBe(1920);
     expect(DOT_K_UI * 360).toBe(1080);

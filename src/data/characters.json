@@ -6,17 +6,13 @@
       "archetype": "standard",
       "archetypeLabel": "표준",
       "cpuStyle": "bruiser",
-      "attackStyle": "bite",
       "baseHealth": 100,
       "speedScale": 1,
       "damageScale": 1,
       "displayHeight": 436,
       "artHeight": 452,
       "color": "#245D3B",
-      "accentColor": "#D9C48A",
       "rigPath": "assets/characters/tyrannosaurus/rig.json",
-      "portraitPath": "assets/characters/tyrannosaurus/portrait.png",
-      "partsPath": "assets/characters/tyrannosaurus/parts/rig",
       "moves": {
         "light": "tyrannosaurus_light",
         "heavy": "tyrannosaurus_heavy",
@@ -33,17 +29,13 @@
       "archetype": "charge",
       "archetypeLabel": "돌진",
       "cpuStyle": "rusher",
-      "attackStyle": "horn",
       "baseHealth": 112,
       "speedScale": 0.84,
       "damageScale": 1.06,
       "displayHeight": 360,
       "artHeight": 360,
       "color": "#B78A40",
-      "accentColor": "#E0CFA0",
       "rigPath": "assets/characters/triceratops/rig.json",
-      "partsPath": "assets/characters/triceratops/parts/rig",
-      "portraitPath": "assets/characters/triceratops/portrait.png",
       "moves": {
         "light": "triceratops_light",
         "heavy": "triceratops_heavy",
@@ -60,17 +52,13 @@
       "archetype": "speed",
       "archetypeLabel": "스피드",
       "cpuStyle": "rushdown",
-      "attackStyle": "claw",
       "baseHealth": 88,
       "speedScale": 1.24,
       "damageScale": 0.86,
       "displayHeight": 344,
       "artHeight": 344,
       "color": "#D9792E",
-      "accentColor": "#7A4A22",
       "rigPath": "assets/characters/velociraptor/rig.json",
-      "partsPath": "assets/characters/velociraptor/parts/rig",
-      "portraitPath": "assets/characters/velociraptor/portrait.png",
       "moves": {
         "light": "velociraptor_light",
         "heavy": "velociraptor_heavy",
@@ -87,16 +75,13 @@
       "archetype": "standard",
       "archetypeLabel": "표준",
       "cpuStyle": "balanced",
-      "attackStyle": "tail",
       "baseHealth": 102,
       "speedScale": 0.96,
       "damageScale": 1,
       "displayHeight": 424,
       "artHeight": 424,
       "color": "#287B86",
-      "accentColor": "#28446B",
       "rigPath": "assets/characters/spinosaurus/rig.json",
-      "portraitPath": "assets/characters/spinosaurus/portrait.png",
       "moves": {
         "light": "spinosaurus_light",
         "heavy": "spinosaurus_heavy",
@@ -105,8 +90,7 @@
       "alternatePalette": {
         "skin": "#347DAB"
       },
-      "description": "넓은 사거리의 균형형",
-      "partsPath": "assets/characters/spinosaurus/parts/rig"
+      "description": "넓은 사거리의 균형형"
     },
     {
       "id": "ankylosaurus",
@@ -114,17 +98,13 @@
       "archetype": "power",
       "archetypeLabel": "파워",
       "cpuStyle": "counter",
-      "attackStyle": "tail",
       "baseHealth": 118,
       "speedScale": 0.74,
       "damageScale": 1.12,
       "displayHeight": 328,
       "artHeight": 328,
       "color": "#74523C",
-      "accentColor": "#B99C70",
       "rigPath": "assets/characters/ankylosaurus/rig.json",
-      "partsPath": "assets/characters/ankylosaurus/parts/rig",
-      "portraitPath": "assets/characters/ankylosaurus/portrait.png",
       "moves": {
         "light": "ankylosaurus_light",
         "heavy": "ankylosaurus_heavy",
@@ -141,17 +121,13 @@
       "archetype": "reach",
       "archetypeLabel": "리치",
       "cpuStyle": "zoning",
-      "attackStyle": "tail",
       "baseHealth": 108,
       "speedScale": 0.82,
       "damageScale": 1.02,
       "displayHeight": 408,
       "artHeight": 408,
       "color": "#77A65A",
-      "accentColor": "#C85848",
       "rigPath": "assets/characters/stegosaurus/rig.json",
-      "partsPath": "assets/characters/stegosaurus/parts/rig",
-      "portraitPath": "assets/characters/stegosaurus/portrait.png",
       "moves": {
         "light": "stegosaurus_light",
         "heavy": "stegosaurus_heavy",
@@ -168,17 +144,13 @@
       "archetype": "charge",
       "archetypeLabel": "돌진",
       "cpuStyle": "rusher",
-      "attackStyle": "horn",
       "baseHealth": 98,
       "speedScale": 1.12,
       "damageScale": 1,
       "displayHeight": 428,
       "artHeight": 428,
       "color": "#A64837",
-      "accentColor": "#C97A4A",
       "rigPath": "assets/characters/carnotaurus/rig.json",
-      "partsPath": "assets/characters/carnotaurus/parts/rig",
-      "portraitPath": "assets/characters/carnotaurus/portrait.png",
       "moves": {
         "light": "carnotaurus_light",
         "heavy": "carnotaurus_heavy",
@@ -195,17 +167,13 @@
       "archetype": "charge",
       "archetypeLabel": "돌진 변형",
       "cpuStyle": "leaper",
-      "attackStyle": "horn",
       "baseHealth": 104,
       "speedScale": 1,
       "damageScale": 1.02,
       "displayHeight": 388,
       "artHeight": 388,
       "color": "#8F8270",
-      "accentColor": "#D9CFB4",
       "rigPath": "assets/characters/pachycephalosaurus/rig.json",
-      "partsPath": "assets/characters/pachycephalosaurus/parts/rig",
-      "portraitPath": "assets/characters/pachycephalosaurus/portrait.png",
       "moves": {
         "light": "pachycephalosaurus_light",
         "heavy": "pachycephalosaurus_heavy",
@@ -225,16 +193,13 @@
       "archetype": "reach",
       "archetypeLabel": "리치",
       "cpuStyle": "zoning",
-      "attackStyle": "claw",
       "baseHealth": 96,
       "speedScale": 0.88,
       "damageScale": 1.02,
       "displayHeight": 448,
       "artHeight": 448,
       "color": "#857493",
-      "accentColor": "#C9C3D0",
       "rigPath": "assets/characters/therizinosaurus/rig.json",
-      "portraitPath": "assets/characters/therizinosaurus/portrait.png",
       "moves": {
         "light": "therizinosaurus_light",
         "heavy": "therizinosaurus_heavy",
@@ -243,8 +208,7 @@
       "alternatePalette": {
         "skin": "#627AB2"
       },
-      "description": "긴 발톱으로 멀리서 견제하는 리치형",
-      "partsPath": "assets/characters/therizinosaurus/parts/rig"
+      "description": "긴 발톱으로 멀리서 견제하는 리치형"
     },
     {
       "id": "dilophosaurus",
@@ -252,16 +216,13 @@
       "archetype": "trick",
       "archetypeLabel": "트릭",
       "cpuStyle": "trickster",
-      "attackStyle": "claw",
       "baseHealth": 90,
       "speedScale": 1.15,
       "damageScale": 0.92,
       "displayHeight": 376,
       "artHeight": 376,
       "color": "#A3B94A",
-      "accentColor": "#E3C254",
       "rigPath": "assets/characters/dilophosaurus/rig.json",
-      "portraitPath": "assets/characters/dilophosaurus/portrait.png",
       "moves": {
         "light": "dilophosaurus_light",
         "heavy": "dilophosaurus_heavy",
@@ -270,8 +231,7 @@
       "alternatePalette": {
         "skin": "#719C8D"
       },
-      "description": "볏으로 교란하는 트릭형",
-      "partsPath": "assets/characters/dilophosaurus/parts/rig"
+      "description": "볏으로 교란하는 트릭형"
     },
     {
       "id": "brachiosaurus",
@@ -279,16 +239,13 @@
       "archetype": "power",
       "archetypeLabel": "파워",
       "cpuStyle": "zoning",
-      "attackStyle": "stomp",
       "baseHealth": 120,
       "speedScale": 0.68,
       "damageScale": 1.14,
       "displayHeight": 608,
       "artHeight": 608,
       "color": "#86AABB",
-      "accentColor": "#D8C9BE",
       "rigPath": "assets/characters/brachiosaurus/rig.json",
-      "portraitPath": "assets/characters/brachiosaurus/portrait.png",
       "moves": {
         "light": "brachiosaurus_light",
         "heavy": "brachiosaurus_heavy",
@@ -297,8 +254,7 @@
       "alternatePalette": {
         "skin": "#6395C6"
       },
-      "description": "거대한 발구르기의 파워형",
-      "partsPath": "assets/characters/brachiosaurus/parts/rig"
+      "description": "거대한 발구르기의 파워형"
     },
     {
       "id": "pteranodon",
@@ -306,16 +262,13 @@
       "archetype": "speed",
       "archetypeLabel": "스피드 변형",
       "cpuStyle": "rushdown",
-      "attackStyle": "dive",
       "baseHealth": 86,
       "speedScale": 1.18,
       "damageScale": 0.88,
       "displayHeight": 348,
       "artHeight": 348,
       "color": "#5B568E",
-      "accentColor": "#A39DC8",
       "rigPath": "assets/characters/pteranodon/rig.json",
-      "portraitPath": "assets/characters/pteranodon/portrait.png",
       "moves": {
         "light": "pteranodon_light",
         "heavy": "pteranodon_heavy",
@@ -328,8 +281,7 @@
         "glide": true
       },
       "description": "낮은 활공과 급강하의 익룡 게스트",
-      "cardNote": "익룡 게스트",
-      "partsPath": "assets/characters/pteranodon/parts/rig"
+      "cardNote": "익룡 게스트"
     }
   ]
 }

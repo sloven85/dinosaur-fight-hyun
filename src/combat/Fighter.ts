@@ -24,10 +24,7 @@ import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets'
 import { spriteScale } from '../rendering/rig';
 import { FRONT, quickLight } from './duel';
 import { commandMove, RisingInput, type Command } from './commands';
-import { contactPilotMove } from './chargePilot';
-import { expandedPilotMove } from './expandedPilot';
-import { bitePilotMove, alignCloseBite } from './bitePilot';
-import { newReaction, stepReaction, type Contact } from './partContact';
+import { newReaction, stepReaction } from './reaction';
 import {
   hasChannel,
   sampleChannel,
@@ -65,8 +62,6 @@ export interface ScriptVisual {
   /** 보이는 모양만 땅 아래로(px). */
   sink: number;
   parts: Record<string, number> | null;
-  /** 지금 켜진 덧그림(마스터 무대 좌표). */
-  overlays: { sprite: string; rect: [number, number, number, number]; hideBody: boolean; flash: boolean }[];
 }
 
 /** 잔상 한 장. */
@@ -105,10 +100,7 @@ export class Fighter {
   onGround = true;
   facing: 1 | -1;
   state: FighterState = 'idle';
-  partContacts = false;
-  poseTime = 0;
   reaction = newReaction();
-  lastContact: Contact | null = null;
 
   health: number;
   /** 이번 경기의 최대 체력. 도움 설정(1P 1.5배)이 걸리면 baseHealth보다 커진다. */
@@ -146,7 +138,6 @@ export class Fighter {
   heldBy: Fighter | null = null;
   /** 붙잡힌 동안 보이는 기울기(라디안). */
   heldRot = 0;
-  biteAnchor: { part: string; x: number; y: number; dx: number; dy: number } | null = null;
   /** 띄워졌을 때 가로 속도(px/초). */
   vx = 0;
   /** 착지하면 넘어질 프레임(띄우기·던지기 후). */
@@ -247,7 +238,7 @@ export class Fighter {
 
   /** Public-art recoil is visual only: never move roots, hitboxes, or held attachments. */
   startImpactRecoil(kind: AttackKind, direction: 1 | -1): void {
-    if (!this.impactTiming || this.partContacts) return;
+    if (!this.impactTiming) return;
     const spring = this.reaction.torso;
     const sign = -direction * this.facing;
     spring.value = Math.max(-3, Math.min(3, spring.value + sign * (kind === 'light' ? 1 : 2)));
@@ -259,16 +250,16 @@ export class Fighter {
     this.frozenAttack = null;
     this.frozenAge = 0;
     this.releaseHold();
-    this.heldBy = null; this.biteAnchor = null; this.heldRot = 0;
+    this.heldBy = null; this.heldRot = 0;
     this.attack = null; this.scriptVisual = null; this.ghosts = [];
-    this.reaction = newReaction(); this.lastContact = null;
+    this.reaction = newReaction();
     this.hitstunFrames = this.hitstopFrames = this.invulnFrames = this.specialFlashFrames = 0;
     this.kbFrames = this.kbPerFrame = this.vx = this.vy = 0;
     this.pendingKnockdown = this.fallenFrames = this.fallenTotal = this.airTumble = this.stunFrames = this.guardFrames = 0;
     this.fallStartAngle = 0; this.dashFrames = this.leapFrames = this.leapPerFrame = 0;
     this.bufferedAttack = null; this.bufferFrames = 0;
     this.inputLeft = this.inputRight = this.inputUp = this.inputUpHeld = this.inputDown = false;
-    this.gliding = false; this.poseTime = 0;
+    this.gliding = false;
     this.y = Math.min(0, this.y); this.onGround = this.y === 0;
     this.state = state;
   }
@@ -502,7 +493,6 @@ export class Fighter {
     }
 
     this.updateGhosts();
-    this.poseTime += dt;
     stepReaction(this.reaction, dt);
 
     // 붙잡힌 동안 위치는 잡은 쪽(Match)이 정한다.
@@ -636,9 +626,6 @@ export class Fighter {
       ghost: sampleChannel(script, 'ghost', f),
       sink: sampleChannel(script, 'sink', f),
       parts: sampleParts(script, f),
-      overlays: (script.overlays ?? [])
-        .filter((o) => f >= o.from && f <= o.to)
-        .map((o) => ({ sprite: o.sprite, rect: o.rect, hideBody: !!o.hideBody, flash: !!o.flash })),
     };
   }
 
@@ -680,7 +667,6 @@ export class Fighter {
     this.holding = null;
     if (!target) return;
     target.heldBy = null;
-    target.biteAnchor = null;
     target.heldRot = 0;
     if (target.state === 'held') {
       target.state = 'hit';
@@ -739,7 +725,7 @@ export class Fighter {
       if (this.ghosts.length > GHOST_LENGTH) this.ghosts.shift();
     } else if (this.dashFrames > 0 && this.dashFrames % 2 === 0) {
       // 대시 잔상: 몸 그대로 옅게.
-      this.ghosts.push({ x: this.x, y: this.y, facing: this.facing, visual: { rot: this.dashForward ? 0.08 : -0.06, sx: 1.06, sy: 0.95, ghost: 1, sink: 0, parts: null, overlays: [] }, alpha: 0.4 });
+      this.ghosts.push({ x: this.x, y: this.y, facing: this.facing, visual: { rot: this.dashForward ? 0.08 : -0.06, sx: 1.06, sy: 0.95, ghost: 1, sink: 0, parts: null }, alpha: 0.4 });
       if (this.ghosts.length > GHOST_LENGTH) this.ghosts.shift();
     }
   }
@@ -767,10 +753,7 @@ export class Fighter {
     this.jumpBuffer = 0;
     this.lastTapDir = 0;
     this.prevLeftHeld = this.prevRightHeld = false;
-    this.biteAnchor = null;
     this.reaction = newReaction();
-    this.lastContact = null;
-    this.poseTime = 0;
     this.x = x;
     this.y = 0;
     this.vy = 0;
@@ -939,13 +922,10 @@ export class Fighter {
       return false;
     }
 
-    let move = this.partContacts ? expandedPilotMove(contactPilotMove(this.moves[kind])) : this.moves[kind];
+    let move = this.moves[kind];
     if (this.duel && kind === 'light') move = quickLight(move);
     if (command) move = commandMove(command, move, this.hurtFront, this.bodyFront);
     if (command === 'grab') this.invulnFrames = 0;
-    if (this.partContacts && this.assets.parts?.rig.parts.backing) {
-      move = alignCloseBite(bitePilotMove(move), this.opponent ? Math.abs(this.opponent.x-this.x) : 540);
-    }
     // 대시 중 공격: 대시는 끝내고 남은 기세는 기술 내딛기에 맡긴다.
     this.dashFrames = 0;
     this.attack = { move, attackId: nextAttackId++, frame: 0, hitTargets: new Set() };

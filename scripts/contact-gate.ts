@@ -60,7 +60,7 @@ function manifestOf(id: string, map: Record<string, string>): SpriteManifest {
 
 function assetsOf(id: string): CharacterAssets {
   const rig = JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) as RigData;
-  return { id, rig, master: null, portrait: null, poses: {} };
+  return { id, rig };
 }
 
 function stateFor(kind: AttackKind): SpriteState {

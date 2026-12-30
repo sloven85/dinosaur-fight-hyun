@@ -10,7 +10,7 @@ import type { Action } from '../input/actions';
 
 function realAssets(id: string): CharacterAssets {
   const rig = JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) as RigData;
-  return { id, rig, master: null, portrait: null, poses: {} };
+  return { id, rig };
 }
 
 /** P1이 kind 기술을 쓰고 P2는 guard 입력을 누르고 있는다. P2가 받은 피해·이벤트를 돌려준다. */

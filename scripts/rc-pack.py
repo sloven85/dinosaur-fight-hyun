@@ -1,4 +1,4 @@
-"""After npm run build:pilot: python scripts/rc-pack.py build.zip"""
+"""After npm run build: python scripts/rc-pack.py build.zip"""
 import sys,zipfile
 from pathlib import Path
 root=Path('dist')
@@ -8,7 +8,7 @@ with zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED) as archive:
     for path in sorted(root.rglob('*')):
         if not path.is_file():continue
         name=path.relative_to(root).as_posix()
-        if name.startswith(('pilot/','assets/stages/')) or name.endswith('.map') or name=='contact2.html':continue
+        if name.endswith(".map"):continue
         if name.startswith('assets/characters/') and not (name.count('/')==3 and name.endswith('/rig.json')):continue
         if name.startswith('dev-art/species/') and path.name in ['manifest.json','sheet.png','sheet_p2.png']:continue
         archive.write(path,name)

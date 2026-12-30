@@ -2,10 +2,7 @@ import type { GameMode } from '../core/session';
 import { BaseScene } from './BaseScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
 import { TitleScene } from './TitleScene';
-import { drawButton, drawText } from '../ui/draw';
 import { moveListIndex } from '../ui/menu';
-import { COLORS, FONTS } from '../ui/theme';
-import { dotUiEnabled } from '../rendering/pixel/pilotFlag';
 import { drawModeScreen } from '../rendering/pixel/PixelScreens';
 
 interface ModeOption {
@@ -39,34 +36,12 @@ export class ModeScene extends BaseScene {
     }
   }
 
-  render(g: CanvasRenderingContext2D, width: number, height: number): void {
-    if (dotUiEnabled(import.meta.env.DEV, typeof location === 'undefined' ? '' : location.search)) {
-      drawModeScreen(g, {
-        loader: this.context.assets,
-        options: OPTIONS.map((option) => option.label),
-        index: this.index,
-        hint: OPTIONS[this.index].hint,
-      });
-      return;
-    }
-    g.fillStyle = COLORS.bg;
-    g.fillRect(0, 0, width, height);
-
-    drawText(g, '모드를 고르세요', width / 2, 200, { font: FONTS.heading, color: COLORS.text });
-
-    OPTIONS.forEach((option, index) => {
-      const y = 380 + index * 180;
-      drawButton(g, width / 2 - 320, y, 640, 120, option.label, index === this.index);
-    });
-
-    drawText(g, OPTIONS[this.index].hint, width / 2, 810, {
-      font: FONTS.body,
-      color: COLORS.accent,
-    });
-
-    drawText(g, '위아래 이동 · 확인 선택 · 취소 뒤로', width / 2, 1010, {
-      font: FONTS.small,
-      color: COLORS.textDim,
+  render(g: CanvasRenderingContext2D): void {
+    drawModeScreen(g, {
+      loader: this.context.assets,
+      options: OPTIONS.map((option) => option.label),
+      index: this.index,
+      hint: OPTIONS[this.index].hint,
     });
   }
 }
