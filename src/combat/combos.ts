@@ -137,10 +137,10 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
   spinosaurus: {
     LL: { ...STEP.LL, name: '긴 주둥이 물기', look: 'bite', poses: LUNGE, tip: [93, -61] },
     LH: { ...STEP.LH, name: '앞발 내려치기', look: 'claw', poses: CLAW, tip: [67, -36], events: [slash(7)] },
-    HH: { ...STEP.HH, name: '되감아 할퀴기', look: 'claw', poses: LIGHT, tip: [41, -64], events: [slash(7)] },
+    HH: { ...STEP.HH, name: '되감아 할퀴기', look: 'claw', poses: LIGHT, tip: [43, -64], events: [slash(7)] },
     LLL: { ...STEP.LLL, name: '주둥이 찌르기', look: 'stab', poses: LUNGE, tip: [93, -61], push: 150 },
     LLH: { ...STEP.LLH, name: '꼬리 돌려치기', look: 'sweep', poses: HEAVY, tip: [87, -46], events: [dust(9)] },
-    LHH: { ...STEP.LHH, name: '물보라 올려치기', look: 'rise', poses: [56, 57, 57, 56, 18, 19, 20, 21], tip: [41, -64], events: [splash(11)] },
+    LHH: { ...STEP.LHH, name: '물보라 올려치기', look: 'rise', poses: [56, 57, 57, 56, 18, 19, 20, 21], tip: [43, -64], events: [splash(11)] },
     HHL: { ...STEP.HHL, name: '물고 물러나기', look: 'bite', poses: LUNGE, tip: [93, -61], keys: BACK, push: 130 },
     HHH: { ...STEP.HHH, name: '꼬리 회오리', look: 'spin', poses: HEAVY, tip: [87, -46], windup: [22, 24, 26, 28, 22, 24, 26, 28, 24], events: [splash(12), splash(24), shake(24, 0.8)] },
   },
