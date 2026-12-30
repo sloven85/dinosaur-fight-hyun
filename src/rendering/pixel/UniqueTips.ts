@@ -9,7 +9,7 @@ export const uniqueTips: Record<string, number[][]> = {
   pachycephalosaurus_special: [[1, -1], [2, -1]],
   pteranodon_heavy: [[44, -1], [41, -1]],
   pteranodon_special: [[1, -3], [3, -2]],
-  spinosaurus_light: [[92, -64], [88, -66]],
+  spinosaurus_light: [[41, -64], [45, -67]],
   spinosaurus_heavy: [[87, -46], [88, -45]],
   stegosaurus_heavy: [[-3, -101], [-2, -100]],
   stegosaurus_special: [[5, -116], [1, -120]],
