@@ -1,22 +1,20 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { Match, type MatchEvent } from './Match';
 import { Fighter, NULL_INPUT } from './Fighter';
 import { emptyAssets } from '../rendering/CharacterAssets';
-import { applyImpactRecoil } from '../rendering/FighterRenderer';
 import { impactStop } from './impactTiming';
 
 const assets = (id: string) => ({ ...emptyAssets(id),
   rig: JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) });
 
-describe('public impact without contact candidate', () => {
+describe('public impact', () => {
   for (const [id, kind] of [['tyrannosaurus', 'light'], ['tyrannosaurus', 'heavy'],
     ['triceratops', 'special'], ['ankylosaurus', 'heavy']] as const) {
     for (const side of [1, -1] as const) for (const mode of ['hit', 'guard', 'miss', 'wall'] as const) {
       it(`${id}/${kind}/${side}/${mode}: public damage and hit count preserved`, () => {
         const results = [false, true].map(impactTiming => {
           const m = new Match('versus', [id, 'triceratops'], [assets(id), assets('triceratops')], { impactTiming });
-          expect(m.fighters.every(f => !f.partContacts)).toBe(true);
           m.phase = 'fight'; m.p1.meter = 100;
           const gap = (m.p1.bodyWidth + m.p2.bodyWidth) / 2 + 30;
           m.p1.x = 960 - side * gap / 2; m.p2.x = 960 + side * gap / 2;
@@ -48,14 +46,11 @@ describe('public impact without contact candidate', () => {
     }
   }
 
-  it('renders recoil on the damage frame without altering collision, then clears on terminal/reset', () => {
+  it('recoils on the damage frame without altering collision, then clears on terminal/reset', () => {
     const f = new Fighter(0, 'tyrannosaurus', 500, 1); f.impactTiming = true;
     const box = f.hurtbox(); f.startImpactRecoil('heavy', -1);
-    const translate = vi.fn();
-    const g = { translate } as unknown as CanvasRenderingContext2D;
-    applyImpactRecoil(g, f); expect(translate).toHaveBeenCalledWith(-2, 0);
+    expect(f.reaction.torso.value).toBe(2);
     expect(f.hurtbox()).toEqual(box); expect(f.x).toBe(500);
-    f.state = 'held'; translate.mockClear(); applyImpactRecoil(g, f); expect(translate).not.toHaveBeenCalled();
     f.finishRound('down'); expect(f.reaction.torso.value).toBe(0);
     f.resetForRound(500, 1); f.step(NULL_INPUT, 1 / 60);
     expect(f.reaction.torso.value).toBe(0); expect(f.attack).toBeNull();

@@ -3,10 +3,7 @@ import { ACTION_LABELS, KEYBOARD_BINDINGS, bindingKeyFor, keyCodeLabel } from '.
 import type { PlayerIndex } from '../input/InputManager';
 import { BaseScene } from './BaseScene';
 import { TitleScene } from './TitleScene';
-import { drawText, fillRoundRect } from '../ui/draw';
 import { moveListIndex } from '../ui/menu';
-import { COLORS, FONTS } from '../ui/theme';
-import { dotUiEnabled } from '../rendering/pixel/pilotFlag';
 import { drawSettingsScreen } from '../rendering/pixel/PixelScreens';
 
 type Mode = 'main' | 'keys';
@@ -188,65 +185,20 @@ export class SettingsScene extends BaseScene {
     }
   }
 
-  render(g: CanvasRenderingContext2D, width: number, height: number): void {
-    if (dotUiEnabled(import.meta.env.DEV, typeof location === 'undefined' ? '' : location.search)) {
-      if (this.mode === 'keys') {
-        this.renderDotKeys(g);
-      } else {
-        drawSettingsScreen(g, {
-          loader: this.context.assets,
-          title: '어른 설정',
-          hint: '좌우로 값을 바꾸고, 확인으로 선택합니다',
-          rows: ROWS.map((row) => row.label),
-          values: ROWS.map((row) => this.rowValue(row.kind)),
-          index: this.index,
-          footer: '음원이 없으면 무음으로 진행합니다',
-        });
-      }
-      return;
-    }
-    g.fillStyle = COLORS.bg;
-    g.fillRect(0, 0, width, height);
-
+  render(g: CanvasRenderingContext2D): void {
     if (this.mode === 'keys') {
-      this.renderKeys(g, width, height);
-      return;
+      this.renderDotKeys(g);
+    } else {
+      drawSettingsScreen(g, {
+        loader: this.context.assets,
+        title: '어른 설정',
+        hint: '좌우로 값을 바꾸고, 확인으로 선택합니다',
+        rows: ROWS.map((row) => row.label),
+        values: ROWS.map((row) => this.rowValue(row.kind)),
+        index: this.index,
+        footer: '음원이 없으면 무음으로 진행합니다',
+      });
     }
-
-    drawText(g, '어른 설정', width / 2, 120, { font: FONTS.heading, color: COLORS.text });
-    drawText(g, '좌우로 값을 바꾸고, 확인으로 선택합니다', width / 2, 180, {
-      font: FONTS.small,
-      color: COLORS.textDim,
-    });
-
-    const panelX = width / 2 - 520;
-    const panelW = 1040;
-    const rowH = 66;
-    const top = 240;
-    fillRoundRect(g, panelX, top - 24, panelW, ROWS.length * rowH + 48, 24, COLORS.panel, COLORS.panelBorder, 3);
-
-    ROWS.forEach((row, i) => {
-      const y = top + i * rowH;
-      const selected = i === this.index;
-      if (selected) {
-        fillRoundRect(g, panelX + 12, y - 4, panelW - 24, rowH - 8, 14, 'rgba(255, 209, 102, 0.14)', COLORS.accent, 2);
-      }
-      drawText(g, row.label, panelX + 40, y + rowH / 2 - 8, {
-        font: FONTS.body,
-        color: selected ? COLORS.text : COLORS.textDim,
-        align: 'left',
-      });
-      drawText(g, this.rowValue(row.kind), panelX + panelW - 40, y + rowH / 2 - 8, {
-        font: FONTS.body,
-        color: selected ? COLORS.accent : COLORS.text,
-        align: 'right',
-      });
-    });
-
-    drawText(g, '음원이 없으면 무음으로 진행합니다 · 취소 뒤로', width / 2, height - 60, {
-      font: FONTS.small,
-      color: COLORS.textDim,
-    });
   }
 
   /** 도트 키 재지정 화면(같은 표 형식). */
@@ -265,66 +217,6 @@ export class SettingsScene extends BaseScene {
       index: this.keyIndex,
       footer: '취소: 설정으로 돌아가기',
     });
-  }
-
-  private renderKeys(g: CanvasRenderingContext2D, width: number, height: number): void {
-    const player = this.keyPlayer + 1;
-    drawText(g, `${player}P 키 재지정`, width / 2, 110, { font: FONTS.heading, color: COLORS.text });
-    drawText(
-      g,
-      this.capturing
-        ? `"${ACTION_LABELS[this.capturing]}" 에 쓸 키를 누르세요`
-        : '동작을 고르고 확인을 누른 뒤 새 키를 누릅니다',
-      width / 2,
-      170,
-      { font: FONTS.small, color: this.capturing ? COLORS.accent : COLORS.textDim },
-    );
-
-    const panelX = width / 2 - 520;
-    const panelW = 1040;
-    const rowH = 56;
-    const top = 230;
-    const count = ACTIONS.length + 2;
-
-    fillRoundRect(g, panelX, top - 20, panelW, count * rowH + 40, 22, COLORS.panel, COLORS.panelBorder, 3);
-
-    ACTIONS.forEach((action, i) => {
-      const y = top + i * rowH;
-      const selected = i === this.keyIndex;
-      if (selected) {
-        fillRoundRect(g, panelX + 12, y - 4, panelW - 24, rowH - 8, 12, 'rgba(255, 209, 102, 0.14)', COLORS.accent, 2);
-      }
-      drawText(g, ACTION_LABELS[action], panelX + 40, y + rowH / 2 - 6, {
-        font: FONTS.small,
-        color: selected ? COLORS.text : COLORS.textDim,
-        align: 'left',
-      });
-      const capturing = this.capturing === action;
-      drawText(g, capturing ? '키 입력 대기…' : this.codesLabel(this.keyPlayer, action), panelX + panelW - 40, y + rowH / 2 - 6, {
-        font: FONTS.small,
-        color: capturing ? COLORS.accent : COLORS.text,
-        align: 'right',
-      });
-    });
-
-    const extra = [
-      { index: ACTIONS.length, label: `${player}P 재지정 초기화` },
-      { index: ACTIONS.length + 1, label: '돌아가기' },
-    ];
-    for (const item of extra) {
-      const y = top + item.index * rowH;
-      const selected = item.index === this.keyIndex;
-      if (selected) {
-        fillRoundRect(g, panelX + 12, y - 4, panelW - 24, rowH - 8, 12, 'rgba(255, 209, 102, 0.14)', COLORS.accent, 2);
-      }
-      drawText(g, item.label, panelX + 40, y + rowH / 2 - 6, {
-        font: FONTS.small,
-        color: selected ? COLORS.text : COLORS.textDim,
-        align: 'left',
-      });
-    }
-
-    drawText(g, '취소 뒤로', width / 2, height - 50, { font: FONTS.small, color: COLORS.textDim });
   }
 
   private rowValue(kind: RowKind): string {

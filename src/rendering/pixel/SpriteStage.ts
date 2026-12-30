@@ -1,7 +1,7 @@
 import type { Fighter } from '../../combat/Fighter';
 import type { Match } from '../../combat/Match';
 import type { AssetLoader } from '../AssetLoader';
-import { renderPlaceholder, renderShadow } from '../FighterRenderer';
+import { renderPlaceholder, renderShadow } from './FighterBase';
 import { LAYER_PARALLAX, PIXEL_ART_SCALE, PIXEL_VIEW_H, PIXEL_VIEW_W, PixelBackground, pixelScaleFor } from './PixelBackground';
 import {
   ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, drawSpriteFrame, sampleFighter, attackBaseline,
@@ -11,7 +11,6 @@ import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from '.
 import { contactOffsetArt } from './ContactAlign';
 import { ceiling, outline, strike, type Pose } from './DuelMotion';
 import { inkAt, projectileInk, shotNames, type Mask } from './InkCollision';
-import { DOT_PILOT_BUILD } from './pilotFlag';
 import { dotSprites } from './DotSprites';
 import { renderDotBackdrop } from './PixelStageFallback';
 
@@ -39,9 +38,6 @@ function reactionReach(assets: SpriteAssets): number {
   return reach * PIXEL_ART_SCALE;
 }
 
-// 켜는 조건은 pilotFlag에 있다(BattleScene이 무거운 이 모듈을 정적으로 끌어오지 않게).
-export { spriteStageEnabled } from './pilotFlag';
-
 interface IndexEntry { character: string; frames: number; sheet: [number, number] }
 interface SpeciesIndex { version: number; cell: [number, number]; footY: number; anchorX: number; scale: number; species: Record<string, IndexEntry> }
 
@@ -56,7 +52,7 @@ function loadIndex(loader: AssetLoader): Promise<SpeciesIndex | null> {
 
 /**
  * VS 화면에서 두 종의 도트 시트를 미리 받아 둔다.
- * 이게 없으면 대전 첫 몇 프레임이 옛 렌더러(벡터)로 그려져 화면이 한 번 번쩍인다(정종길 11/27).
+ * 이게 없으면 대전 시작이 그만큼 늦어진다(정종길 11/27).
  */
 export async function preloadSpecies(loader: AssetLoader, ids: readonly string[]): Promise<void> {
   const index = await loadIndex(loader);
@@ -125,7 +121,7 @@ async function readSpecies(loader: AssetLoader, folder: string): Promise<SpriteA
 }
 
 /**
- * 12종 도트 스프라이트 비교판 (개발 전용).
+ * 12종 도트 대전 화면.
  * 실제 Match를 그대로 그리고, 그림만 갈아 끼운다 — 판정·피해·사거리·이동은 건드리지 않는다.
  */
 export class SpriteStage {
@@ -291,7 +287,6 @@ export class SpriteStage {
   private readonly panel = document.createElement('section');
   private readonly status = document.createElement('p');
   private readonly diagnostics = document.createElement('p');
-  private readonly view = document.createElement('select');
   private readonly effectsInput = document.createElement('input');
   private readonly preview = document.createElement('canvas');
   private readonly previewCaption = document.createElement('p');
@@ -310,8 +305,8 @@ export class SpriteStage {
   constructor(private readonly loader: AssetLoader) {
     this.background = new PixelBackground(loader);
     this.buildPanel();
-    // 통합 빌드에서는 개발 패널로 옛 화면을 선택할 수 없다.
-    if (DOT_PILOT_BUILD) {
+    // 관찰 패널은 개발 서버에서 ?panel=1일 때만 보인다.
+    if (!import.meta.env.DEV || new URLSearchParams(location.search).get('panel') !== '1') {
       this.panel.style.display = 'none';
     }
     void this.boot();
@@ -340,11 +335,11 @@ export class SpriteStage {
   }
 
   private buildPanel(): void {
-    this.panel.setAttribute('aria-label', '12종 도트 스프라이트 비교판');
+    this.panel.setAttribute('aria-label', '12종 도트 스프라이트 관찰판');
     this.panel.style.cssText = 'position:fixed;right:8px;top:8px;z-index:22;width:400px;max-height:78vh;overflow:auto;'
       + 'padding:12px;background:#101820ee;color:#fff;font:13px/1.5 system-ui;border:1px solid #637888;border-radius:8px';
     const title = document.createElement('strong');
-    title.textContent = '12종 도트 스프라이트 · 개발 비교판';
+    title.textContent = '12종 도트 스프라이트 · 개발 관찰판';
     // 검수 캡처용: 패널을 한 줄로 접어 화면을 가리지 않게 한다.
     const collapse = document.createElement('button');
     collapse.textContent = '패널 접기';
@@ -366,17 +361,12 @@ export class SpriteStage {
     spec.style.cssText = 'margin:6px 0;color:#9fb4c6;font-size:12px';
     spec.textContent = '셀 502×304 · 발 기준 y=298 · 기준 x=251 · 아트 1px = 화면 4px 고정 · 부위 조합 없음 · 프레임별 맞춤/회전 없음';
 
-    for (const [value, text] of [['pixel', '도트 12종 (신규)'], ['legacy', '기존 부위 렌더러']]) {
-      const option = document.createElement('option');
-      option.value = value; option.textContent = text; this.view.append(option);
-    }
-    this.view.setAttribute('aria-label', '렌더러 선택');
     const scaleNote = document.createElement('p');
     scaleNote.style.cssText = 'margin:2px 0;color:#cfe3f2;font-size:12px';
     scaleNote.textContent = `배율 4px 고정 · 캐릭터·배경 같은 격자 · 창 ${PIXEL_VIEW_W}×${PIXEL_VIEW_H}아트px`;
     const effectLabel = document.createElement('label');
     this.effectsInput.type = 'checkbox';
-    // 기본값 켜짐: 공개 베타와 같은 연출을 처음부터 보여 준다. 끄면 예전처럼 그림만 남는다.
+    // 기본값 켜짐: 끄면 그림만 남는다.
     // (이 값이 꺼져 있으면 BattleScene이 피격음·진동·흔들림·컷인·KO 슬로를 통째로 건너뛴다.)
     this.effectsInput.checked = true;
     effectLabel.append(this.effectsInput, ' 연출/흔들림/이펙트 켜기');
@@ -420,7 +410,7 @@ export class SpriteStage {
     viewport.append(this.preview);
 
     this.status.textContent = '아트 확인 중';
-    this.panel.append(title, collapse, spec, this.view, scaleNote, effectLabel, this.status, this.diagnostics, table,
+    this.panel.append(title, collapse, spec, scaleNote, effectLabel, this.status, this.diagnostics, table,
       poseLabel, row, this.previewCaption, viewport);
     document.body.append(this.panel);
   }
@@ -434,7 +424,7 @@ export class SpriteStage {
       this.status.textContent = `${Object.keys(raw.species).length}종 ${total}장 준비 · 판정/피해/사거리는 기존 값 그대로`;
       this.ensure(this.poseSpecies.value);
     } catch (error) {
-      this.status.textContent = `아트 미연결 — ${error instanceof Error ? error.message : '파일 확인 실패'} 기존 렌더러로 진행`;
+      this.status.textContent = `아트 미연결 — ${error instanceof Error ? error.message : '파일 확인 실패'}`;
     }
     this.refreshClipTable();
   }
@@ -502,7 +492,6 @@ export class SpriteStage {
     this.poseStep++;
     this.drawPreview();
 
-    if (this.view.value !== 'pixel') { this.diagnostics.textContent = '기존 렌더러 재생 중'; return; }
     this.diagnostics.style.whiteSpace = 'pre-line';
     this.diagnostics.textContent = match.fighters.map((f, i) => {
       const folder = this.folderFor(f);
@@ -543,24 +532,21 @@ export class SpriteStage {
       + `그림 ${frame.w}×${frame.h}원본 → 화면 ${frame.w * previewScale}×${frame.h * previewScale}px (배율 ${previewScale}) · 기준 x=251/y=298 고정`;
   }
 
-  /** 도트 배경 3레이어를 그렸으면 true(호출부는 기존 배경을 건너뛴다). */
+  /** 도트 배경 3레이어. 레이어가 없으면 절차적 도트 배경으로 채운다. */
   renderBackground(g: CanvasRenderingContext2D, stage: string, groundY: number,
-    focusX: number, width: number, height: number): boolean {
-    if (this.background.render(g, stage, groundY, focusX, width, height, PARALLAX)) return true;
+    focusX: number, width: number, height: number): void {
+    if (this.background.render(g, stage, groundY, focusX, width, height, PARALLAX)) return;
     // 도트 레이어가 없는 경기장: 같은 격자·같은 시차의 절차적 도트 배경으로 통일한다
     // (그림체가 섞이지 않게 하는 것이 목적 — 사진 배경을 흐리게 깔지 않는다).
     renderDotBackdrop(g, { id: stage, groundY, placeholderColor: stageTint(stage) }, focusX, width, height);
-    return true;
   }
 
   /**
-   * 도트 화면에서는 **항상 true**를 돌려준다(이 캐릭터는 여기서 그린다).
+   * 캐릭터 한 명을 그린다.
    * 그림이 아직 없거나 프레임을 못 고르면 임시 도형만 그리고 끝낸다 —
-   * false를 돌려 파츠 렌더러가 부위를 조립해 그리는 경로를 만들지 않는다(jk 확정 2026-10-29).
-   * false는 "이 화면은 도트가 아니다"라는 뜻 하나뿐이다.
+   * 부위를 조립해 그리는 경로는 만들지 않는다(jk 확정 2026-10-29).
    */
-  render(g: CanvasRenderingContext2D, fighter: Fighter, groundY: number): boolean {
-    if (this.view.value !== 'pixel') return false;
+  render(g: CanvasRenderingContext2D, fighter: Fighter, groundY: number): void {
     const pose = this.poses.get(fighter);
     const feetY = groundY + (pose?.y ?? fighter.y);
     g.save();
@@ -572,11 +558,11 @@ export class SpriteStage {
     if (!assets) {
       // 아트 준비 전: 파츠 대신 임시 도형. 준비되면 다음 프레임부터 전신 그림으로 바뀐다.
       renderPlaceholder(g, fighter, feetY);
-      return true;
+      return;
     }
     const sample = sampleFighter(assets.manifest, fighter, this.clocks[fighter.player]);
     const frame = pose?.frame ?? assets.manifest.frames[sample.frame];
-    if (!frame) return true;
+    if (!frame) return;
     const scale = this.scaleFor(g);
     const color = fighter.useAlternatePalette ? PLAYER_COLORS.p2 : PLAYER_COLORS.p1;
     // 그림→판정 정합: 공격 중에는 접촉 프레임의 주둥이가 판정 앞끝에 닿도록 그림만 내민다.
@@ -600,7 +586,6 @@ export class SpriteStage {
       };
       drawHeadMarker(g, box, fighter.facing, color, scale, markerShapeFor(fighter.useAlternatePalette));
     }
-    return true;
   }
 
   dispose(): void {

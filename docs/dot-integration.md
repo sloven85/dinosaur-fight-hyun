@@ -62,13 +62,13 @@
 ## 빌드·캡처
 
 ```bash
-npm run build:pilot          # VITE_DOT_PILOT=1 빌드 + dev-art 복사 → dist
+npm run build                # 빌드 + dev-art 복사 → dist
 npx vite preview --port 5184 # 미리보기
 node scripts/shoot-dot-flow.mjs http://127.0.0.1:5184/ /tmp/dotflow
 ```
 
-파일럿 전용 파라미터: `?panel=1`(개발 패널), `?koShot=1`(2P 체력 1), `?mirror=1`(2P를 1P와 같은 종으로).
-`window.__dotScene` / `__dotPhase`는 캡처 스크립트용으로 파일럿 빌드에서만 노출된다.
+확인용 파라미터: `?panel=1`(관찰 패널, 개발 서버 전용), `?koShot=1`(2P 체력 1), `?mirror=1`(2P를 1P와 같은 종으로).
+`window.__dotScene` / `__dotPhase`는 캡처 스크립트용으로 노출된다.
 
 ## 검증 (2026-10-30)
 

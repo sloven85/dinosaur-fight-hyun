@@ -2,7 +2,6 @@ import charactersJson from './characters.json';
 import stagesJson from './stages.json';
 import movesJson from './moves.json';
 import type { MoveData } from '../combat/types';
-import type { AttackStyle } from '../rendering/attackMotion';
 
 export interface MoveSet {
   light: string;
@@ -55,18 +54,12 @@ export interface CharacterData {
   artHeight: number;
   /** 임시 도형 렌더링용 대표색. 계획서 4절 색상 열. */
   color: string;
-  /** 배·프릴·등판 등 보조색. 계획서 5~10절. */
-  accentColor: string;
+  /** 판정에 쓰는 실측 치수(rig.json). 그림 경로가 아니다. */
   rigPath: string;
-  portraitPath: string;
-  /** 컷아웃 파츠 리그 폴더(rig.json·attack_motions.json·파츠 PNG). 있는 종만. */
-  partsPath?: string;
   moves: MoveSet;
   alternatePalette: { skin: string };
   /** CPU가 이 캐릭터를 조종할 때의 행동 성향(계획서 19절 C1). */
   cpuStyle: CpuStyle;
-  /** 공격 동작 모티프(꼬리·뿔머리·발톱 등). 전용 포즈가 없을 때의 궤적·잔상을 정한다. */
-  attackStyle: AttackStyle;
   /**
    * 계획서 16절 프롬프트 4의 캐릭터별 이동 특성.
    * 6개 아키타입 공통 코드는 그대로 두고, 이 플래그로만 개성을 준다.
@@ -80,16 +73,10 @@ export interface CharacterData {
 export interface StageData {
   id: string;
   name: string;
-  thumbnailPath: string;
-  layerPaths: Record<string, string>;
   groundY: number;
   musicId: string;
   /** 에셋 준비 전 임시 배경색. */
   placeholderColor: string;
-  /** 바닥 겹 밝기(1 = 그대로). 화산 바닥은 0.85(주황 공룡이 묻히지 않게, 마스터 판정 2026-10-01). */
-  groundBrightness?: number;
-  /** 중경 겹 캔버스 필터(화산: 용암 줄이 캐릭터와 경쟁하지 않게, 마스터 5167648). */
-  midFilter?: string;
 }
 
 export const CHARACTERS = charactersJson.characters as CharacterData[];

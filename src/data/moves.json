@@ -3048,7 +3048,6 @@
             "life": 0.22,
             "w": 560,
             "h": 460,
-            "sprite": "assets/effects/anky_club_arc.png",
             "harmless": true,
             "noTrail": true,
             "spin": 0,
@@ -3056,7 +3055,8 @@
             "damage": 0,
             "knockback": 0,
             "hitstun": 0,
-            "hitstop": 0
+            "hitstop": 0,
+            "hidden": true
           },
           {
             "f": 16,
@@ -3305,7 +3305,6 @@
             "life": 0.25,
             "w": 600,
             "h": 500,
-            "sprite": "assets/effects/anky_club_arc.png",
             "harmless": true,
             "noTrail": true,
             "spin": 0,
@@ -3314,7 +3313,8 @@
             "damage": 0,
             "knockback": 0,
             "hitstun": 0,
-            "hitstop": 0
+            "hitstop": 0,
+            "hidden": true
           },
           {
             "f": 112,
@@ -6235,20 +6235,6 @@
             "sy": 1
           }
         ],
-        "overlays": [
-          {
-            "sprite": "assets/effects/dilo_crest.png",
-            "rect": [
-              1180,
-              261,
-              1740,
-              920
-            ],
-            "from": 10,
-            "to": 40,
-            "flash": true
-          }
-        ],
         "hits": [
           {
             "from": 14,
@@ -7249,20 +7235,6 @@
             "y": 0
           }
         ],
-        "overlays": [
-          {
-            "sprite": "assets/effects/ptera_flying.png",
-            "rect": [
-              345,
-              428,
-              1703,
-              952
-            ],
-            "hideBody": true,
-            "from": 5,
-            "to": 36
-          }
-        ],
         "hits": [
           {
             "from": 24,
@@ -7459,20 +7431,6 @@
             "sx": 1,
             "sy": 1,
             "y": 0
-          }
-        ],
-        "overlays": [
-          {
-            "sprite": "assets/effects/ptera_flying.png",
-            "rect": [
-              345,
-              428,
-              1703,
-              952
-            ],
-            "hideBody": true,
-            "from": 5,
-            "to": 104
           }
         ],
         "grab": {
