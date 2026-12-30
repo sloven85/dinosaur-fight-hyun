@@ -13,6 +13,7 @@ import { COLORS, FONTS } from '../ui/theme';
 import type { SpriteStage } from '../rendering/pixel/SpriteStage';
 import { drawPixelCallout, drawPixelHud } from '../rendering/pixel/PixelHud';
 import { dotSprites } from '../rendering/pixel/DotSprites';
+import { ComboShow } from '../rendering/pixel/ComboShow';
 import { ImpactDots } from '../rendering/pixel/ImpactDots';
 import { DOT, DOT_K_BATTLE } from '../rendering/pixel/PixelStyle';
 
@@ -57,6 +58,7 @@ export class BattleScene extends BaseScene {
   /** 라운드 시작 아나운서를 이번 라운드에 냈는지. */
   private announcedRound = 0;
   private announcedFight = 0;
+  private readonly combo = new ComboShow();
   private finishX = 960;
   private finishY = 600;
   private spriteStage: SpriteStage | null = null;
@@ -85,6 +87,7 @@ export class BattleScene extends BaseScene {
     this.elapsed = 0;
     this.effects.clear();
     this.dots.clear();
+    this.combo.clear();
     this.shakeFrames = 0;
     this.flashFrames = 0;
     this.prevPhase = '';
@@ -138,6 +141,7 @@ export class BattleScene extends BaseScene {
       if (this.koTick % 2 === 0) {
         this.effects.update(dt);
         this.dots.tick();
+        this.combo.tick();
         return;
       }
     }
@@ -174,6 +178,7 @@ export class BattleScene extends BaseScene {
       };
     }
     this.dots.tick();
+    this.combo.tick();
     this.consumeMatchEvents(stage.groundY, settings.screenShake, settings.vibration);
     if (this.effectsOn) this.spawnLandingDust(stage.groundY);
     this.effects.update(dt);
@@ -211,6 +216,7 @@ export class BattleScene extends BaseScene {
     if (!this.effectsOn) {
       this.match.consumeEvents();
       this.dots.clear();
+      this.combo.clear();
       this.effects.clear();
       this.shakeFrames = this.flashFrames = this.finishFrames = this.koFrames = 0;
       return;
@@ -263,6 +269,13 @@ export class BattleScene extends BaseScene {
       }
 
       this.dots.add(event, groundY, this.spriteStage?.contact(event.player));
+      this.combo.add(event, groundY, this.spriteStage?.contact(event.player));
+      if (event.type === 'hit' && (event.combo === 'HHH' || event.combo === 'LHH')) {
+        // 큰 끝내기는 화면을 당긴다(그림만). 멈춤은 Match의 hitstop이 맡아 단추 입력을 잃지 않는다.
+        this.finishFrames = Math.max(this.finishFrames, FINISH_ZOOM_FRAMES);
+        this.finishX = event.x;
+        this.finishY = y;
+      }
       const sfx = sfxIdForEvent(event);
       const blocked = event.type === 'guard';
       const gain = blocked ? 0.22 : event.kind === 'light' ? 0.3 : 0.46;
@@ -464,7 +477,10 @@ export class BattleScene extends BaseScene {
 
     // 이펙트는 캐릭터 뒤가 아니라 앞에 그려 타격이 보이게 한다.
     this.effects.render(g);
-    if (this.effectsOn) this.dots.render(g);
+    if (this.effectsOn) {
+      this.dots.render(g);
+      this.combo.renderWorld(g);
+    }
 
     if (this.debugBoxes) {
       this.renderDebugBoxes(g, stage.groundY);
@@ -477,6 +493,7 @@ export class BattleScene extends BaseScene {
     }
 
     this.renderHud(g, width);
+    if (this.effectsOn) this.combo.renderScreen(g, width);
     if (this.effectsOn) this.renderCutin(g, width, height);
     this.renderRoundText(g, width, height);
 

@@ -26,7 +26,7 @@ import {
   type CpuDifficulty,
 } from '../core/settings';
 import type { GameMode } from '../core/session';
-import { isFinisher } from './combos';
+import { finisherStop, isFinisher } from './combos';
 import { closing, contactWindows, overlapPoint } from './contactBeat';
 import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
@@ -92,6 +92,11 @@ export interface MatchEvent {
   player: PlayerIndex;
   /** 때린 쪽 종 id(종별 타격 불꽃 색, 특수기 컷인). */
   attackerId?: string;
+  /** 때린 기술과 연속기 단계, 잇달아 맞힌 횟수(연출 전용). */
+  moveId?: string;
+  moveName?: string;
+  combo?: string;
+  streak?: number;
 }
 
 /** 특수기 컷인 동안 경기를 멈추는 프레임(0.6초). */
@@ -901,7 +906,7 @@ export class Match {
       if (!guarded && combo) attack!.confirmedAt = attack!.frame;
       const multi = (attack?.move.script?.hits?.length ?? 0) > 2;
       const stop = held ? Math.min(hit.hitstop, 2) : guarded ? 3
-        : moveKind === 'light' ? 5 : multi ? 4 : moveKind === 'heavy' ? 8 : 9;
+        : (moveKind === 'light' ? 5 : multi ? 4 : moveKind === 'heavy' ? 8 : 9) + finisherStop(combo);
       hit = { ...hit, hitstop: stop };
     } else if (this.impactTiming) {
       hit = { ...hit, hitstop: impactStop(attacker.data.id, moveKind, hit.hitstop, guarded, held) };
@@ -1022,6 +1027,11 @@ export class Match {
       kind,
       player: defender.player,
       attackerId: attacker.data.id,
+      ...(attacker.duel && !guarded && {
+        streak: attacker.comboHits,
+        // 날아간 탄은 지금 하는 기술과 다를 수 있다.
+        ...(atX === undefined && { moveId: attacker.attack?.move.id, moveName: attacker.attack?.move.name, combo: attacker.attack?.combo }),
+      }),
     });
   }
 
