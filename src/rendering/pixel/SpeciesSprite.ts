@@ -244,6 +244,7 @@ export function spriteStateFor(fighter: Fighter): SpriteState {
     case 'hit':
       return fighter.onGround ? 'hit' : 'flail';
     case 'held':
+    // 넘어진 동안의 판정 자세. 화면에는 fallenFrame의 쓰러짐 그림을 그린다.
     case 'fallen':
       return 'flail';
     case 'down':
@@ -262,13 +263,30 @@ export function stretchTargetFor(fighter: Fighter, move: MoveData | undefined): 
   return total > 0 ? total : undefined;
 }
 
+/** 쓰러짐 그림 4장: 0 뒤로 젖힘 · 1 엉덩방아 · 2 배를 보임 · 3 누움. */
+const FALLEN_ON_BACK_TICK = 19;
+/** 일어나기는 넘어지는 앞 두 장을 거꾸로 쓴다. 남은 프레임 기준. */
+const GET_UP_SIT = 10;
+const GET_UP_STAND = 5;
+
+/** 넘어진 동안 보여 줄 쓰러짐 그림 번호. 맞은 직후엔 넘어지고, 끝나기 직전엔 일어난다. */
+export function fallenStep(tick: number, remaining: number, fromAir: boolean): number {
+  if (remaining <= GET_UP_STAND) return 0;
+  if (remaining <= GET_UP_SIT) return 1;
+  // 공중에서 떨어졌으면 이미 뒤집혀 있으므로 등으로 바로 떨어진다.
+  if (fromAir) return tick < 6 ? 2 : 3;
+  return tick < 3 ? 0 : tick < 7 ? 1 : tick < 12 ? 2 : 3;
+}
+
 /** 캐릭터 하나의 재생 시계. 상태·공격이 바뀌면 처음부터. 피격은 HP가 줄 때 다시 시작. */
 export class SpriteClock {
   private key = '';
   private age = 0;
   private health: number | null = null;
   private air = 0;
-  reset(): void { this.key = ''; this.age = 0; this.health = null; this.air = 0; }
+  /** 넘어진 뒤 흐른 틱. 넘어지지 않았으면 -1. */
+  fallenTick = -1;
+  reset(): void { this.key = ''; this.age = 0; this.health = null; this.air = 0; this.fallenTick = -1; }
 
   step(fighter: Fighter, frozen: boolean): void {
     const state = spriteStateFor(fighter);
@@ -276,6 +294,10 @@ export class SpriteClock {
     const hitAgain = fighter.state === 'hit' && this.health !== null && fighter.health < this.health;
     if (key !== this.key || hitAgain) { this.key = key; this.age = 0; }
     else if (!frozen) this.age++;
+    // 넘어진 채 KO되면 다시 서지 않고 누운 그림에서 이어 간다.
+    if (this.fallenTick >= 0 && fighter.state === 'down') this.age = Math.max(this.age, FALLEN_ON_BACK_TICK);
+    if (fighter.state !== 'fallen') this.fallenTick = -1;
+    else if (this.fallenTick < 0 || !frozen) this.fallenTick++;
     if (!frozen) this.air = fighter.onGround ? 0 : this.air + 1;
     if (fighter.onGround) this.air = 0;
     this.health = fighter.health;
@@ -302,6 +324,16 @@ export function sampleFighter(manifest: SpriteManifest, fighter: Fighter, clock:
   const stretch = stretchTargetFor(fighter, move);
   if (stretch) return sampleSpriteClip(manifest, state, frame, stretch);
   return sampleSpriteClip(manifest, state, tick);
+}
+
+/**
+ * 넘어진 동안 화면에 그릴 그림. 넘어지지 않았으면 undefined.
+ * 판정은 sampleFighter의 자세를 그대로 쓴다 — 그림을 눕혔다고 추가타가 빗나가면 안 된다.
+ */
+export function fallenFrame(manifest: SpriteManifest, fighter: Fighter, clock: SpriteClock): SpriteFrame | undefined {
+  if (fighter.state !== 'fallen') return undefined;
+  const step = fallenStep(Math.max(0, clock.fallenTick), fighter.fallenFrames, fighter.fellFromAir);
+  return manifest.frames[manifest.clips.down.frames[step]];
 }
 
 /** 프레임 하나를 화면에 그린다. 고정 등록(anchor) + 정수배만, 프레임별 맞춤 없음. */
