@@ -55,6 +55,12 @@ export const GUARD_MIN_HEALTH = 1;
 /** 계획서 3절 연속 피격 보호: 3회 연속 명중 후 30프레임 공격 무적(이동은 가능). */
 export const CONSECUTIVE_HIT_LIMIT = 3;
 export const HIT_INVULN_FRAMES = 30;
+/** 연속기 첫 강공격이 상대를 넘어뜨리기까지 기다리는 프레임(이 사이에 다음 단을 잇는다). */
+export const COMBO_FALL_DELAY = 7;
+/** 3단째에 쓴 특수기의 피해 배율. */
+export const COMBO_SPECIAL_SCALE = 0.75;
+/** '3연타!' 표시가 남는 프레임. */
+export const COMBO_SHOW_FRAMES = 50;
 
 /** 계획서 16절 프롬프트 4: 파키케팔로사우루스 도약 돌진(지상 강공격 시작 시). */
 export const LEAP_CHARGE_VELOCITY = -760;
