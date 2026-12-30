@@ -1,4 +1,5 @@
 import type {Fighter} from '../../combat/Fighter';
+import {comboArt} from '../../combat/combos';
 import {contactWindows} from '../../combat/contactBeat';
 import {sampleChannel,sampleFace} from '../../combat/moveScript';
 import type {MoveData} from '../../combat/types';
@@ -102,7 +103,8 @@ function surface(target:Pose,y:number,approach:number,left:number,right:number){
 export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const atk=a.attack!,{move:m,frame:t,script:r}=atk,s=m.script!,id=m.id;
   const {step,wind,h,back}=beat(m,t),g=s.grab,kind=m.kind==='light'?0:m.kind==='heavy'?1:2;
-  const cmd=commands[id],counter=id==='ankylosaurus_special'&&r?.countered;
+  const art=comboArt(id);
+  const cmd=art?.poses??commands[id],counter=id==='ankylosaurus_special'&&r?.countered;
   const {frames,clips}=p.assets.manifest;
   const path=paths.get(atk)??{x:0,y:0,frame:-1,row:3,lean:0,px:a.x,py:a.y};
   let k=step;
@@ -119,6 +121,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const pair=uniqueTips[id];
   if(!cmd&&!pair&&active&&id!=='triceratops_heavy')k=4;
   p.frame=frames[cmd?cmd[k]:counter?68+k:clips[kind===0?'light':kind===1?'strong':'special'].frames[k]];
+  if(art?.windup&&t<h.from)p.frame=frames[art.windup[Math.min(art.windup.length-1,Math.floor(t*art.windup.length/h.from))]];
   const jaw=a.data.id==='tyrannosaurus'&&kind!==2&&!cmd&&p.assets.bite;
   const hurt=d.hurtbox();
   const near=target.assets.manifest.frames[target.assets.manifest.clips.idle.frames[0]];
@@ -131,7 +134,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
     p.frame={x:pose*208,y:(path.row+(a.useAlternatePalette?8:0))*160,w:208,h:160,anchor:{x:104,y:144},source:'bite.png'};
   }
   const jawPose=p.frame.x/208;
-  const tip=jaw?[jawPose===4?87:89,(jawPose===3?[40,48,56,65,73,82,90,99]:jawHeights)[path.row]-144]:cmd?base[a.data.id][id==='smash'||id==='rise'?1:0]:
+  const tip=jaw?[jawPose===4?87:89,(jawPose===3?[40,48,56,65,73,82,90,99]:jawHeights)[path.row]-144]:art?art.tip:cmd?base[a.data.id][id==='smash'||id==='rise'?1:0]:
     id==='dilophosaurus_heavy'?[48,-72]:pair?.[k===5?1:0]??contactArt[a.data.id][kind];
   const area=id==='brachiosaurus_special'||(id==='ankylosaurus_special'&&!counter)||id.startsWith('stegosaurus_')&&kind!==0;
   const when=Math.max(t,h.from),dir=r?r.startFacing*sampleFace(s,when):a.facing;

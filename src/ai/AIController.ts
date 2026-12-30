@@ -58,6 +58,10 @@ const RANGE_MARGIN = 20;
 const GUARD_REACTION_MARGIN = 60;
 /** 선호 공격을 쓰는 비율. 나머지는 다른 기본기로 섞는다. */
 const PREFERRED_ATTACK_RATIO = 0.75;
+/** 강강강의 마지막 타 앞 틈을 알아보고 막을 확률. */
+const BLOCK_FINISHER_CHANCE: Record<CpuDifficulty, number> = { easy: 0.25, normal: 0.65 };
+/** 맞힌 공격을 다음 단으로 이을 확률. */
+const COMBO_CHANCE: Record<CpuDifficulty, number> = { easy: 0.2, normal: 0.6 };
 
 export interface AiOptions {
   difficulty: CpuDifficulty;
@@ -81,6 +85,9 @@ export class AIController implements FighterInput {
   private restMs = 0;
   private specialCooldownMs = 0;
   private grabCooldownMs = 0;
+  private comboSeen = -1;
+  private finisherSeen = -1;
+  private blocking = false;
 
   constructor(player: PlayerIndex, options: AiOptions) {
     this.player = player;
@@ -106,6 +113,8 @@ export class AIController implements FighterInput {
 
     const ms = dt * 1000;
     this.grabCooldownMs = Math.max(0, this.grabCooldownMs - ms);
+    this.continueCombo(self);
+    if (this.blockFinisher(self, opponent)) return;
     this.decisionTimerMs += ms;
     if (this.specialCooldownMs > 0) this.specialCooldownMs -= ms;
     if (this.restMs > 0) this.restMs -= ms;
@@ -119,6 +128,7 @@ export class AIController implements FighterInput {
   /** 라운드가 바뀔 때 판단·입력 상태를 정확히 초기화한다. */
   reset(): void {
     this.grabCooldownMs = 0;
+    this.blocking = false;
     this.held.clear();
     this.pressed.clear();
     this.decisionTimerMs = 0;
@@ -133,6 +143,29 @@ export class AIController implements FighterInput {
 
   isPressed(_player: PlayerIndex, action: Action): boolean {
     return this.pressed.has(action);
+  }
+
+  /** 공격이 맞을 때마다 한 번, 연속기를 이을지 정한다. */
+  private continueCombo(self: Fighter): void {
+    const options = self.comboOptions, id = self.attack?.attackId;
+    if (!options.length || id === undefined || id === this.comboSeen) return;
+    this.comboSeen = id;
+    if (this.random() >= COMBO_CHANCE[this.difficulty] * this.attackFrequencyScale) return;
+    this.pressed.add(options[Math.min(options.length - 1, Math.floor(this.random() * options.length))]);
+  }
+
+  /** 움직일 수 있게 된 순간 한 번 정하고, 막기로 했으면 그 공격이 지나갈 때까지 버틴다. */
+  private blockFinisher(self: Fighter, opponent: Fighter): boolean {
+    const attack = opponent.attack?.combo === 'HHH' && !opponent.recovering ? opponent.attack : null;
+    if (attack && attack.attackId !== this.finisherSeen && self.canAct()) {
+      this.finisherSeen = attack.attackId;
+      this.blocking = this.random() < BLOCK_FINISHER_CHANCE[this.difficulty];
+    }
+    if (!attack) this.blocking = false;
+    if (!this.blocking) return false;
+    this.held.clear();
+    this.holdAway(opponent.x >= self.x ? 1 : -1);
+    return true;
   }
 
   /** 판단 1회. 공개된 파이터 상태만 사용한다. */
@@ -159,7 +192,7 @@ export class AIController implements FighterInput {
         this.restMs = this.rollRest();
         return;
       }
-      if (self.canChain && this.random() < 0.6) {
+      if (!self.comboFighter && self.canChain && this.random() < 0.6) {
         this.pressed.add('heavy');
         this.restMs = this.rollRest();
         return;

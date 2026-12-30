@@ -209,6 +209,8 @@ export interface ClipSpan {
 /** 진행 중 스크립트 상태(공격 1회분). */
 export interface ScriptRuntime {
   hornLift?: { from: number; to: number; x: number; y: number; landing: number };
+  /** 벽에 몰린 상대를 끝내기로 맞힌 뒤 때린 쪽이 물러나는 양. */
+  pushback?: { perFrame: number; frames: number };
   startX: number;
   startY: number;
   startFacing: 1 | -1;
