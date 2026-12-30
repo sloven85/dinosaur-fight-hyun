@@ -64,6 +64,10 @@ export interface MoveData {
 export interface AttackInstance {
   contact?: { hurt: Rect; tick: number };
   confirmedAt?: number;
+  /** 연속기 진행(L·H 순서). 이어질 수 없는 공격이면 없다. */
+  combo?: string;
+  /** 연속기 끝에 쓴 특수기의 피해 배율. */
+  scale?: number;
   readonly move: MoveData;
   readonly attackId: number;
   frame: number;

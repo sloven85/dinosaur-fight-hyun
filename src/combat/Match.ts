@@ -1,4 +1,6 @@
 import {
+  COMBO_FALL_DELAY,
+  COMBO_SHOW_FRAMES,
   CONSECUTIVE_HIT_LIMIT,
   GUARD_DAMAGE_SPECIAL_RATIO,
   GUARD_KNOCKBACK_RATIO,
@@ -24,6 +26,7 @@ import {
   type CpuDifficulty,
 } from '../core/settings';
 import type { GameMode } from '../core/session';
+import { isFinisher } from './combos';
 import { closing, contactWindows, overlapPoint } from './contactBeat';
 import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
@@ -40,6 +43,7 @@ const FOLLOW_RATIO = 0.33;
 const GUARD_RECOIL_FRAMES = 10;
 /** 겹친 두 몸을 천천히 벌릴 때 한쪽이 프레임마다 움직이는 거리(px). */
 const EASE_APART_STEP = 9;
+const COMBO_APART_STEP = 20;
 import type { HitParams, ProjectileSpec, ScriptBox } from './moveScript';
 
 /** 날아가는 그림(골판·물결·충격파). 판정은 Match가, 그림은 BattleScene이 맡는다. */
@@ -382,6 +386,8 @@ export class Match {
     if (a.holding || b.holding) return;
     if (a.activeScript?.passThrough || b.activeScript?.passThrough) return this.easeApart();
     if (a.isIntangible() || b.isIntangible()) return;
+    // 연속기 도중에는 한 번에 튕겨 내지 않는다(다음 단이 헛나간다).
+    if (this.fighters.some((f) => (f.attack?.combo?.length ?? 0) > 1)) return this.pushApart(COMBO_APART_STEP);
     // 넘어진 상대는 넘어갈 수 있다(쓰러진 위로 지나가기).
     if (a.state === 'fallen' || b.state === 'fallen') return this.easeApart();
     const minGap = this.minGap;
@@ -425,8 +431,13 @@ export class Match {
       const windows = contactWindows(f.attack.move);
       return windows.length > 0 && f.attack.frame > Math.max(...windows.map((w) => w.to));
     };
-    if (!settled(a) || !settled(b)) return;
-    const push = Math.min(EASE_APART_STEP, (this.minGap - Math.abs(a.x - b.x)) / 2);
+    if (settled(a) && settled(b)) this.pushApart(EASE_APART_STEP);
+  }
+
+  /** 겹친 두 몸을 한쪽당 최대 step만큼 벌린다. */
+  private pushApart(step: number): void {
+    const [a, b] = this.fighters;
+    const push = Math.min(step, (this.minGap - Math.abs(a.x - b.x)) / 2);
     if (push <= 0) return;
     const side = a.x <= b.x ? -1 : 1;
     for (const [f, dx] of [[a, side * push], [b, -side * push]] as const) {
@@ -864,6 +875,12 @@ export class Match {
   ): void {
     if (!held && this.counterHit(attacker, defender)) return;
     if (defender.duel) defender.dashFrames = 0;
+    const combo = atX === undefined && !held ? attacker.attack?.combo : undefined;
+    if (attacker.duel && !guarded) {
+      const linked = ['hit', 'stun', 'held', 'fallen'].includes(defender.state) || (combo?.length ?? 0) > 1;
+      attacker.comboHits = linked && attacker.comboFrames > 0 ? attacker.comboHits + 1 : 1;
+      attacker.comboFrames = COMBO_SHOW_FRAMES;
+    }
     // Capture the overlap before recoil; a projectile can land during a different move.
     const hurt = attacker.duel ? defender.hurtbox() : undefined;
     const dot = hurt && box ? {
@@ -881,6 +898,7 @@ export class Match {
           hit = { ...hit, hitstun: hit.hitstun + 4 };
         }
       }
+      if (!guarded && combo) attack!.confirmedAt = attack!.frame;
       const multi = (attack?.move.script?.hits?.length ?? 0) > 2;
       const stop = held ? Math.min(hit.hitstop, 2) : guarded ? 3
         : moveKind === 'light' ? 5 : multi ? 4 : moveKind === 'heavy' ? 8 : 9;
@@ -889,6 +907,7 @@ export class Match {
       hit = { ...hit, hitstop: impactStop(attacker.data.id, moveKind, hit.hitstop, guarded, held) };
     }
     let damage = hit.damage * attacker.data.damageScale;
+    if (atX === undefined) damage *= attacker.attack?.scale ?? 1;
     if (guarded) damage *= moveKind === 'special' ? GUARD_DAMAGE_SPECIAL_RATIO : 0;
     damage = Math.round(damage);
 
@@ -914,7 +933,15 @@ export class Match {
         defender.releaseHold();
         defender.attack = null;
         defender.scriptVisual = null;
-        if (hit.launch) {
+        defender.deferredFall = null;
+        if (combo === 'H' && defender.onGround && (hit.launch || hit.knockdown)) {
+          defender.state = 'hit';
+          defender.hitstunFrames = hit.hitstun;
+          defender.deferredFall = {
+            launch: hit.launch && { vx: direction * hit.launch.vx, vy: hit.launch.vy },
+            knockdown: (hit.knockdown ?? 0) - (hit.launch ? 0 : COMBO_FALL_DELAY), frames: COMBO_FALL_DELAY,
+          };
+        } else if (hit.launch) {
           defender.launch(direction * hit.launch.vx, hit.launch.vy, hit.knockdown ?? 0);
         } else if (hit.knockdown) {
           defender.knockDown(hit.knockdown);
@@ -940,9 +967,16 @@ export class Match {
           }
         }
       }
+      if (isFinisher(combo)) this.openGap(attacker, defender, direction, hit.knockback);
       // 다단히트 기술은 한 기술을 '연속 피격 1회'로 센다(왕복 5연타가 보호 무적에 끊기지 않게).
       const attackId = sourceAttackId ?? attacker.attack?.attackId ?? -1;
-      if (defender.lastCountedAttackId !== attackId || attackId === -1) {
+      if (combo && combo.length > 1) {
+        // 이음 타격은 횟수에 넣지 않고, 끝내기 뒤에는 반드시 보호 무적을 준다.
+        if (isFinisher(combo)) {
+          defender.invulnFrames = HIT_INVULN_FRAMES;
+          defender.consecutiveHits = 0;
+        }
+      } else if (defender.lastCountedAttackId !== attackId || attackId === -1) {
         defender.lastCountedAttackId = attackId;
         attacker.consecutiveHits = 0;
         defender.consecutiveHits += 1;
@@ -956,6 +990,14 @@ export class Match {
     attacker.hitstopFrames = hit.hitstop;
     defender.hitstopFrames = hit.hitstop;
     this.pushHitEvent(attacker, defender, hit.fx ?? moveKind, guarded, direction, atX, dot, false, hurt, box);
+  }
+
+  /** 상대가 벽에 막혀 밀려나지 못하면 그만큼 때린 쪽이 물러난다(구석에서 끝없이 맞지 않게). */
+  private openGap(attacker: Fighter, defender: Fighter, direction: 1 | -1, push: number): void {
+    const run = attacker.attack?.script;
+    const want = Math.max(push, 180);
+    const room = Math.abs(defender.arenaX(defender.x + direction * want, defender.facing) - defender.x);
+    if (run && want - room > 1) run.pushback = { perFrame: (-direction * (want - room)) / 10, frames: 10 };
   }
 
   private pushHitEvent(

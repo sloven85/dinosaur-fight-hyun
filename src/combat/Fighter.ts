@@ -7,6 +7,9 @@ import {
   GLIDE_MAX_FRAMES,
   GRAVITY,
   HITBOX_OVERSHOOT,
+  COMBO_FALL_DELAY,
+  COMBO_SPECIAL_SCALE,
+  CONSECUTIVE_HIT_LIMIT,
   INPUT_BUFFER_FRAMES,
   JUMP_VELOCITY,
   LEAP_CHARGE_FRAMES,
@@ -23,6 +26,7 @@ import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
 import { spriteScale } from '../rendering/rig';
 import { FRONT, quickLight } from './duel';
+import { comboMoves, hasCombos, isFinisher, type ComboRoute, type ComboSet } from './combos';
 import { commandMove, RisingInput, type Command } from './commands';
 import { newReaction, stepReaction } from './reaction';
 import {
@@ -206,6 +210,13 @@ export class Fighter {
       !['guard', 'hit', 'stun', 'held', 'fallen', 'down', 'victory'].includes(this.state);
   }
   punishFrames = 0;
+  /** 상대가 움직이지 못하는 동안 잇달아 맞힌 횟수와 화면에 남길 시간. */
+  comboHits = 0;
+  comboFrames = 0;
+  /** 연속기 첫 강공격의 넘어뜨리기·띄우기. 다음 단으로 이어지지 않을 때만 터진다. */
+  deferredFall: { launch?: { vx: number; vy: number }; knockdown: number; frames: number } | null = null;
+  private comboQueue: AttackKind | null = null;
+  private combos: ComboSet | null = null;
   private jumpBuffer = 0;
   private readonly rising = new RisingInput();
   private chord: { id: number; first: 'light' | 'heavy'; side: number } | null = null;
@@ -231,6 +242,63 @@ export class Fighter {
     return this.duel && this.onGround && this.state === 'attack' && a?.move.kind === 'light'
       && a.confirmedAt !== undefined && a.frame - a.confirmedAt < 8;
   }
+
+  /** 이 공룡이 약·강 연속기를 쓰는지. */
+  get comboFighter(): boolean {
+    return this.duel && hasCombos(this.data.id);
+  }
+
+  /** 지금 이어 누를 수 있는 단추. 앞 공격이 막히지 않고 맞은 직후에만 있다. */
+  get comboOptions(): AttackKind[] {
+    const a = this.attack;
+    if (!a?.combo || this.state !== 'attack' || a.confirmedAt === undefined || isFinisher(a.combo)) return [];
+    // 첫 강공격은 상대가 넘어지기 전에만 이어진다.
+    if (a.frame - a.confirmedAt >= (a.combo === 'H' ? COMBO_FALL_DELAY - 1 : 8)) return [];
+    const set = this.comboSet();
+    const next: AttackKind[] = [];
+    if (`${a.combo}L` in set) next.push('light');
+    if (`${a.combo}H` in set) next.push('heavy');
+    if (a.combo !== 'H' && this.isMeterFull()) next.push('special');
+    return next;
+  }
+
+  private comboSet(): ComboSet {
+    return this.combos ??= comboMoves(this.data.id, this.moves, this.hurtFront, this.bodyFront);
+  }
+
+  /** 기억해 둔 단추로 다음 단을 시작한다. */
+  private tryCombo(): boolean {
+    const a = this.attack, kind = this.comboQueue, opp = this.opponent;
+    if (!a?.combo || !kind || !opp || !this.comboOptions.includes(kind)) return false;
+    const route = a.combo + (kind === 'light' ? 'L' : 'H');
+    this.endAttack();
+    this.comboQueue = this.frozenAttack = this.bufferedAttack = null;
+    this.facing = opp.x >= this.x ? 1 : -1;
+    opp.deferredFall = null;
+    // 연속기 도중에 보호 무적이 끼어들어 다음 단이 헛나가지 않게 한다. 다음 첫 타에서 다시 걸린다.
+    if (opp.invulnFrames > 0) {
+      opp.invulnFrames = 0;
+      opp.consecutiveHits = CONSECUTIVE_HIT_LIMIT - 1;
+    }
+    if (kind !== 'special') {
+      this.startMove(this.comboSet()[route as ComboRoute]);
+      this.attack!.combo = route;
+      return true;
+    }
+    this.startMove(this.moves.special);
+    this.meter -= this.moves.special.meterCost;
+    if (a.combo.length > 1) {
+      this.attack!.scale = COMBO_SPECIAL_SCALE;
+      // 반격 자세인 특수기는 기다릴 것 없이 바로 후려친다.
+      const counter = this.moves.special.script?.counter;
+      if (counter) {
+        this.attack!.script!.countered = true;
+        this.attack!.frame = counter.success;
+        this.applyScriptFrame();
+      }
+    }
+    return true;
+  }
   private frozenAttack: AttackKind | null = null;
   private frozenAge = 0;
 
@@ -245,6 +313,7 @@ export class Fighter {
 
   /** Terminal poses must never inherit an attack, hold, guard, or recoil deformation. */
   finishRound(state: 'down' | 'victory'): void {
+    this.deferredFall = this.comboQueue = null;
     this.frozenAttack = null;
     this.frozenAge = 0;
     this.releaseHold();
@@ -470,6 +539,13 @@ export class Fighter {
 
     if (this.duel && input.isPressed(this.player, 'up')) this.jumpBuffer = 5;
     if (this.punishFrames > 0) this.punishFrames--;
+    if (this.comboFrames > 0) this.comboFrames--;
+    // 연속기는 공격이 나간 뒤 아무 때나 눌러 두면 맞는 순간 이어진다.
+    if (this.state === 'attack' && this.attack?.combo) {
+      for (const kind of ['light', 'heavy', 'special'] as const) {
+        if (input.isPressed(this.player, kind)) this.comboQueue = kind;
+      }
+    }
 
     if (this.hitstopFrames > 0) {
       if (this.impactTiming && !(this.duel && input.isPressed(this.player,'light') && input.isPressed(this.player,'heavy'))) {
@@ -539,6 +615,13 @@ export class Fighter {
           this.airTumble += 1;
           break;
         }
+        if (this.deferredFall && --this.deferredFall.frames <= 0) {
+          const { launch, knockdown } = this.deferredFall;
+          this.deferredFall = null;
+          if (launch) this.launch(launch.vx, launch.vy, knockdown);
+          else this.knockDown(knockdown);
+          break;
+        }
         this.hitstunFrames -= 1;
         if (this.hitstunFrames <= 0) this.state = 'idle';
         break;
@@ -563,7 +646,9 @@ export class Fighter {
         }
         break;
       case 'attack':
-        if (this.canChain && (this.bufferedAttack === 'heavy' ||
+        if (this.attack?.combo) {
+          if (!this.tryCombo()) this.advanceAttack();
+        } else if (this.canChain && (this.bufferedAttack === 'heavy' ||
             (this.bufferedAttack === 'special' && this.isMeterFull()))) {
           this.endAttack();
           this.tryStartAttack();
@@ -588,7 +673,12 @@ export class Fighter {
   /** 지금 스크립트 기술이 높이(y)를 직접 정하는지. */
   private scriptOwnsHeight(): boolean {
     const script = this.attack?.move.script;
-    return this.state === 'attack' && !!script && hasChannel(script, 'y');
+    return this.state === 'attack' && !!script && (hasChannel(script, 'y') || this.comboLanding);
+  }
+
+  /** 공중에서 맞힌 첫 공격을 이어받아 땅으로 내려오는 중인지. */
+  private get comboLanding(): boolean {
+    return !!this.attack?.combo && (this.attack.script?.startY ?? 0) < 0;
   }
 
   /** 스크립트 기술 진행 중이면 그 데이터. */
@@ -613,6 +703,10 @@ export class Fighter {
     this.x = run.hornLift && f > 52 ? run.hornLift.to : run.startX + run.startFacing * forward;
     if (hasChannel(script, 'y')) {
       this.y = Math.min(0, run.startY + sampleChannel(script, 'y', f));
+      this.onGround = this.y >= 0;
+      this.vy = 0;
+    } else if (this.comboLanding) {
+      this.y = Math.min(0, run.startY * (1 - f / 5));
       this.onGround = this.y >= 0;
       this.vy = 0;
     }
@@ -744,6 +838,8 @@ export class Fighter {
 
   resetForRound(x: number, facing: 1 | -1): void {
     this.throwGrace = 0;
+    this.comboHits = this.comboFrames = 0;
+    this.comboQueue = this.deferredFall = null;
     this.rising.reset();
     this.chord = null;
     this.punishFrames = 0;
@@ -924,7 +1020,28 @@ export class Fighter {
     if (command === 'grab') this.invulnFrames = 0;
     // 대시 중 공격: 대시는 끝내고 남은 기세는 기술 내딛기에 맡긴다.
     this.dashFrames = 0;
+    this.startMove(move);
+    this.comboQueue = null;
+    if (!command && kind !== 'special' && this.onGround && this.comboFighter) this.attack!.combo = kind === 'light' ? 'L' : 'H';
+    this.bufferedAttack = null;
+    if (kind === 'special') this.meter -= move.meterCost;
+    if (!this.onGround) this.airAttackUsed = true;
+
+    // 파키케팔로사우루스: 지상 강공격은 앞으로 뛰어들며 시작한다(도약 돌진).
+    if (kind === 'heavy' && this.onGround && this.data.traits?.leapCharge && !move.script) {
+      this.vy = LEAP_CHARGE_VELOCITY;
+      this.onGround = false;
+      this.airAttackUsed = true;
+      this.leapFrames = LEAP_CHARGE_FRAMES;
+      this.leapPerFrame = this.facing * LEAP_CHARGE_SPEED * FIXED_DT;
+    }
+    return true;
+  }
+
+  /** 기술 1회분을 만들고 첫 프레임 자세를 잡는다. */
+  private startMove(move: MoveData): void {
     this.attack = { move, attackId: nextAttackId++, frame: 0, hitTargets: new Set() };
+    this.state = 'attack';
     if (move.script) {
       const opp = this.opponent;
       const gap = opp ? Math.abs(opp.x - this.x) : 400;
@@ -949,20 +1066,6 @@ export class Fighter {
       };
       this.applyScriptFrame();
     }
-    this.state = 'attack';
-    this.bufferedAttack = null;
-    if (kind === 'special') this.meter -= move.meterCost;
-    if (!this.onGround) this.airAttackUsed = true;
-
-    // 파키케팔로사우루스: 지상 강공격은 앞으로 뛰어들며 시작한다(도약 돌진).
-    if (kind === 'heavy' && this.onGround && this.data.traits?.leapCharge && !move.script) {
-      this.vy = LEAP_CHARGE_VELOCITY;
-      this.onGround = false;
-      this.airAttackUsed = true;
-      this.leapFrames = LEAP_CHARGE_FRAMES;
-      this.leapPerFrame = this.facing * LEAP_CHARGE_SPEED * FIXED_DT;
-    }
-    return true;
   }
 
   private advanceAttack(): void {
@@ -971,6 +1074,8 @@ export class Fighter {
       return;
     }
     this.attack.frame += 1;
+    const back = this.attack.script?.pushback;
+    if (back && back.frames-- > 0) this.attack.script!.startX += back.perFrame;
     if (this.attack.frame >= moveTotalFrames(this.attack.move)) {
       this.endAttack();
       return;
