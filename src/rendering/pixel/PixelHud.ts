@@ -182,12 +182,11 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, height:
       // 라운드 점: 0승에서도 보이는 점.
       roundPips(c, fighter.roundWins, mirrored);
       const guard = fighter.state === 'guard';
-      const streak = fighter.comboFrames > 0 && fighter.comboHits > 1;
-      const label = streak ? `${fighter.comboHits}연타!` : fighter.punishFrames ? '반격!' : guard ? '가드'
+      const label = fighter.punishFrames ? '반격!' : guard ? '가드'
         : fighter.throwGrace ? '잡기 방어' : fighter.specialFlashFrames && !ready ? '게이지 부족' : '';
       if (label) {
         box(c, edge(mirrored, 80, 64), 12, 64, 12, DOT.ink);
-        text(c, label, anchor(mirrored, 112), 13, { size: 9, color: guard && !fighter.punishFrames && !streak ? '#89eaff' : DOT.gold, align: 'center' });
+        text(c, label, anchor(mirrored, 112), 13, { size: 9, color: guard && !fighter.punishFrames ? '#89eaff' : DOT.gold, align: 'center' });
       }
     }
 
