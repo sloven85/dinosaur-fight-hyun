@@ -254,3 +254,30 @@ it('특수기는 게이지가 가득 찼을 때만 명중 연계로 소비한다
     if (meter) expect(m.p1.meter).toBe(0);
   }
 });
+
+it.each([1, -1])('넘어진 상대 몸속에 멈춰 서면 튕기지 않고 조금씩 벌어진다 (방향 %s)', side => {
+  const m = duel('velociraptor', 'triceratops', side);
+  const [a, b] = m.fighters;
+  b.x = a.x + side * 40;
+  b.state = 'fallen'; b.fallenFrames = 60;
+  let before = Math.abs(a.x - b.x);
+  for (let i = 0; i < 40; i++) {
+    m.step(NULL_INPUT, dt);
+    const gap = Math.abs(a.x - b.x);
+    expect(gap).toBeGreaterThanOrEqual(before);
+    expect(gap - before).toBeLessThanOrEqual(18.01);
+    before = gap;
+  }
+  expect(Math.sign(b.x - a.x)).toBe(side);
+  expect(before).toBeGreaterThan(200);
+});
+
+it('넘어진 상대 위로 걸어 지나갈 수 있다', () => {
+  const m = duel('velociraptor', 'triceratops');
+  const [a, b] = m.fighters;
+  for (let i = 0; i < 160; i++) {
+    b.state = 'fallen'; b.fallenFrames = 60;
+    m.step({ isHeld: (p, k) => p === 0 && k === 'right', isPressed: () => false }, dt);
+  }
+  expect(a.x).toBeGreaterThan(b.x);
+});
