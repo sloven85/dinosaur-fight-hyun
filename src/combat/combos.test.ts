@@ -1,0 +1,140 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { AIController } from '../ai/AIController';
+import { emptyAssets } from '../rendering/CharacterAssets';
+import { COMBO_ROUTES, comboArt, comboMoves } from './combos';
+import { Match } from './Match';
+import { validateScript } from './moveScript';
+
+const rig = (id: string) => ({ ...emptyAssets(id),
+  rig: JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) });
+const FIGHTERS = ['velociraptor', 'ankylosaurus', 'dilophosaurus'];
+const KEY: Record<string, string> = { L: 'light', H: 'heavy', S: 'special' };
+
+function setup(id: string, x = 760) {
+  const m = new Match('versus', [id, 'triceratops'], [rig(id), rig('triceratops')], { duel: true, impactTiming: true });
+  m.phase = 'fight';
+  m.p1.x = x;
+  m.p2.x = x + m.p1.hurtFront + m.p2.hurtFront;
+  return m;
+}
+
+/** 앞 공격이 나간 뒤 3프레임째에 다음 단추를 눌러 둔다. guardFrom단부터는 상대가 막는다. */
+function play(m: Match, route: string, { guardFrom = 9, frames = 220 } = {}) {
+  const seen: number[] = [], hits: number[] = [];
+  let next = 0, best = 0;
+  for (let t = 0; t < frames && m.phase === 'fight'; t++) {
+    const a = m.p1.attack;
+    const now = next === 0 ? t === 0 : next < route.length && seen.length === next && a?.frame === 3 && !m.p1.hitstopFrames;
+    const key = now ? KEY[route[next++]] : '';
+    m.step({ isPressed: (p, k) => p === 0 && k === key, isHeld: (p, k) => p === 1 && k === 'down' && seen.length >= guardFrom }, 1 / 60);
+    if (m.p1.attack && !seen.includes(m.p1.attack.attackId)) { seen.push(m.p1.attack.attackId); hits.push(0); }
+    for (const e of m.consumeEvents()) if (e.type === 'hit' && e.player === 1) hits[hits.length - 1]++;
+    best = Math.max(best, m.p1.comboHits);
+  }
+  return { hits, best, damage: m.p2.maxHealth - m.p2.health };
+}
+
+describe.each(FIGHTERS)('%s 연속기', (id) => {
+  it('모든 조합의 데이터가 올바르고 그림이 있다', () => {
+    const m = setup(id);
+    const set = comboMoves(id, m.p1.moves, m.p1.hurtFront, m.p1.bodyFront);
+    for (const route of COMBO_ROUTES) {
+      expect(validateScript(route, set[route].script!)).toEqual([]);
+      expect(comboArt(set[route].id)!.poses).toHaveLength(8);
+      expect(Math.max(...set[route].script!.events?.map((e) => e.f) ?? [0])).toBeLessThan(set[route].script!.frames);
+    }
+    expect(new Set(COMBO_ROUTES.map((r) => set[r].name)).size).toBe(COMBO_ROUTES.length);
+  });
+
+  it.each(['LLL', 'LLH', 'LHH', 'HHL', 'HHH'])('%s가 화면 가운데와 벽에서 끝까지 이어진다', (route) => {
+    for (const x of [760, 1220]) {
+      const { hits, best } = play(setup(id, x), route);
+      expect(hits).toHaveLength(3);
+      expect(Math.min(...hits)).toBeGreaterThan(0);
+      expect(best).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('게이지가 차면 3단째를 특수기로 끝내고, 없으면 나가지 않는다', () => {
+    const full = setup(id);
+    full.p1.meter = 100;
+    expect(play(full, 'LLS').hits).toHaveLength(3);
+    const empty = setup(id);
+    empty.p1.meter = 0;
+    expect(play(empty, 'LLS').hits).toHaveLength(2);
+  });
+
+  it('막히면 이어지지 않고, 강강강의 마지막 타는 막을 수 있다', () => {
+    expect(play(setup(id), 'LLL', { guardFrom: 0 }).hits).toEqual([0]);
+    const open = play(setup(id), 'HHH'), guarded = play(setup(id), 'HHH', { guardFrom: 3 });
+    expect(guarded.hits).toHaveLength(3);
+    expect(guarded.hits[2]).toBe(0);
+    expect(guarded.damage).toBeLessThan(open.damage);
+  });
+
+  it('구석에서 끝낸 뒤에는 거리가 벌어지고 보호 무적이 걸린다', () => {
+    const m = setup(id, 1220);
+    let protectedAfter = false;
+    const step = m.step.bind(m);
+    m.step = (input, dt) => { step(input, dt); protectedAfter ||= m.p2.invulnFrames > 0; };
+    play(m, 'LLL', { frames: 60 });
+    expect(protectedAfter).toBe(true);
+    expect(Math.abs(m.p1.x - m.p2.x)).toBeGreaterThan(m.p1.hurtFront + m.p2.hurtFront);
+  });
+});
+
+it('첫 강공격만 맞히면 원래대로 넘어뜨리거나 띄운다', () => {
+  for (const id of ['velociraptor', 'ankylosaurus']) {
+    const m = setup(id);
+    let fell = false;
+    for (let t = 0; t < 120; t++) {
+      m.step({ isHeld: () => false, isPressed: (p, k) => p === 0 && k === 'heavy' && t === 0 }, 1 / 60);
+      fell ||= m.p2.state === 'fallen';
+    }
+    expect(fell).toBe(true);
+  }
+});
+
+it('CPU는 맞힌 공격마다 한 번만 정하고, 보통이 쉬움보다 자주 잇는다', () => {
+  const pressed = (difficulty: 'easy' | 'normal', roll: number) => {
+    const m = setup('velociraptor');
+    const ai = new AIController(0, { difficulty, random: () => roll });
+    m.step({ isHeld: () => false, isPressed: (p, k) => p === 0 && k === 'light' }, 1 / 60);
+    for (let t = 0; t < 20 && !m.p1.comboOptions.length; t++) m.step({ isHeld: () => false, isPressed: () => false }, 1 / 60);
+    expect(m.p1.comboOptions).toEqual(['light', 'heavy']);
+    ai.update(m.p1, m.p2, 1 / 1e6);
+    const first = ['light', 'heavy'].some((k) => ai.isPressed(0, k as 'light'));
+    ai.update(m.p1, m.p2, 1 / 1e6);
+    expect(['light', 'heavy'].some((k) => ai.isPressed(0, k as 'light'))).toBe(false);
+    return first;
+  };
+  expect(pressed('normal', 0.4)).toBe(true);
+  expect(pressed('easy', 0.4)).toBe(false);
+  expect(pressed('easy', 0.1)).toBe(true);
+});
+
+it('CPU는 강강강의 틈에서 확률에 따라 막는다', () => {
+  const damage = (roll: number) => {
+    const m = setup('ankylosaurus');
+    const ai = new AIController(1, { difficulty: 'normal', random: () => roll });
+    const seen = new Set<number>();
+    let before = 0;
+    for (let t = 0; t < 160; t++) {
+      if (m.p1.attack?.combo === 'HHH' && !before) before = m.p2.health;
+      if (before) ai.update(m.p2, m.p1, 1 / 60);
+      const press = t === 0 || (seen.size < 3 && m.p1.attack?.frame === 3);
+      m.step({ isHeld: (p, k) => p === 1 && ai.isHeld(1, k), isPressed: (p, k) => p === 0 && k === 'heavy' && press }, 1 / 60);
+      if (m.p1.attack) seen.add(m.p1.attack.attackId);
+    }
+    return before - m.p2.health;
+  };
+  expect(damage(0.5)).toBe(0);
+  expect(damage(0.9)).toBeGreaterThan(0);
+});
+
+it('연속기가 없는 공룡은 그대로다', () => {
+  const m = new Match('versus', ['tyrannosaurus', 'triceratops'], [rig('tyrannosaurus'), rig('triceratops')], { duel: true });
+  expect(m.p1.comboFighter).toBe(false);
+  expect(m.p1.comboOptions).toEqual([]);
+});
