@@ -24,14 +24,10 @@ const TREX_BOX: BoxData = {
 };
 
 function rigWith(box: BoxData, rootX: number, rootY: number): RigData {
-  const pose = { imagePath: 'x.png', rootX, rootY, usable: false, box: null };
   return {
     canvas: { width: 2048, height: 1536 },
     root: { x: rootX, y: rootY },
-    master: { imagePath: 'master_side.png', usable: true, box },
-    portrait: { imagePath: 'portrait.png', usable: true },
-    poses: { heavy: pose, special: pose, hit: pose, down: pose, victory: pose },
-    parts: { sheet: '', extractedDir: '', manualRiggingRequired: true, productionReady: false },
+    master: { usable: true, box },
   };
 }
 
@@ -39,9 +35,6 @@ function fighterWithRig(id: string, box: BoxData, rootX: number, rootY: number):
   const assets: CharacterAssets = {
     id,
     rig: rigWith(box, rootX, rootY),
-    master: null,
-    portrait: null,
-    poses: {},
   };
   return new Fighter(0, id, 620, 1, assets);
 }

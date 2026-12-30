@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs';
 import { Match } from './Match';
 import { ScriptInput } from './ScriptInput';
 import { getMove } from '../data';
-import { bitePilotMove } from './bitePilot';
 import { FIXED_DT, ROUND_INTRO_FRAMES } from '../core/constants';
 import type { CharacterAssets } from '../rendering/CharacterAssets';
 import type { RigData } from '../rendering/rig';
@@ -22,7 +21,7 @@ import type { RigData } from '../rendering/rig';
 
 function assetsOf(id: string): CharacterAssets {
   const rig = JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) as RigData;
-  return { id, rig, master: null, portrait: null, poses: {} };
+  return { id, rig };
 }
 
 /** 최소 간격에서 강공격을 내고, 체력이 줄어든 프레임과 총 피해를 기록한다. */
@@ -86,18 +85,15 @@ describe('티라노 강공격 — 첫 타가 물기 접촉에 붙는다(피해·
   });
 
   it('사거리(잡기 상자·판정 상자)는 손대지 않았다', () => {
-    const picked = bitePilotMove(move);
-    // 잡기 상자·창은 데이터 원본 그대로(파일럿 변환은 성공 자세 앞당김뿐).
+    // 잡기 상자·창은 데이터 원본 그대로.
     expect(move.script!.grab).toEqual({
       from: 15, to: 22, box: { x: -40, y: -360, w: 150, h: 300 }, success: 30, miss: 111,
     });
-    expect(picked.script!.grab!.box).toEqual(move.script!.grab!.box);
     expect(move.hitboxes[0]).toEqual({ startFrame: 14, endFrame: 19, x: 173, y: -284, width: 165, height: 181 });
-    expect(picked.script!.reach).toBe(move.script!.reach);
   });
 
   it('첫 타는 잡기 자세(성공 프레임)에서만 들어간다 — 잡기 전 프레임에는 걸지 않는다', () => {
-    const hits = bitePilotMove(move).script!.hits!;
+    const hits = move.script!.hits!;
     expect(hits[0].target).toBe('held');
     expect(hits[0].from).toBeLessThanOrEqual(32);
     expect(hits[0].to).toBe(32);

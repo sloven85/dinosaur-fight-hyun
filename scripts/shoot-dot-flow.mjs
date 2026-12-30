@@ -3,7 +3,7 @@
  *
  * 사용: node scripts/shoot-dot-flow.mjs <baseUrl> <outDir>
  * 흐름: 타이틀 → 모드 → 캐릭터 선택 → 스테이지 선택 → VS → 대전 → 공격 명중 → 일시정지 → KO → 결과 → 재시작
- * 화면 전환은 파일럿 빌드가 노출하는 window.__dotScene으로 확인한다(고정 대기 없음).
+ * 화면 전환은 게임이 노출하는 window.__dotScene으로 확인한다(고정 대기 없음).
  * 의존성 없음(Node 22 내장 WebSocket + fetch).
  */
 import { spawn } from 'node:child_process';

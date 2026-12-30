@@ -1,22 +1,15 @@
-import { MAX_METER, ROUNDS_TO_WIN, ROUND_INTRO_FRAMES } from '../core/constants';
-import { contactCandidate } from '../core/contactCandidate';
 import type { GameContext } from '../core/GameContext';
 import { getStage } from '../data';
 import { Match, SPECIAL_CUTIN_FRAMES, type Projectile } from '../combat/Match';
 import type { Fighter } from '../combat/Fighter';
-import { EMOTION_COLORS, EMOTION_LABELS, emotionFor } from '../combat/emotion';
 import type { Rect } from '../combat/types';
 import { EffectSystem } from '../rendering/effects';
-import { renderFighter, setOverlayLoader } from '../rendering/FighterRenderer';
-import { renderStage, setStageLoader } from '../rendering/stageRenderer';
 import type { CharacterAssets } from '../rendering/CharacterAssets';
 import { SPECIES_VOICE, bgmForStage, sfxIdForEvent } from '../audio/tracks';
 import { BaseScene } from './BaseScene';
 import { ResultScene } from './ResultScene';
 import { drawText, fillRoundRect } from '../ui/draw';
 import { COLORS, FONTS } from '../ui/theme';
-import type { PixelPilot } from '../rendering/pixel/PixelPilot';
-import { DOT_PILOT_BUILD } from '../rendering/pixel/pilotFlag';
 import type { SpriteStage } from '../rendering/pixel/SpriteStage';
 import { drawPixelCallout, drawPixelHud } from '../rendering/pixel/PixelHud';
 import { dotSprites } from '../rendering/pixel/DotSprites';
@@ -25,9 +18,6 @@ import { DOT, DOT_K_BATTLE } from '../rendering/pixel/PixelStyle';
 
 /** 컷인 초상 자르기 크기(아트 px). 배율 4로 그려 화면 416px. */
 const CUTIN_PORTRAIT_ART = 104;
-
-const HUD_BAR_W = 700;
-const HUD_BAR_H = 42;
 
 /** 화면 흔들림: 세기(px)와 지속 프레임. 약하게, 짧게. */
 const SHAKE_HEAVY = 9;
@@ -39,12 +29,8 @@ const FINISH_ZOOM_FRAMES = 24;
 const FINISH_ZOOM = 1.12;
 /** KO 슬로모션 길이(60fps 기준 1초). */
 const KO_SLOW_FRAMES = 60;
-const ROUND_INTRO_TOTAL = ROUND_INTRO_FRAMES;
-const LOGO_ROUND = 'assets/ui/logo_round.png';
-const LOGO_FIGHT = 'assets/ui/logo_fight.png';
-const LOGO_KO = 'assets/ui/logo_ko.png';
 
-/** 계획서 16절 프롬프트 6: 대전 화면. 전투 규칙은 Match, 보이는 모양은 FighterRenderer·EffectSystem이 맡는다. */
+/** 계획서 16절 프롬프트 6: 대전 화면. 전투 규칙은 Match, 보이는 모양은 SpriteStage·EffectSystem이 맡는다. */
 export class BattleScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'BattleScene';
@@ -73,11 +59,8 @@ export class BattleScene extends BaseScene {
   private announcedFight = 0;
   private finishX = 960;
   private finishY = 600;
-  private pixelPilot: PixelPilot | null = null;
   private spriteStage: SpriteStage | null = null;
   private readonly trail = [1, 1];
-  /** 도트 재생기 화면인가(빌드 상수/개발 쿼리). 준비 전 프레임에 옛 렌더러가 새지 않게 한다. */
-  private dotView = false;
   private disposed = false;
 
   constructor(private readonly characterAssets: [CharacterAssets, CharacterAssets] | null = null) {
@@ -87,31 +70,17 @@ export class BattleScene extends BaseScene {
   enter(context: GameContext): void {
     super.enter(context);
     this.disposed = false;
-    if (import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('pixelPilot') === '1') {
-      void import('../rendering/pixel/PixelPilot').then(({ PixelPilot }) => {
-        if (!this.disposed) this.pixelPilot = new PixelPilot(context.assets);
-      });
-    }
-    // 12종 도트 재생기. 파일럿 빌드에서는 기본, 개발 서버에서는 ?pixelStage=1.
-    // 두 상수 모두 빌드 시 값으로 인라인되므로, 공개 베타 빌드에서는 이 분기와
-    // SpriteStage 청크가 통째로 빠진다(조건을 함수 호출로 감싸면 청크가 남는다).
-    const dotView = DOT_PILOT_BUILD ||
-      (import.meta.env.DEV && typeof location !== 'undefined' &&
-        new URLSearchParams(location.search).get('pixelStage') === '1');
-    this.dotView = dotView;
-    if (dotView) {
-      void import('../rendering/pixel/SpriteStage').then(async ({ SpriteStage }) => {
-        if (this.disposed) return;
-        const stage = new SpriteStage(context.assets);
-        try { await stage.prime(this.match); }
-        catch (error) { stage.dispose(); throw error; }
-        if (this.disposed) stage.dispose();
-        else this.spriteStage = stage;
-      }).catch(async () => {
-        const { VsScene } = await import('./VsScene');
-        if (!this.disposed) context.setScene(new VsScene());
-      });
-    }
+    void import('../rendering/pixel/SpriteStage').then(async ({ SpriteStage }) => {
+      if (this.disposed) return;
+      const stage = new SpriteStage(context.assets);
+      try { await stage.prime(this.match); }
+      catch (error) { stage.dispose(); throw error; }
+      if (this.disposed) stage.dispose();
+      else this.spriteStage = stage;
+    }).catch(async () => {
+      const { VsScene } = await import('./VsScene');
+      if (!this.disposed) context.setScene(new VsScene());
+    });
     const { session, settings } = context;
     this.elapsed = 0;
     this.effects.clear();
@@ -121,16 +90,13 @@ export class BattleScene extends BaseScene {
     this.prevPhase = '';
     this.finishFrames = 0;
     // 다시 하기를 눌러 새 경기를 시작할 때도 저장된 난이도·도움 설정을 그대로 다시 읽는다.
-    const options = { difficulty: settings.difficulty, assist: settings.assist, specialCutin: true, partContacts: contactCandidate(), impactTiming: true, duel: dotView };
+    const options = { difficulty: settings.difficulty, assist: settings.assist, specialCutin: true, impactTiming: true, duel: true };
     this.match = this.characterAssets
       ? new Match(session.mode, session.characters, this.characterAssets, options)
       : new Match(session.mode, session.characters, undefined, options);
     // 경기장별 배경음(아티스트 사운드 팩 v1).
     context.audio.playBgm(bgmForStage(session.stage));
     this.cuePrev = [];
-    setOverlayLoader(context.assets);
-    setStageLoader(context.assets);
-    if (!dotView) void context.assets.loadImages([LOGO_ROUND, LOGO_FIGHT, LOGO_KO]);
     this.koFrames = 0;
     this.koLogoAt = -1;
     this.announcedRound = 0;
@@ -139,23 +105,21 @@ export class BattleScene extends BaseScene {
 
   exit(): void {
     this.disposed = true;
-    this.pixelPilot?.dispose();
-    this.pixelPilot = null;
     this.spriteStage?.dispose();
     this.spriteStage = null;
     this.context.audio.stopBgm();
   }
 
   protected tick(dt: number): void {
-    // 도트 재생기가 붙기 전 몇 프레임은 옛 벡터 화면이 그려진다(정종길 11/27 "순간순간 예전 화면").
-    if (this.dotView && !this.spriteStage) return;
+    // 도트 재생기가 준비될 때까지 경기를 시작하지 않는다.
+    if (!this.spriteStage) return;
     const input = this.context.input;
     const settings = this.context.settings.value;
     const stage = getStage(this.context.session.stage);
     this.elapsed += dt;
 
     if (input.consumeDebugToggle()) this.debugBoxes = !this.debugBoxes;
-    if ((this.pixelPilot && !this.pixelPilot.effects) || (this.spriteStage && !this.spriteStage.effects)) {
+    if (!this.effectsOn) {
       this.shakeFrames = this.flashFrames = this.finishFrames = this.koFrames = 0;
       this.effects.clear();
     }
@@ -179,28 +143,26 @@ export class BattleScene extends BaseScene {
     }
 
     const pixelFrozen = this.match.fighters.map(f => f.hitstopFrames > 0 || this.match.cutinFrames > 0);
-    if(this.spriteStage) this.match.beforeCollision=m=>this.spriteStage?.sampleMotion(m);
+    this.match.beforeCollision=m=>this.spriteStage?.sampleMotion(m);
     this.match.step(input, dt);
     this.match.fighters.forEach((fighter, i) => {
       const hp = fighter.health / fighter.maxHealth;
       const hold = fighter.hitstopFrames > 0 || fighter.state === 'held';
       this.trail[i] = Math.max(hp, this.trail[i] - (hold ? 0 : 0.006));
     });
-    this.pixelPilot?.step(this.match, pixelFrozen);
-    this.spriteStage?.step(this.match, pixelFrozen);
+    this.spriteStage.step(this.match, pixelFrozen);
     // 개발 서버 전용: ?devko=1이면 2P 체력을 1로(KO 연출 확인용). 배포 빌드에는 들어가지 않는다.
     if (import.meta.env.DEV && typeof location !== 'undefined' && location.search.includes('devko=1') && this.match.phase === 'fight') {
       this.match.p2.health = Math.min(this.match.p2.health, 1);
     }
-    // 파일럿 빌드: 캡처 스크립트가 '싸움 시작' 시점을 알 수 있게 상태만 노출한다.
-    if (DOT_PILOT_BUILD && typeof window !== 'undefined') {
+    // 캡처 스크립트가 '싸움 시작' 시점을 알 수 있게 상태만 노출한다.
+    if (typeof window !== 'undefined') {
       (window as unknown as { __dotPhase?: string }).__dotPhase = this.match.phase;
       (window as unknown as { __dotHealth?: number[] }).__dotHealth =
         this.match.fighters.map((fighter) => fighter.health);
     }
-    // 파일럿 빌드 캡처용: ?koShot=1이면 KO 연출·결과 화면까지 한 번에 찍을 수 있게 2P 체력을 1로.
-    // 공개 베타 빌드에서는 DOT_PILOT_BUILD가 false로 인라인되어 이 분기가 사라진다.
-    if (DOT_PILOT_BUILD && typeof location !== 'undefined' && location.search.includes('koShot=1') && this.match.phase === 'fight') {
+    // 캡처용: ?koShot=1이면 KO 연출·결과 화면까지 한 번에 찍을 수 있게 2P 체력을 1로.
+    if (typeof location !== 'undefined' && location.search.includes('koShot=1') && this.match.phase === 'fight') {
       this.match.p2.health = Math.min(this.match.p2.health, 1);
     }
     // 개발 서버 전용: 확인용으로 현재 상태를 창에 노출(배포 빌드에는 없음).
@@ -213,7 +175,7 @@ export class BattleScene extends BaseScene {
     }
     this.dots.tick();
     this.consumeMatchEvents(stage.groundY, settings.screenShake, settings.vibration);
-    if (effectsOn(this.pixelPilot, this.spriteStage)) this.spawnLandingDust(stage.groundY);
+    if (this.effectsOn) this.spawnLandingDust(stage.groundY);
     this.effects.update(dt);
     if (this.shakeFrames > 0) this.shakeFrames -= 1;
     if (this.flashFrames > 0) this.flashFrames -= 1;
@@ -232,7 +194,7 @@ export class BattleScene extends BaseScene {
         this.context.audio.playSfx('ann_fight');
       }
     }
-    if (this.match.phase === 'roundOver' && this.prevPhase === 'fight' && effectsOn(this.pixelPilot, this.spriteStage)) {
+    if (this.match.phase === 'roundOver' && this.prevPhase === 'fight' && this.effectsOn) {
       this.onRoundFinished(stage.groundY);
     }
     if (this.match.phase === 'matchOver') {
@@ -246,7 +208,7 @@ export class BattleScene extends BaseScene {
 
   /** Match가 남긴 연출 이벤트를 먼지·별·충격파·소리·진동으로 바꾼다(피해와 무관). */
   private consumeMatchEvents(groundY: number, screenShake: boolean, vibration: boolean): void {
-    if ((this.pixelPilot && !this.pixelPilot.effects) || (this.spriteStage && !this.spriteStage.effects)) {
+    if (!this.effectsOn) {
       this.match.consumeEvents();
       this.dots.clear();
       this.effects.clear();
@@ -300,17 +262,10 @@ export class BattleScene extends BaseScene {
         continue;
       }
 
-      const point = this.spriteStage?.contact(event.player);
-      if (this.dotView) this.dots.add(event, groundY, point);
-      else this.effects.spawnHit(point?.x ?? event.x, point ? groundY + point.y : y, {
-        kind: event.kind,
-        guarded: event.type === 'guard',
-        direction: event.direction,
-        attackerId: event.attackerId,
-      });
+      this.dots.add(event, groundY, this.spriteStage?.contact(event.player));
       const sfx = sfxIdForEvent(event);
       const blocked = event.type === 'guard';
-      const gain = !this.dotView ? 0.25 : blocked ? 0.22 : event.kind === 'light' ? 0.3 : 0.46;
+      const gain = blocked ? 0.22 : event.kind === 'light' ? 0.3 : 0.46;
       this.context.audio.playSfx(sfx === 'light' ? 'light_review' : sfx, gain);
 
       if (vibration) {
@@ -405,23 +360,11 @@ export class BattleScene extends BaseScene {
     // 초상: 빠르게 들어와 가운데서 천천히, 다시 빠르게 나간다.
     const ease = t < 0.25 ? 1 - Math.pow(1 - t / 0.25, 3) : t > 0.8 ? 1 + Math.pow((t - 0.8) / 0.2, 2) : 1 + (t - 0.25) * 0.15;
     const px = (fromLeft ? -1 : 1) * (width * 0.9) * (1 - ease);
-    if (this.spriteStage) {
-      // 도트 빌드: 컷인 초상도 같은 도트 시트에서 머리를 잘라 그린다(예전 3D 초상 금지).
-      // 띠는 기울어져 있지만 초상만은 회전을 되돌려 축에 맞춘다 — 돌리면 픽셀 격자가 깨진다.
-      g.save();
-      g.rotate(-tilt);
-      this.drawDotCutinPortrait(g, fighter, fromLeft, px);
-      g.restore();
-    } else {
-      const portrait = fighter.assets.portrait;
-      const size = 420;
-      if (portrait) {
-        g.save();
-        if (!fromLeft) g.scale(-1, 1);
-        g.drawImage(portrait, (fromLeft ? px : -px) - size / 2 - 260, -size / 2, size, size);
-        g.restore();
-      }
-    }
+    // 띠는 기울어져 있지만 초상만은 회전을 되돌려 축에 맞춘다 — 돌리면 픽셀 격자가 깨진다.
+    g.save();
+    g.rotate(-tilt);
+    this.drawDotCutinPortrait(g, fighter, fromLeft, px);
+    g.restore();
     g.rotate(fromLeft ? 0.08 : -0.08);
     drawText(g, fighter.attack?.move.name ?? '', px + (fromLeft ? 220 : -220), 0, {
       font: FONTS.heading,
@@ -465,6 +408,11 @@ export class BattleScene extends BaseScene {
     }
   }
 
+  /** 개발 관찰 패널에서 연출을 끄면 이펙트·컷인도 함께 끈다. */
+  private get effectsOn(): boolean {
+    return this.spriteStage?.effects ?? true;
+  }
+
   private triggerShake(strength: number): void {
     this.shakeStrength = Math.max(this.shakeStrength, strength);
     this.shakeFrames = SHAKE_FRAMES;
@@ -482,49 +430,41 @@ export class BattleScene extends BaseScene {
 
   render(g: CanvasRenderingContext2D, width: number, height: number): void {
     // 도트 준비 전에는 아무것도 덮어쓰지 않는다 — 캔버스에 남은 도트 VS 화면이 그대로 보인다.
-    if (this.dotView && !this.spriteStage) return;
+    if (!this.spriteStage) return;
     const stage = getStage(this.context.session.stage);
     const shake = this.shakeOffset();
-    const pan = this.spriteStage?.cornerPan ?? 0;
+    const pan = this.spriteStage.cornerPan;
 
     // 흔들림은 무대·캐릭터·이펙트에만 적용하고 HUD는 고정한다.
     g.save();
     // Fixed from round intro. Move the whole world, including floor and FX, not the HUD.
     const zoom = 1 + (FINISH_ZOOM - 1) * Math.min(1, this.finishFrames / FINISH_ZOOM_FRAMES);
     const dx = shake.x + pan + (1 - zoom) * this.finishX;
-    const dy = shake.y + (this.spriteStage ? 80 : 0) + (1 - zoom) * this.finishY;
+    const dy = shake.y + 80 + (1 - zoom) * this.finishY;
     const frame = this.match.phase === 'roundOver'
-      ? this.spriteStage?.finishCamera(width, height, stage.groundY, dx, dy, zoom) : undefined;
+      ? this.spriteStage.finishCamera(width, height, stage.groundY, dx, dy, zoom) : undefined;
     g.translate(frame?.x ?? dx, frame?.y ?? dy);
     const scale = frame?.zoom ?? zoom;
     g.scale(scale, scale);
 
     const focusX = (this.match.p1.x + this.match.p2.x) / 2;
-    // 도트 배경 3레이어가 준비된 무대는 정수배·타일로 그리고, 없으면 기존 배경을 쓴다.
-    // 빌드 상수를 식에 넣어 공개 베타 번들에서는 이 경로가 통째로 사라지게 한다
-    // (파일럿 빌드에서 빠지면 캐릭터만 도트, 배경만 그림체가 되어 섞인다).
-    const dotBackground = DOT_PILOT_BUILD || import.meta.env.DEV;
-    const pixelBackground = dotBackground &&
-      !!this.spriteStage?.renderBackground(g, stage.id, stage.groundY, focusX, width, height);
-    if (!pixelBackground && !this.dotView) renderStage(g, stage, width, height, this.elapsed, focusX);
+    this.spriteStage.renderBackground(g, stage.id, stage.groundY, focusX, width, height);
 
     // 잡힌 쪽은 잡은 쪽 뒤에 그린다(입에 물린 것처럼).
     const order = drawOrder(this.match.fighters);
     for (const fighter of order) {
-      if (!this.spriteStage?.render(g, fighter, stage.groundY) && !this.dotView && !this.pixelPilot?.render(g, fighter, stage.groundY)) {
-        renderFighter(g, fighter, stage.groundY, this.elapsed, effectsOn(this.pixelPilot, this.spriteStage));
-      }
+      this.spriteStage.render(g, fighter, stage.groundY);
     }
     // Render the actual final flight sample, with the same atlas, scale and
     // rotation. A spent projectile is not advanced or tested a second time.
-    if(this.spriteStage) for(const p of this.match.lastFlight) this.renderProjectile(g,p,stage.groundY);
+    for(const p of this.match.lastFlight) this.renderProjectile(g,p,stage.groundY);
     for (const projectile of this.match.projectiles) {
       this.renderProjectile(g, projectile, stage.groundY);
     }
 
     // 이펙트는 캐릭터 뒤가 아니라 앞에 그려 타격이 보이게 한다.
     this.effects.render(g);
-    if (effectsOn(this.pixelPilot, this.spriteStage)) this.dots.render(g);
+    if (this.effectsOn) this.dots.render(g);
 
     if (this.debugBoxes) {
       this.renderDebugBoxes(g, stage.groundY);
@@ -537,7 +477,7 @@ export class BattleScene extends BaseScene {
     }
 
     this.renderHud(g, width);
-    if (effectsOn(this.pixelPilot, this.spriteStage)) this.renderCutin(g, width, height);
+    if (this.effectsOn) this.renderCutin(g, width, height);
     this.renderRoundText(g, width, height);
 
     if (this.debugBoxes) {
@@ -552,254 +492,28 @@ export class BattleScene extends BaseScene {
 
   private renderHud(g: CanvasRenderingContext2D, width: number): void {
     const [p1, p2] = this.match.fighters;
-    // 도트 재생기가 켜진 화면은 HUD도 같은 격자·같은 팔레트로 그린다(벡터 HUD가 한 화면도 남지 않게).
-    if (this.spriteStage) {
-      drawPixelHud(g, width, 1080, {
-        result: this.match.phase !== 'roundOver' ? undefined
-          : this.koLogoAt >= 0 && this.elapsed - this.koLogoAt < 1.6 ? 'K.O.'
-          : this.match.roundWinner === null ? '무승부' : `${this.match.roundWinner + 1}P 승리`,
-        intro: this.match.phase === 'intro',
-        p1,
-        p2,
-        timeLeft: this.match.timeLeftSeconds,
-        trail: this.trail,
-        versus: this.context.session.mode === 'versus',
-        remapped: Object.keys(this.context.input.currentKeyMapping).length > 0,
-        difficulty: this.match.difficulty,
-        assist: this.match.assistActive,
-        sprites: dotSprites(this.context.assets),
-      });
-      return;
-    }
-
-    // 도움 설정으로 최대 체력이 달라질 수 있어 data.baseHealth가 아니라 maxHealth로 나눈다.
-    renderBar(g, 60, 60, HUD_BAR_W, HUD_BAR_H, p1.health / p1.maxHealth, COLORS.health, false);
-    renderBar(
-      g,
-      width - 60 - HUD_BAR_W,
-      60,
-      HUD_BAR_W,
-      HUD_BAR_H,
-      p2.health / p2.maxHealth,
-      COLORS.health,
-      true,
-    );
-
-    drawText(g, `${this.match.timeLeftSeconds}`, width / 2, 84, {
-      font: FONTS.heading,
-      color: COLORS.text,
+    drawPixelHud(g, width, 1080, {
+      result: this.match.phase !== 'roundOver' ? undefined
+        : this.koLogoAt >= 0 && this.elapsed - this.koLogoAt < 1.6 ? 'K.O.'
+        : this.match.roundWinner === null ? '무승부' : `${this.match.roundWinner + 1}P 승리`,
+      intro: this.match.phase === 'intro',
+      p1,
+      p2,
+      timeLeft: this.match.timeLeftSeconds,
+      trail: this.trail,
+      versus: this.context.session.mode === 'versus',
+      remapped: Object.keys(this.context.input.currentKeyMapping).length > 0,
+      difficulty: this.match.difficulty,
+      assist: this.match.assistActive,
+      sprites: dotSprites(this.context.assets),
     });
-
-    this.renderRoundPips(g, 60, 118, false, p1.roundWins);
-    this.renderRoundPips(g, width - 60, 118, true, p2.roundWins);
-
-    // 이름: 양쪽 체력바 바로 아래, 라운드 점 옆 같은 높이(1P 왼쪽 정렬, 2P 오른쪽 정렬).
-    drawText(g, p1.data.name, 60 + 90, 120, { font: FONTS.small, color: '#ffffff', align: 'left' });
-    drawText(g, p2.data.name, width - 60 - 90, 120, { font: FONTS.small, color: '#ffffff', align: 'right' });
-
-    this.renderMeter(g, 60, 160, p1.meter, p1.specialFlashFrames > 0, false);
-    this.renderMeter(g, width - 60 - 480, 160, p2.meter, p2.specialFlashFrames > 0, true);
-
-    drawText(g, '1P', 60, 256, { font: FONTS.small, color: COLORS.p1, align: 'left' });
-    drawText(g, '2P', width - 60, 256, { font: FONTS.small, color: COLORS.p2, align: 'right' });
-
-    // 감정 3단계: 남은 체력 비율로 활기·보통·지침을 보여 준다(연출 전용).
-    this.renderEmotion(g, p1, 200, 256, false);
-    this.renderEmotion(g, p2, width - 200, 256, true);
-
-    this.renderSettingsChip(g, width);
-  }
-
-  /** 감정 3단계 아이콘. 색과 표정만 바뀌고 전투 수치에는 영향이 없다. */
-  private renderEmotion(
-    g: CanvasRenderingContext2D,
-    fighter: Fighter,
-    x: number,
-    y: number,
-    right: boolean,
-  ): void {
-    const emotion = emotionFor(fighter.health / fighter.maxHealth);
-    const color = EMOTION_COLORS[emotion];
-
-    g.beginPath();
-    g.arc(x, y, 22, 0, Math.PI * 2);
-    g.fillStyle = 'rgba(8, 12, 16, 0.72)';
-    g.fill();
-    g.strokeStyle = color;
-    g.lineWidth = 3;
-    g.stroke();
-
-    // 눈 두 개.
-    g.fillStyle = color;
-    g.beginPath();
-    g.arc(x - 7, y - 5, 2.6, 0, Math.PI * 2);
-    g.arc(x + 7, y - 5, 2.6, 0, Math.PI * 2);
-    g.fill();
-
-    // 입 모양: 활기=웃음, 보통=일자, 지침=처짐.
-    g.strokeStyle = color;
-    g.lineWidth = 2.6;
-    g.beginPath();
-    if (emotion === 'energetic') {
-      g.arc(x, y + 3, 8, 0.15 * Math.PI, 0.85 * Math.PI);
-    } else if (emotion === 'tired') {
-      g.arc(x, y + 13, 8, 1.15 * Math.PI, 1.85 * Math.PI);
-    } else {
-      g.moveTo(x - 8, y + 7);
-      g.lineTo(x + 8, y + 7);
-    }
-    g.stroke();
-
-    drawText(g, EMOTION_LABELS[emotion], right ? x - 34 : x + 34, y, {
-      font: FONTS.tiny,
-      color,
-      align: right ? 'right' : 'left',
-    });
-  }
-
-  /**
-   * 1인 대전에서만 현재 난이도·도움 설정을 알려 준다.
-   * 체력바·게이지·캐릭터와 섞이지 않게 중앙 빈칸의 별도 판으로 그린다(C3).
-   */
-  private renderSettingsChip(g: CanvasRenderingContext2D, width: number): void {
-    if (this.context.session.mode !== 'cpu') return;
-
-    const label = `난이도 ${this.match.difficulty === 'easy' ? '쉬움' : '보통'}${
-      this.match.assistActive ? ' · 도움 설정 켜짐' : ''
-    }`;
-    const chipW = 380;
-    const chipH = 44;
-    const x = width / 2 - chipW / 2;
-    const y = 158;
-    fillRoundRect(g, x, y, chipW, chipH, 22, 'rgba(8, 12, 16, 0.72)', COLORS.panelBorder, 2);
-    drawText(g, label, width / 2, y + chipH / 2, {
-      font: FONTS.tiny,
-      color: this.match.assistActive ? COLORS.accent : COLORS.textDim,
-    });
-  }
-
-  private renderRoundPips(
-    g: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    right: boolean,
-    wins: number,
-  ): void {
-    for (let i = 0; i < ROUNDS_TO_WIN; i++) {
-      const cx = right ? x - i * 34 : x + i * 34;
-      g.beginPath();
-      g.arc(cx, y, 12, 0, Math.PI * 2);
-      g.fillStyle = i < wins ? COLORS.accent : COLORS.healthBack;
-      g.fill();
-    }
-  }
-
-  private renderMeter(
-    g: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    meter: number,
-    flash: boolean,
-    right: boolean,
-  ): void {
-    const full = meter >= MAX_METER;
-    const color = flash && !full ? '#ffffff' : full ? COLORS.accent : COLORS.meter;
-    renderBar(g, x, y, 480, 18, meter / MAX_METER, color, right);
-    if (full) {
-      drawText(g, '특수기 준비', right ? x + 480 - 90 : x + 90, y + 44, {
-        font: FONTS.small,
-        color: COLORS.accent,
-      });
-    }
   }
 
   // --- 라운드 연출 ---
 
+  /** 라운드/승부 글자. 도트 판과 글자만 쓴다. */
   private renderRoundText(g: CanvasRenderingContext2D, width: number, height: number): void {
     const { phase, phaseFrames } = this.match;
-    if (this.spriteStage) {
-      this.renderRoundTextPixel(g, width, height, phase, phaseFrames);
-      return;
-    }
-
-    if (phase === 'intro') {
-      // ROUND N(0~54틱) → FIGHT!(55틱~). 아티스트 로고가 있으면 로고, 없으면 글자.
-      const fight = phaseFrames >= 55;
-      const local = fight ? phaseFrames - 55 : phaseFrames;
-      const pop = local < 8 ? 1.6 - (local / 8) * 0.6 : 1 + Math.sin(local * 0.25) * 0.02;
-      const alpha = fight ? Math.min(1, (ROUND_INTRO_TOTAL - phaseFrames) / 8 + 0.2) : 1;
-      const logo = this.context.assets.image(fight ? LOGO_FIGHT : LOGO_ROUND);
-      g.save();
-      g.globalAlpha = Math.max(0, Math.min(1, alpha));
-      g.translate(width / 2, height / 2 - 120);
-      g.scale(pop, pop);
-      if (logo) {
-        const w = fight ? 760 : 820;
-        const h = (logo.height / logo.width) * w;
-        if (fight || this.match.roundNumber === 1) {
-          g.drawImage(logo, -w / 2, -h / 2, w, h);
-        } else {
-          // 2라운드부터: 로고의 'ROUND' 부분(왼쪽 79%)만 쓰고 숫자는 같은 느낌(흰 글자·주황 테두리)으로 그린다.
-          const cut = 0.79;
-          g.drawImage(logo, 0, 0, logo.width * cut, logo.height, -w / 2, -h / 2, w * cut, h);
-          g.font = `bold ${Math.round(h * 0.72)}px "Noto Sans KR", system-ui, sans-serif`;
-          g.textAlign = 'center';
-          g.textBaseline = 'middle';
-          g.lineJoin = 'round';
-          g.lineWidth = h * 0.12;
-          g.strokeStyle = '#e8781c';
-          const nx = -w / 2 + w * (cut + 0.1);
-          g.strokeText(`${this.match.roundNumber}`, nx, h * 0.04);
-          g.fillStyle = '#fffaf0';
-          g.fillText(`${this.match.roundNumber}`, nx, h * 0.04);
-        }
-      } else {
-        drawText(g, fight ? '시작!' : `라운드 ${this.match.roundNumber}`, 0, 0, { font: FONTS.title, color: COLORS.accent });
-      }
-      g.restore();
-      return;
-    }
-
-    if (this.koLogoAt >= 0 && this.elapsed - this.koLogoAt < 1.6) {
-      // K.O. 로고: 쾅 커졌다가 흔들리며 자리 잡는다.
-      const t = this.elapsed - this.koLogoAt;
-      const logo = this.context.assets.image(LOGO_KO);
-      const pop = t < 0.12 ? 2.2 - (t / 0.12) * 1.2 : 1 + Math.sin(t * 30) * Math.max(0, 0.06 - t * 0.05);
-      g.save();
-      g.globalAlpha = Math.min(1, (1.6 - t) / 0.3);
-      g.translate(width / 2, height / 2 - 80);
-      g.scale(pop, pop);
-      if (logo) {
-        const w = 640;
-        g.drawImage(logo, -w / 2, -((logo.height / logo.width) * w) / 2, w, (logo.height / logo.width) * w);
-      } else {
-        drawText(g, 'K.O.', 0, 0, { font: FONTS.title, color: '#ff4d3d' });
-      }
-      g.restore();
-      return;
-    }
-
-    if (phase === 'roundOver') {
-      const label =
-        this.match.roundWinner === null ? '무승부' : `${this.match.roundWinner + 1}P 라운드 승리`;
-      drawText(g, label, width / 2, height / 2 - 140, { font: FONTS.heading, color: COLORS.text });
-      return;
-    }
-
-    if (phase === 'matchOver') {
-      const label = this.match.matchWinner === null ? '무승부' : `${this.match.matchWinner + 1}P 승리`;
-      drawText(g, label, width / 2, height / 2 - 140, { font: FONTS.heading, color: COLORS.text });
-    }
-  }
-
-  /** 도트 화면의 라운드/승부 글자. 로고 이미지·회전·확대 대신 도트 판과 글자만 쓴다. */
-  private renderRoundTextPixel(
-    g: CanvasRenderingContext2D,
-    width: number,
-    height: number,
-    phase: string,
-    phaseFrames: number,
-  ): void {
     if (phase === 'intro') {
       const fight = phaseFrames >= 55;
       drawPixelCallout(g, width, height, fight ? '시작!' : `라운드 ${this.match.roundNumber}`, '', fight ? DOT.p1 : DOT.gold);
@@ -834,9 +548,7 @@ export class BattleScene extends BaseScene {
   /** 투사체: 그림이 있으면 그림, 없으면 색 마름모. 진행 방향으로 뒤집고 속도선 3줄을 붙인다. */
   private renderProjectile(g: CanvasRenderingContext2D, p: Projectile, groundY: number): void {
     const { spec } = p;
-    // The whole-body slam already paints the club. The legacy arc uses the
-    // unshifted root and its loading placeholder covers the striking pose.
-    if (this.spriteStage && spec.harmless && spec.sprite === 'assets/effects/anky_club_arc.png') return;
+    if (spec.hidden) return;
     const image = spec.sprite ? this.context.assets.image(spec.sprite) : null;
     if (spec.sprite && !image) void this.context.assets.loadImage(spec.sprite);
     g.save();
@@ -900,29 +612,4 @@ function drawBox(g: CanvasRenderingContext2D, box: Rect, color: string): void {
   g.strokeRect(box.left, box.top, box.right - box.left, box.bottom - box.top);
 }
 
-function renderBar(
-  g: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  ratio: number,
-  color: string,
-  mirrored: boolean,
-): void {
-  const clamped = Math.min(1, Math.max(0, ratio));
-  fillRoundRect(g, x, y, w, h, h / 2, COLORS.healthBack, null);
-  const fillW = w * clamped;
-  if (fillW > 0) {
-    fillRoundRect(g, mirrored ? x + w - fillW : x, y, fillW, h, h / 2, color, null);
-  }
-}
-
 export type { Fighter };
-
-/** 도트 비교판이 연출을 끄면 이펙트·컷인도 함께 끈다. 비교판이 없으면 배포와 같은 동작. */
-function effectsOn(pilot: PixelPilot | null, stage: SpriteStage | null): boolean {
-  if (stage) return stage.effects;
-  if (pilot) return pilot.effects;
-  return true;
-}

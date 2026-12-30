@@ -13,7 +13,7 @@ function realAssets(id: string): CharacterAssets {
   const rig = JSON.parse(
     readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8'),
   ) as RigData;
-  return { id, rig, master: null, portrait: null, poses: {} };
+  return { id, rig };
 }
 
 /** 밀어내기 최소 간격에 정확히 붙여 세우고 P1이 kind 기술을 쓴다. 피해량을 돌려준다. */

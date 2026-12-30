@@ -23,10 +23,3 @@ export const EMOTION_LABELS: Record<Emotion, string> = {
   steady: '보통',
   tired: '지침',
 };
-
-/** HUD 감정 아이콘의 색. */
-export const EMOTION_COLORS: Record<Emotion, string> = {
-  energetic: '#5ed17a',
-  steady: '#ffd166',
-  tired: '#ff8a5c',
-};

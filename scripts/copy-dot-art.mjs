@@ -1,6 +1,5 @@
 /**
- * 파일럿 빌드: 도트 아트(dev-art/)를 dist로 복사한다.
- * 공개 베타 루트에는 이 경로가 없으므로, 파일럿(/pilot/)에서만 도트 화면이 뜬다.
+ * 빌드 마지막 단계: 게임 그림인 도트 아트(dev-art/)를 dist로 복사한다.
  */
 import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,4 +14,4 @@ for (const part of parts) {
   cpSync(from, join(out, part), { recursive: true });
   copied++;
 }
-console.log(`[pilot] dev-art ${copied}개 폴더 → dist/dev-art`);
+console.log(`[build] dev-art ${copied}개 폴더 → dist/dev-art`);
