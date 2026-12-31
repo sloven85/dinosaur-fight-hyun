@@ -10,6 +10,7 @@ import { readFileSync } from 'node:fs';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { COMBO_ROUTES, comboName } from '../../combat/combos';
+import { GRABS } from '../../combat/grabs';
 import { CHARACTERS, STAGES, getMove } from '../../data';
 import { PIXEL_FONT_FILES, pixelFaceFor } from './PixelFont';
 
@@ -48,7 +49,7 @@ describe('픽셀 글꼴 크기', () => {
       ...CHARACTERS.flatMap((c) => [
         c.name, c.description, c.archetypeLabel,
         ...Object.values(c.moves).map((id) => getMove(id).name),
-        ...COMBO_ROUTES.map((route) => comboName(c.id, route)),
+        ...COMBO_ROUTES.map((route) => comboName(c.id, route)), GRABS[c.id].name,
       ]),
     ];
     for (const { file } of PIXEL_FONT_FILES) {
