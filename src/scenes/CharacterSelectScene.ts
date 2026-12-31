@@ -1,4 +1,4 @@
-import { CHARACTERS, getMove, type CharacterData } from '../data';
+import { CHARACTERS, type CharacterData } from '../data';
 import { ROUTES, SHORT_NAMES } from '../data/story';
 import type { Action } from '../input/actions';
 import { PLAYERS } from '../input/InputManager';
@@ -6,19 +6,16 @@ import { BaseScene } from './BaseScene';
 import { guideKeys } from './guideKeys';
 import { ModeScene } from './ModeScene';
 import { StageSelectScene } from './StageSelectScene';
-import { moveGridIndex } from '../ui/menu';
+import { moveListIndex } from '../ui/menu';
 import { drawMovesScreen } from '../rendering/pixel/MovesScreen';
-import { drawSelectScreen } from '../rendering/pixel/PixelScreens';
+import { drawSelectScreen, type SelectPickView } from '../rendering/pixel/PixelScreens';
 
-/** 아티스트 도트 보드의 빈 슬롯 배치(6열 2행)와 같은 격자. */
-const ROWS = 2;
-const COLS = 6;
 interface PlayerPick {
   cursor: number;
   locked: boolean;
 }
 
-/** 계획서 1절: 3행 4열 공룡 카드, 1P와 2P 표시. */
+/** 공룡 고르기. 아래 얼굴 줄에서 고르면 위에 크게 마주 선다. */
 export class CharacterSelectScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'CharacterSelectScene';
@@ -30,7 +27,10 @@ export class CharacterSelectScene extends BaseScene {
   private cpuPicked = false;
   /** 특수 단추로 펼치는 기술표. 펼친 동안에는 고르기가 멈춘다. */
   private showingMoves = false;
+  private time = 0;
+
   protected tick(dt: number): void {
+    this.time += dt;
     const input = this.context.input;
     const session = this.context.session;
     const anyLocked = this.picks[0].locked || this.picks[1].locked;
@@ -72,10 +72,8 @@ export class CharacterSelectScene extends BaseScene {
       const pick = this.picks[player];
       if (pick.locked) continue;
 
-      if (input.isPressed(player, 'left')) pick.cursor = moveGridIndex(pick.cursor, ROWS, COLS, 'left');
-      if (input.isPressed(player, 'right')) pick.cursor = moveGridIndex(pick.cursor, ROWS, COLS, 'right');
-      if (input.isPressed(player, 'up')) pick.cursor = moveGridIndex(pick.cursor, ROWS, COLS, 'up');
-      if (input.isPressed(player, 'down')) pick.cursor = moveGridIndex(pick.cursor, ROWS, COLS, 'down');
+      if (input.isPressed(player, 'left')) pick.cursor = moveListIndex(pick.cursor, CHARACTERS.length, -1);
+      if (input.isPressed(player, 'right')) pick.cursor = moveListIndex(pick.cursor, CHARACTERS.length, 1);
 
       if (input.isPressed(player, 'confirm')) {
         const character = CHARACTERS[pick.cursor];
@@ -103,27 +101,22 @@ export class CharacterSelectScene extends BaseScene {
     }
   }
 
-  /** 보드 슬롯에 초상을 1:1로 넣고 하단 띠에 정보를 그린다. */
+  private pickView(player: 0 | 1): SelectPickView {
+    const { cursor, locked } = this.picks[player], one = CHARACTERS[cursor];
+    return {
+      cursor, locked,
+      speed: statLevel(one.speedScale, 0.68, 1.24), power: statLevel(one.damageScale, 0.9, 1.2), toughness: statLevel(one.baseHealth, 158, 228),
+    };
+  }
+
   render(g: CanvasRenderingContext2D): void {
     const settings = this.context.settings.value;
     const cpuMode = this.context.session.mode === 'cpu';
     const hovered = CHARACTERS[this.picks[0].cursor];
     drawSelectScreen(g, {
       loader: this.context.assets,
-      picks: [
-        { cursor: this.picks[0].cursor, locked: this.picks[0].locked },
-        { cursor: this.picks[1].cursor, locked: this.picks[1].locked },
-      ],
-      hovered: hovered ? {
-        name: hovered.name,
-        archetype: hovered.archetypeLabel,
-        cardNote: hovered.cardNote,
-        description: hovered.description,
-        special: getMove(hovered.moves.special).name,
-        speed: statLevel(hovered.speedScale, 0.68, 1.24),
-        power: statLevel(hovered.damageScale, 0.9, 1.2),
-        toughness: statLevel(hovered.baseHealth, 158, 228),
-      } : null,
+      picks: [this.pickView(0), { ...this.pickView(1), hidden: cpuMode && !this.picks[1].locked }],
+      time: this.time,
       settings: [
         `난이도 ${settings.cpuDifficulty === 'easy' ? '쉬움' : '보통'}`,
         `도움 ${settings.assist ? '켜짐' : '꺼짐'}`,

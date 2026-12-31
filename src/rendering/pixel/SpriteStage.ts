@@ -10,6 +10,7 @@ import {
 import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
 import { contactOffsetArt } from './ContactAlign';
 import { ceiling, outline, strike, support, type Pose } from './DuelMotion';
+import { drawKiAura } from './KiAura';
 import { DashTrail, bracePose, dashPose } from './DashMotion';
 import { diveDepth, divePose, drawFoam, drawPool } from './DiveMotion';
 import { flightPose, grabPose } from './GrabMotion';
@@ -152,6 +153,8 @@ export class SpriteStage {
   sampleMotion(match:Match) {this.prepare(match);this.sampled=true;}
 
   private readonly trails = [new DashTrail(), new DashTrail()];
+  /** 특수기 게이지가 가득 찬 뒤 흐른 틱(0이면 기가 없다). */
+  private readonly aura = [0, 0];
 
   private pan = 0;
   get cornerPan(): number { return this.pan; }
@@ -498,6 +501,7 @@ export class SpriteStage {
     });
     if(!this.sampled)this.prepare(match);
     this.sampled=false;
+    match.fighters.forEach((f, i) => { this.aura[i] = f.isMeterFull() && f.state !== 'down' ? this.aura[i] + 1 : 0; });
     match.fighters.forEach((f, i) => { if (!frozen[i]) this.trails[i].step(f, this.poses.get(f)); });
     if (match.phase === 'roundOver') this.stageResult(match);
     else this.impactRoots = [];
@@ -609,6 +613,9 @@ export class SpriteStage {
       g.beginPath();
       g.rect(drawX - 2000, groundY - 2000, 4000, 2000);
       g.clip();
+    }
+    if (this.aura[fighter.player] && !diving) {
+      drawKiAura(g, pose?.assets ?? assets, frame, fighter.player, drawX, feetY, pose?.dir ?? fighter.facing, scale, lean ?? 0, sole ?? 0, this.aura[fighter.player]);
     }
     drawSpriteFrame(g, pose?.assets ?? assets, frame, drawX, feetY, pose?.dir??fighter.facing, scale, fighter.useAlternatePalette, lean, sole);
     if (diving) {

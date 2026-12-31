@@ -1,12 +1,4 @@
-/**
- * 픽셀 글꼴 크기 계약 검증.
- *
- * Galmuri 는 em(upm) 1000/1200/1500 에 글리프 상자를 900/1100/1400 으로 그린다.
- * 따라서 캔버스 글꼴 크기는 upm/100(=10/12/15px)이어야 1단위=0.01px 격자가 화면 픽셀과 맞는다.
- * 이 비율이 어긋나면(예: 11px 로 그리면) 스트로크가 반 픽셀에 걸려 묵→무, 본→븐 처럼 획이 사라진다
- * — 2026-10-31 캡처로 확인한 글자 깨짐의 원인이었다.
- */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import { COMBO_ROUTES, comboName } from '../../combat/combos';
@@ -14,49 +6,47 @@ import { GRABS } from '../../combat/grabs';
 import { TRAITS } from '../../combat/traits';
 import { CHARACTERS, STAGES, getMove } from '../../data';
 import { PROLOGUE, ROUTES, SHORT_NAMES, TRUE_ENDING } from '../../data/story';
-import { PIXEL_FONT_FILES, pixelFaceFor } from './PixelFont';
+import { BODY_FONT, PIXEL_FONT_FILES, TITLE_FONT, faceFor } from './PixelFont';
 
-const UPM: Record<string, number> = { Galmuri9: 1000, Galmuri11: 1200, Galmuri14: 1500 };
+/** 글자를 맡는 두 글꼴. 나머지 하나는 기호용이다. */
+const LETTERS = PIXEL_FONT_FILES.filter((f) => f.family === TITLE_FONT || f.family === BODY_FONT);
 
-describe('픽셀 글꼴 크기', () => {
-  it('글꼴 크기는 항상 upm/100 이고, 잉크 높이는 (글꼴 크기 - 1)px 다', () => {
-    for (const size of [8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24, 28, 34]) {
-      const face = pixelFaceFor(size);
-      const base = UPM[face.family] / 100;
-      expect(face.px % base, `size ${size} → ${face.family} @${face.px}px`).toBe(0);
-      // 정수배(k)에서 잉크 높이는 글꼴 상자(1100/1200em 등)만큼: px - k.
-      const k = face.px / base;
-      expect(face.ink).toBe(face.px - k);
+describe('화면 글꼴', () => {
+  it('큰 글씨는 제목 글꼴, 작은 글씨와 대사는 설명 글꼴을 쓴다', () => {
+    expect(faceFor(11).family).toBe(BODY_FONT);
+    expect(faceFor(24).family).toBe(TITLE_FONT);
+    expect(faceFor(18, true).family).toBe(BODY_FONT);
+    for (let size = 7; size <= 60; size++) expect(faceFor(size).px).toBeGreaterThan(faceFor(size - 1).px - 1);
+  });
+
+  it('글자를 맡는 글꼴 두 개와 라이선스가 함께 배포된다', () => {
+    expect(LETTERS).toHaveLength(2);
+    for (const name of ['BlackHanSans.txt', 'DoHyeon.txt', 'Galmuri.md']) expect(readFileSync(`public/fonts/LICENSE-${name}`, 'utf8')).toContain('SIL Open Font License');
+  });
+
+  it('화면 코드에 적힌 한글이 두 글꼴에 모두 들어 있다', () => {
+    const sources = ['rendering/pixel', 'scenes', 'ui', 'core', 'data', 'combat', 'input'].flatMap((folder) => readdirSync(`src/${folder}`)
+      .filter((name) => /\.(ts|json)$/.test(name) && !name.includes('.test')).map((name) => readFileSync(`src/${folder}/${name}`, 'utf8')));
+    const hangul = new Set(sources.join('').match(/[가-힣]/g));
+    for (const { file } of LETTERS) {
+      const has = glyphsOf(`public/${file}`);
+      expect([...hangul].filter((ch) => !has.has(ch.codePointAt(0)!)), file).toEqual([]);
     }
   });
 
-  it('요청 크기가 커지면 고른 글꼴의 잉크 높이도 줄지 않는다', () => {
-    let prev = 0;
-    for (let size = 6; size <= 40; size++) {
-      const { ink } = pixelFaceFor(size);
-      expect(ink).toBeGreaterThanOrEqual(prev);
-      prev = ink;
-    }
-  });
-
-  it('세 가지 Galmuri 서브셋만 쓴다(다른 글꼴은 폴백일 뿐)', () => {
-    expect(PIXEL_FONT_FILES.map((f) => f.family)).toEqual(['Galmuri9', 'Galmuri11', 'Galmuri14']);
-    expect(PIXEL_FONT_FILES.every((f) => f.file.endsWith('.woff2'))).toBe(true);
-  });
-
-  it('아케이드 대사의 글자가 세 글꼴에 모두 들어 있다', () => {
+  it('아케이드 대사의 글자가 두 글꼴에 모두 들어 있다', () => {
     const scripts = [PROLOGUE, TRUE_ENDING, ...ROUTES.flatMap((route) => route.fights.flatMap((fight) => [fight.before, fight.after]))];
     const lines = [
       ...Object.values(SHORT_NAMES), ...ROUTES.flatMap((route) => [route.title, route.note]),
       ...scripts.flatMap((script) => script.beats.map((beat) => beat.text ?? '')),
     ];
-    for (const { file } of PIXEL_FONT_FILES) {
+    for (const { file } of LETTERS) {
       const has = glyphsOf(`public/${file}`);
-      expect(lines.filter((line) => [...line].some((ch) => ch !== '\n' && !has.has(ch.codePointAt(0)!))), file).toEqual([]);
+      expect(lines.filter((line) => [...line].some((ch) => !'\n·…—「」'.includes(ch) && !has.has(ch.codePointAt(0)!))), file).toEqual([]);
     }
   });
 
-  it('공룡·기술·경기장 이름의 글자가 세 글꼴에 모두 들어 있다', () => {
+  it('공룡·기술·경기장 이름의 글자가 두 글꼴에 모두 들어 있다', () => {
     // 서브셋에 없는 글자는 시스템 글꼴로 대신 그려져 그 글자만 작게 보인다.
     const names = [
       ...STAGES.map((stage) => stage.name),
@@ -66,9 +56,9 @@ describe('픽셀 글꼴 크기', () => {
         ...COMBO_ROUTES.map((route) => comboName(c.id, route)), GRABS[c.id].name, ...Object.values(TRAITS[c.id]),
       ]),
     ];
-    for (const { file } of PIXEL_FONT_FILES) {
+    for (const { file } of LETTERS) {
       const has = glyphsOf(`public/${file}`);
-      const missing = names.filter((name) => [...name].some((ch) => !has.has(ch.codePointAt(0)!)));
+      const missing = names.filter((name) => [...name].some((ch) => ch !== '·' && !has.has(ch.codePointAt(0)!)));
       expect(missing, file).toEqual([]);
     }
   });
