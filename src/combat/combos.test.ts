@@ -23,7 +23,7 @@ function setup(id: string, x = 760) {
 /** 앞 공격이 나간 뒤 3프레임째에 다음 단추를 눌러 둔다. guardFrom단부터는 상대가 막는다. */
 function play(m: Match, route: string, { guardFrom = 9, frames = 220 } = {}) {
   const seen: number[] = [], hits: number[] = [];
-  let next = 0, best = 0;
+  let next = 0, best = 0, steps = 0;
   for (let t = 0; t < frames && m.phase === 'fight'; t++) {
     const a = m.p1.attack;
     const now = next === 0 ? t === 0 : next < route.length && seen.length === next && a?.frame === 3 && !m.p1.hitstopFrames;
@@ -32,8 +32,9 @@ function play(m: Match, route: string, { guardFrom = 9, frames = 220 } = {}) {
     if (m.p1.attack && !seen.includes(m.p1.attack.attackId)) { seen.push(m.p1.attack.attackId); hits.push(0); }
     for (const e of m.consumeEvents()) if ((e.type === 'hit' || e.grip === 'catch') && e.player === 1) hits[hits.length - 1]++;
     best = Math.max(best, m.p1.comboHits);
+    steps = Math.max(steps, m.p1.attack?.combo?.length ?? 0);
   }
-  return { hits, best, damage: m.p2.maxHealth - m.p2.health };
+  return { hits, best, steps, damage: m.p2.maxHealth - m.p2.health };
 }
 
 describe.each(FIGHTERS)('%s 연속기', (id) => {
@@ -67,7 +68,9 @@ describe.each(FIGHTERS)('%s 연속기', (id) => {
   });
 
   it('막히면 이어지지 않고, 강강강의 마지막 타는 막을 수 있다', () => {
-    expect(play(setup(id), 'LLL', { guardFrom: 0 }).hits).toEqual([0]);
+    // 미리 누른 약공격이 새로 나가는 것은 괜찮지만 2단으로 이어지면 안 된다.
+    const blocked = play(setup(id), 'LLL', { guardFrom: 0 });
+    expect([blocked.steps, Math.max(...blocked.hits)]).toEqual([1, 0]);
     const open = play(setup(id), 'HHH'), guarded = play(setup(id), 'HHH', { guardFrom: 3 });
     expect(guarded.hits).toHaveLength(3);
     expect(guarded.hits[2]).toBe(0);
