@@ -61,10 +61,14 @@ describe('방어(뒤·아래 홀드)', () => {
     expect(blocked.damage).toBeLessThan(open.damage * 0.35);
   });
 
-  it('잡기 기술(티라노 물고 흔들기·트리케라 퍼올리기·프테라 납치)은 방어를 뚫는다', () => {
+  it('잡기 기술(티라노 물고 흔들기·프테라 납치)은 방어를 뚫는다', () => {
     expect(attackGuarded('tyrannosaurus', 'triceratops', 'heavy', 'right').damage).toBeGreaterThan(0);
-    expect(attackGuarded('triceratops', 'tyrannosaurus', 'heavy', 'right').damage).toBeGreaterThan(0);
     expect(attackGuarded('pteranodon', 'triceratops', 'special', 'right', 150).damage).toBeGreaterThan(0);
+  });
+
+  it('트리케라 강공격은 이제 타격이라 막힌다', () => {
+    expect(attackGuarded('triceratops', 'tyrannosaurus', 'heavy', 'right').damage).toBe(0);
+    expect(attackGuarded('triceratops', 'tyrannosaurus', 'heavy', null).damage).toBeGreaterThan(0);
   });
 
   it('방어 자세는 서 있을 때 보인다(guardStance), 공중에서는 막지 못한다', () => {

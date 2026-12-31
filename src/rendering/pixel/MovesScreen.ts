@@ -28,7 +28,6 @@ export const TABLE_ROUTES: readonly ComboRoute[] = ['LLL', 'LLH', 'LHH', 'HHL', 
 /** 첫 공격이 평범한 타격이 아니라서 이어 누르는 법을 알려 줘야 하는 공룡. */
 const TIPS: Record<string, string> = {
   tyrannosaurus: '강으로 물었으면 바로 이어 누르기!',
-  triceratops: '강으로 붙잡았으면 바로 이어 누르기!',
   stegosaurus: '강의 골판은 가까이서 맞혀야 이어져요',
 };
 

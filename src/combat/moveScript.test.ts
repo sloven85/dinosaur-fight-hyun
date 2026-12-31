@@ -266,10 +266,11 @@ describe('12종 확대 기술(대표 동작)', () => {
     expect(intangible).toBeGreaterThan(15);
   });
 
-  it('트리케라 뿔로 퍼올리기: 상대를 머리 위로 넘겨 뒤로 보낸다(위치 바꾸기)', () => {
+  it('트리케라 뿔로 받아 날리기: 붙잡지 않고 앞으로 날린다', () => {
     const r = run('triceratops', 'tyrannosaurus', 'heavy', minGap('triceratops', 'tyrannosaurus') + 40, 140);
     const last = r.trace[r.trace.length - 1];
-    expect(last.p2x).toBeLessThan(last.p1x);
+    expect(last.p2x).toBeGreaterThan(last.p1x + 300);
+    expect(r.trace.some((t) => t.p2state === 'held')).toBe(false);
   });
 
   it('파키 박치기 로켓: 머리 위에 떨어져 기절(별)', () => {

@@ -711,7 +711,7 @@ export class Fighter {
       sampleChannel(script, 'xr', f) * run.dashDistance +
       sampleChannel(script, 'xw', f) * run.wallDistance +
       sampleChannel(script, 'xo', f) * run.opponentGap;
-    this.x = run.hornLift && f > 52 ? run.hornLift.to : run.startX + run.startFacing * forward;
+    this.x = run.startX + run.startFacing * forward;
     if (hasChannel(script, 'y')) {
       this.y = Math.min(0, run.startY + sampleChannel(script, 'y', f));
       this.onGround = this.y >= 0;
