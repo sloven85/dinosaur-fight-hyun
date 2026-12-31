@@ -232,6 +232,9 @@ it.each(CHARACTERS.map(c => c.id))('%s: 양방향 근접 약공격은 12종 모�
 it.each(['hit', 'guard', 'miss'])('%s: 명중 때만 멈춤 중 강공격 연계', mode => {
   const m = duel(undefined, undefined, 1, mode === 'miss' ? 340 : 0);
   const guard = mode === 'guard';
+  // 딱 막기가 아닌 보통 막기가 되도록 미리 막고 있는다.
+  if (guard) for (let i = 0; i < 12; i++) m.step(press('', true), dt);
+  if (guard) m.p2.x = m.p1.x + (m as unknown as { minGap: number }).minGap;
   for (let i = 0; i <= 4; i++) m.step(press(i === 0 ? 'light' : '', guard), dt);
   expect(m.p1.hitstopFrames).toBe(mode === 'hit' ? 5 : guard ? 3 : 0);
   m.step(press('heavy', guard), dt);

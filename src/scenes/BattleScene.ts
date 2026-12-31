@@ -277,7 +277,17 @@ export class BattleScene extends BaseScene {
         this.finishY = y;
       }
       const sfx = sfxIdForEvent(event);
-      const blocked = event.type === 'guard';
+      const blocked = event.type === 'guard' && !event.perfect;
+      if (event.type === 'shove') {
+        this.effects.spawnDust(event.x, groundY, 8, 1.2);
+        this.context.audio.playSfx(SPECIES_VOICE[event.attackerId ?? ''] ?? 'roar', 0.5);
+        if (screenShake) this.triggerShake(SHAKE_HEAVY);
+      }
+      if (event.perfect) {
+        this.flashFrames = Math.max(this.flashFrames, 3);
+        const foe = this.match.fighters[1 - event.player];
+        if (foe.reelFrames > 0) this.effects.spawnStars(foe.x + foe.facing * foe.bodyFront * 0.6, groundY - foe.bodyHeight, 4);
+      }
       const gain = blocked ? 0.22 : event.kind === 'light' ? 0.3 : 0.46;
       this.context.audio.playSfx(sfx === 'light' ? 'light_review' : sfx, gain);
 

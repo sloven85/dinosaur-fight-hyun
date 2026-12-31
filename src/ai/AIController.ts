@@ -1,5 +1,6 @@
 import type { Fighter, FighterInput } from '../combat/Fighter';
 import type { AttackKind } from '../combat/types';
+import { SHOVE_COST } from '../core/constants';
 import type { CpuDifficulty } from '../core/settings';
 import type { CpuStyle } from '../data';
 import type { Action } from '../input/actions';
@@ -63,6 +64,11 @@ const BLOCK_FINISHER_CHANCE: Record<CpuDifficulty, number> = { easy: 0.25, norma
 /** 맞힌 공격을 다음 단으로 이을 확률. */
 const COMBO_CHANCE: Record<CpuDifficulty, number> = { easy: 0.2, normal: 0.6 };
 
+/** 맞기 직전에 막게 됐을 때 '딱 막기'로 쳐 줄 비율(쉬움에서 아이가 억울하지 않게). */
+const PERFECT_CHANCE: Record<CpuDifficulty, number> = { easy: 0.15, normal: 0.5 };
+/** 공격을 막았을 때 밀쳐낼 확률. 게이지가 꽉 찼으면 특수기를 위해 아낀다. */
+const SHOVE_CHANCE: Record<CpuDifficulty, number> = { easy: 0.1, normal: 0.3 };
+
 export interface AiOptions {
   difficulty: CpuDifficulty;
   /** 도움 설정: 1 미만이면 CPU가 덜 공격하고 공격 뒤 더 쉰다. */
@@ -88,6 +94,7 @@ export class AIController implements FighterInput {
   private comboSeen = -1;
   private finisherSeen = -1;
   private blocking = false;
+  private shoveSeen = -1;
   /** 이 공룡을 모는 빈도 배율(도움 설정 × 공룡별 값). */
   private tempo = 1;
 
@@ -117,6 +124,7 @@ export class AIController implements FighterInput {
     const ms = dt * 1000;
     this.grabCooldownMs = Math.max(0, this.grabCooldownMs - ms);
     this.continueCombo(self);
+    this.shoveBack(self);
     if (this.blockFinisher(self, opponent)) return;
     this.decisionTimerMs += ms;
     if (this.specialCooldownMs > 0) this.specialCooldownMs -= ms;
@@ -157,6 +165,14 @@ export class AIController implements FighterInput {
     this.pressed.add(options[Math.min(options.length - 1, Math.floor(this.random() * options.length))]);
   }
 
+  /** 공격을 막을 때마다 한 번, 밀쳐낼지 정한다. */
+  private shoveBack(self: Fighter): void {
+    if (self.state !== 'guard' || self.meter < SHOVE_COST || self.isMeterFull()) return;
+    if (self.lastGuardedAttackId === this.shoveSeen) return;
+    this.shoveSeen = self.lastGuardedAttackId;
+    if (this.random() < SHOVE_CHANCE[this.difficulty]) this.pressed.add('grab');
+  }
+
   /** 움직일 수 있게 된 순간 한 번 정하고, 막기로 했으면 그 공격이 지나갈 때까지 버틴다. */
   private blockFinisher(self: Fighter, opponent: Fighter): boolean {
     const attack = opponent.attack?.combo === 'HHH' && !opponent.recovering ? opponent.attack : null;
@@ -175,6 +191,7 @@ export class AIController implements FighterInput {
   decide(self: Fighter, opponent: Fighter): void {
     this.held.clear();
     this.setTempo(self);
+    self.perfectAllowed = this.random() < PERFECT_CHANCE[this.difficulty];
 
     if (self.state === 'down' || self.state === 'victory') return;
 

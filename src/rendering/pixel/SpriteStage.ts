@@ -250,6 +250,10 @@ export class SpriteStage {
         const compact = clips.flail.frames.map(i => frames[i]).reduce((a,b) => a.h < b.h ? a : b);
         p.frame = compact;
         p.y += (compact.anchor.y - compact.h) * PIXEL_ART_SCALE;
+      } else if (f.shoveFrames > 0) {
+        // 밀쳐내기: 약공격으로 내지른 자세로 몸을 앞으로 내민다.
+        p.frame = frames[clips.light.frames[5]];
+        p.x += f.facing * Math.min(6, f.shoveFrames) * PIXEL_ART_SCALE;
       } else if (isCrouched(f)) {
         p.frame = frames[crouchFrame(f.data.id, clock.crouchTick)];
         if (f.state === 'guard') p.x -= f.facing * Math.ceil(f.guardFrames / 3) * PIXEL_ART_SCALE;

@@ -18,6 +18,7 @@ import {
   LEAP_CHARGE_VELOCITY,
   MAX_METER,
   METER_PER_SECOND,
+  SHOVE_COST,
   SPECIAL_FLASH_FRAMES,
   START_METER,
 } from '../core/constants';
@@ -54,6 +55,16 @@ const BODY_WIDTH_RATIO = 0.62;
 const CROUCH_HEIGHT_RATIO = 0.75;
 /** 잡기 단추를 미리 눌러 둘 수 있는 프레임. */
 const GRAB_BUFFER = 8;
+/** 막기를 새로 누른 뒤 이 프레임 안에 맞으면 '딱 막기'. 도움 설정이면 더 넉넉하다. */
+const PERFECT_WINDOW = 6;
+const PERFECT_WINDOW_ASSIST = 10;
+/** 막기를 마구 두드려서는 딱 막기가 나오지 않게 하는, 앞서 누른 때와의 최소 간격. */
+const PERFECT_REST = 20;
+/** 딱 막힌 쪽이 휘청이는 프레임. */
+const STAGGER_FRAMES = 26;
+const STAGGER_FALL = 1500;
+/** 밀쳐내는 자세를 유지하는 프레임. */
+export const SHOVE_FRAMES = 14;
 
 /** 일어난 뒤 잠깐 무적(넘어뜨리기 후 바로 다시 맞지 않게). */
 const GET_UP_INVULN_FRAMES = 30;
@@ -211,9 +222,12 @@ export class Fighter {
   duel = false;
   throwGrace = 0;
   get throwable() {
+    if (this.onGround && this.state === 'hit' && this.reelFrames > 0) return true;
     return this.onGround && !this.throwGrace && !this.invulnFrames &&
       !['guard', 'hit', 'stun', 'held', 'fallen', 'down', 'victory'].includes(this.state);
   }
+  /** 딱 막혀 휘청이는 동안(잡기도 들어간다). */
+  reelFrames = 0;
   punishFrames = 0;
   /** 상대가 움직이지 못하는 동안 잇달아 맞힌 횟수와 화면에 남길 시간. */
   comboHits = 0;
@@ -471,6 +485,51 @@ export class Fighter {
 
   /** 도움 설정: 높이와 상관없이 막는다(Match가 1P에만 켠다). */
   guardAll = false;
+  /** 막기를 새로 누른 뒤 지난 프레임. 연달아 두드리면 딱 막기로 치지 않는다. */
+  private guardAge = Infinity;
+  private guardFresh = false;
+  private guardKeyHeld = false;
+  /** CPU가 우연히 너무 자주 딱 막지 않게 끄는 스위치. 사람은 늘 켜져 있다. */
+  perfectAllowed = true;
+  /** 마지막으로 막은 공격(여러 번 때리는 기술도 게이지는 한 번만 준다). */
+  lastGuardedAttackId = -1;
+  /** 이번 틱에 밀쳐내기를 눌렀는지. 실제로 밀지는 Match가 정한다. */
+  shoveWanted = false;
+  /** 밀쳐내는 자세의 남은 프레임. */
+  shoveFrames = 0;
+
+  /** 지금 맞는 공격을 맞기 직전에 막았는지. */
+  get perfectGuard(): boolean {
+    return this.duel && this.perfectAllowed && this.guardFresh && this.guardAge <= (this.guardAll ? PERFECT_WINDOW_ASSIST : PERFECT_WINDOW);
+  }
+
+  private readGuardTap(): void {
+    const opp = this.opponent;
+    if (!opp) return;
+    const held = this.inputDown || (this.x <= opp.x ? this.inputLeft : this.inputRight);
+    this.guardAge += 1;
+    if (held && !this.guardKeyHeld) {
+      this.guardFresh = this.guardAge > PERFECT_REST;
+      this.guardAge = 0;
+    }
+    this.guardKeyHeld = held;
+  }
+
+  /** 하던 동작이 끊기고 비틀거린다(딱 막힘·밀쳐짐). 피해는 없다. */
+  stagger(direction: 1 | -1, push: number, frames = STAGGER_FRAMES): void {
+    this.releaseHold();
+    this.endAttack();
+    this.comboQueue = this.frozenAttack = this.bufferedAttack = null;
+    this.deferredFall = null;
+    this.state = 'hit';
+    this.hitstunFrames = frames;
+    this.vx = 0;
+    // 뛰어들다 끊겼으면 곧장 떨어뜨려, 막은 쪽이 땅에서 반격할 수 있게 한다.
+    if (!this.onGround) this.vy = Math.max(this.vy, STAGGER_FALL);
+    this.leapFrames = this.dashFrames = 0;
+    this.kbPerFrame = (direction * push) / SHOVE_FRAMES;
+    this.kbFrames = SHOVE_FRAMES;
+  }
   /** 막은 순간의 자세(반동 동안 유지). */
   private grabBuffer = 0;
   private guardHeldKind: 'stand' | 'crouch' = 'stand';
@@ -539,7 +598,7 @@ export class Fighter {
   // --- 진행 ---
 
   step(input: FighterInput, dt: number): void {
-    this.landedThisStep = false;
+    this.landedThisStep = this.shoveWanted = false;
     if (this.state === 'down' || this.state === 'victory') return;
 
     if (this.duel && (!this.canAct() || this.state === 'guard' || !this.onGround)) {
@@ -596,6 +655,8 @@ export class Fighter {
 
     this.command = this.firstButton = undefined;
     this.readInput(input);
+    if (this.duel) this.readGuardTap();
+    if (this.shoveFrames > 0) this.shoveFrames--;
     if (this.impactTiming && this.frozenAttack) {
       if (this.canAct() || this.canChain) {
         this.bufferAttack(this.frozenAttack);
@@ -634,6 +695,7 @@ export class Fighter {
           break;
         }
         this.hitstunFrames -= 1;
+        if (this.reelFrames > 0) this.reelFrames--;
         if (this.hitstunFrames <= 0) this.state = 'idle';
         break;
       case 'fallen':
@@ -650,6 +712,8 @@ export class Fighter {
         if (this.stunFrames <= 0) this.state = 'idle';
         break;
       case 'guard':
+        // 막는 중에 잡기 단추: 밀쳐내기. 게이지가 모자라면 풀려난 뒤 보통 잡기로 나간다.
+        if (this.grabBuffer > 0 && this.meter >= SHOVE_COST && !this.shoveFrames) this.shoveWanted = true;
         this.guardFrames -= 1;
         if (this.guardFrames <= 0) {
           this.state = 'idle';
@@ -812,6 +876,17 @@ export class Fighter {
     this.guardFrames = Math.max(this.guardFrames, frames);
   }
 
+  /** 밀쳐내기를 실제로 했을 때 막은 쪽에 일어나는 일. */
+  shove(): void {
+    this.meter -= SHOVE_COST;
+    this.grabBuffer = 0;
+    this.shoveWanted = false;
+    this.state = 'guard';
+    this.guardFrames = this.shoveFrames = SHOVE_FRAMES;
+    this.kbFrames = 0;
+    this.invulnFrames = Math.max(this.invulnFrames, SHOVE_FRAMES);
+  }
+
   stun(frames: number): void {
     this.state = 'stun';
     this.attack = null;
@@ -848,7 +923,9 @@ export class Fighter {
   }
 
   resetForRound(x: number, facing: 1 | -1): void {
-    this.throwGrace = 0;
+    this.throwGrace = this.reelFrames = this.shoveFrames = this.grabBuffer = 0;
+    this.guardAge = Infinity;
+    this.guardFresh = this.guardKeyHeld = this.shoveWanted = false;
     this.comboHits = this.comboFrames = 0;
     this.comboQueue = this.deferredFall = null;
     this.rising.reset();
