@@ -1,8 +1,8 @@
-import type { Beat, Pose, PropState, StoryScript } from '../../data/story';
+import type { Beat, MapSpot, Pose, PropState, StoryScript } from '../../data/story';
 import { SHORT_NAMES } from '../../data/story';
 import { CHARACTERS } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
-import { dotSprites } from './DotSprites';
+import { dotSprites, drawFace } from './DotSprites';
 import { drawKeyHint, type GuideKeys } from './KeyGuide';
 import { board, fallbackBackdrop, type ResultBackdrop } from './PixelScreens';
 import { SNOW_TINT, drawSnowfall } from './Snowfall';
@@ -23,14 +23,14 @@ const LINE_GAP = 23;
 const OPEN_MOUTH: Record<string, number> = { dilophosaurus: 1, pachycephalosaurus: 1, tyrannosaurus: 1 };
 
 interface ActorState { x: number; face: 1 | -1; pose: Pose }
-export interface StageState { actors: Record<string, ActorState>; props: Record<string, PropState>; snow: boolean }
+export interface StageState { actors: Record<string, ActorState>; props: Record<string, PropState>; snow: boolean; mirror: boolean }
 
 /** 대본의 처음부터 count번째 박자까지 진행한 무대. */
 export function stateAfter(script: StoryScript, count: number): StageState {
   const actors: Record<string, ActorState> = {};
   for (const [id, one] of Object.entries(script.cast)) actors[id] = { x: one.x, face: one.face, pose: one.pose ?? 'stand' };
   const props = { ...script.props };
-  let snow = script.snow ?? false;
+  let snow = script.snow ?? false, mirror = script.mirror ?? false;
   for (const beat of script.beats.slice(0, count)) {
     for (const [id, actor] of Object.entries(actors)) {
       actors[id] = { x: beat.to?.[id] ?? actor.x, face: beat.face?.[id] ?? actor.face, pose: beat.pose?.[id] ?? actor.pose };
@@ -39,8 +39,9 @@ export function stateAfter(script: StoryScript, count: number): StageState {
       if (prop) props[key] = prop; else delete props[key];
     }
     snow = beat.snow ?? snow;
+    mirror = beat.mirror ?? mirror;
   }
-  return { actors, props, snow };
+  return { actors, props, snow, mirror };
 }
 
 const moveSeconds = (beat: Beat): number => beat.time ?? 0.6;
@@ -93,7 +94,10 @@ export function drawStoryScreen(g: CanvasRenderingContext2D, view: StoryView): v
   inDotGrid(g, DOT_K_UI, (c) => {
     const shake = beat.shake && beatTime < 0.35 ? Math.round(5 * (1 - beatTime / 0.35)) * (Math.floor(time * 30) % 2 ? 1 : -1) : 0;
     const drawStage = (): void => {
+      c.save();
+      if (to.mirror) { c.translate(W, 0); c.scale(-1, 1); }
       if (!view.background.renderArt(c, script.stage, 0, W)) fallbackBackdrop(c, DOT.shade);
+      c.restore();
       // 돌이 깨진 뒤로는 어디나 푸르스름하게 식어 있다.
       if (to.snow) box(c, -8, 0, W + 16, 360, SNOW_TINT);
       drawProps(c, beat, from, to, t, time, false);
@@ -103,7 +107,7 @@ export function drawStoryScreen(g: CanvasRenderingContext2D, view: StoryView): v
     };
     c.save();
     c.translate(shake, 0);
-    if (beat.map) drawMapFlight(c, view, t);
+    if (beat.map || beat.trip) drawMap(c, view, beat, t);
     else drawStage();
 
     c.restore();
@@ -174,14 +178,81 @@ function drawEmote(c: CanvasRenderingContext2D, mood: string, x: number, y: numb
   icon.forEach((row, r) => [...row].forEach((dot, i) => { if (dot === '#') box(c, x - 7 + i * 2, y - 6 + r * 2, 2, 2, mood === 'heart' ? DOT.p1 : DOT.p2); }));
 }
 
-/** 지도에서 정글을 떠난 조각이 떨어지는 자리(빨강·초록·파랑). */
-const MAP_FROM = [134, 129] as const;
-const MAP_FALLS = [[184, 172], [300, 176], [567, 222]] as const;
+/** 공룡 나라 지도(경기장 고르기 판)에서 본 자리. */
+const SPOTS: Record<MapSpot, readonly [number, number]> = {
+  jungle: [134, 129], jungleEnd: [184, 172], volcano: [316, 133], meadow: [300, 176], snow: [480, 134], lagoon: [567, 222],
+  swamp: [420, 268], desert: [211, 249], cave: [246, 222],
+};
+const ISLES: readonly MapSpot[] = ['jungle', 'volcano', 'desert', 'snow', 'swamp', 'lagoon'];
+/** 정글을 떠난 조각이 떨어지는 자리(빨강·초록·파랑). */
+const MAP_FROM = SPOTS.jungle;
+const MAP_FALLS = [SPOTS.jungleEnd, SPOTS.meadow, SPOTS.lagoon] as const;
+const FACE = 40;
+
+/** 지도 장면. 제목과 눈은 같이 그리고, 그 위에 장면마다 다른 것을 얹는다. */
+function drawMap(c: CanvasRenderingContext2D, view: StoryView, beat: Beat, t: number): void {
+  board(c, view.loader, 'stage', DOT.shade);
+  // 떠돌아다니는 동안은 늘 돌이 깨진 뒤라, 눈 없는 동굴·화산으로 갈 때도 바깥은 춥다.
+  if (beat.trip || beat.map === 'cold') { box(c, -8, 0, W + 16, 360, SNOW_TINT); drawSnowfall(c, view.time); }
+  textCenter(c, beat.map === 'fly' ? '조각은 어디로 갔을까?' : beat.map === 'cold' ? '모두 꽁꽁!' : '공룡 나라', W / 2, 30, { size: 18, color: DOT.ink });
+  if (beat.map === 'fly') drawMapFlight(c, view, t);
+  else if (beat.map === 'warm') drawMapWarm(c, view, t);
+  else if (beat.trip) drawMapTrip(c, view, beat.trip, t);
+}
+
+/** 정글 섬의 돌에서 온기가 퍼져 섬마다 차례로 밝아진다. */
+function drawMapWarm(c: CanvasRenderingContext2D, view: StoryView, t: number): void {
+  ISLES.forEach((spot, i) => {
+    const [x, y] = SPOTS[spot], on = t * ISLES.length - i;
+    if (on <= 0) return;
+    const r = Math.round(14 + Math.min(1, on) * 26 + (Math.floor(view.time * 3 + i) % 2) * 3);
+    for (let k = 0; k < 24; k++) {
+      const a = k * Math.PI / 12, size = k % 2 ? 4 : 6;
+      box(c, Math.round(x + Math.cos(a) * r) - (size >> 1), Math.round(y + Math.sin(a) * r * 0.7) - (size >> 1), size, size, k % 2 ? DOT.white : DOT.gold);
+    }
+    box(c, x - 6, y - 6, 12, 12, DOT.gold); box(c, x - 3, y - 3, 6, 6, DOT.white);
+  });
+}
+
+/** 주인공 얼굴이 섬 사이 징검다리를 콩콩 건너간다. */
+function drawMapTrip(c: CanvasRenderingContext2D, view: StoryView, trip: NonNullable<Beat['trip']>, t: number): void {
+  const path = trip.path.map((spot) => SPOTS[spot]);
+  const spans = path.slice(1).map(([x, y], i) => Math.hypot(x - path[i][0], y - path[i][1]));
+  const total = spans.reduce((a, b) => a + b, 0);
+  const at = (gone: number): [number, number, number] => {
+    let left = gone;
+    for (let i = 0; i < spans.length; i++) {
+      if (left <= spans[i] || i === spans.length - 1) {
+        const v = Math.min(1, left / spans[i]), [ax, ay] = path[i], [bx, by] = path[i + 1];
+        return [Math.round(ax + (bx - ax) * v), Math.round(ay + (by - ay) * v), bx - ax];
+      }
+      left -= spans[i];
+    }
+    return [path[0][0], path[0][1], 1];
+  };
+  const gone = total * t;
+  // 갈 길은 흰 점, 지나온 길은 금색 점.
+  for (let d = 0; d <= total; d += 12) {
+    const [x, y] = at(d);
+    box(c, x - 4, y - 4, 8, 8, DOT.ink); box(c, x - 3, y - 3, 6, 6, d <= gone ? DOT.gold : DOT.white);
+  }
+  const [gx, gy] = path[path.length - 1], blink = 13 + (Math.floor(view.time * 4) % 2) * 3;
+  for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(c, gx + dx * blink - 2, gy + dy * blink - 2, 5, 5, DOT.gold);
+  if (trip.piece !== undefined) drawMapPiece(c, gx, gy, trip.piece);
+  const [x, y, way] = at(gone), hop = t < 1 ? Math.round(Math.abs(Math.sin(gone / 14)) * 6) : 0;
+  const left = x - FACE / 2, top = y - FACE - 12 - hop;
+  box(c, left - 3, top - 3, FACE + 6, FACE + 6, DOT.ink); box(c, left - 2, top - 2, FACE + 4, FACE + 4, DOT.gold); box(c, left, top, FACE, FACE, DOT.panel);
+  for (let i = 0; i < 5; i++) box(c, x - 5 + i, top + FACE + 3 + i, 10 - i * 2, 1, DOT.ink);
+  drawFace(c, dotSprites(view.loader), trip.who, left, top, FACE, false, way < 0);
+}
+
+function drawMapPiece(c: CanvasRenderingContext2D, x: number, y: number, index: number): void {
+  const [deep, light] = PIECE_INKS[index];
+  box(c, x - 7, y - 7, 14, 14, DOT.ink); box(c, x - 6, y - 6, 12, 12, deep); box(c, x - 6, y - 6, 8, 8, light); box(c, x - 4, y - 4, 3, 3, DOT.white);
+}
 
 /** 섬 지도 위로 세 조각이 꼬리를 끌며 날아가 떨어진다. */
 function drawMapFlight(c: CanvasRenderingContext2D, view: StoryView, t: number): void {
-  board(c, view.loader, 'stage', DOT.shade);
-  textCenter(c, '조각은 어디로 갔을까?', W / 2, 30, { size: 18, color: DOT.ink });
   MAP_FALLS.forEach(([x, y], i) => {
     // 가까운 데부터 차례로 떨어진다.
     const span = 0.5 + i * 0.25, high = 60 + i * 35;
@@ -202,7 +273,7 @@ function drawMapFlight(c: CanvasRenderingContext2D, view: StoryView, t: number):
       const twinkle = 11 + (Math.floor(view.time * 4) % 2) * 3;
       for (let k = 0; k < 4; k++) box(c, px - 1 + [0, twinkle, 0, -twinkle][k], py - 1 + [-twinkle, 0, twinkle, 0][k], 3, 3, DOT.gold);
     }
-    box(c, px - 7, py - 7, 14, 14, DOT.ink); box(c, px - 6, py - 6, 12, 12, deep); box(c, px - 6, py - 6, 8, 8, light); box(c, px - 4, py - 4, 3, 3, DOT.white);
+    drawMapPiece(c, px, py, i);
   });
 }
 
@@ -345,7 +416,8 @@ function drawCaption(c: CanvasRenderingContext2D, view: StoryView, value: string
   const lines = balancedLines(value, CAPTION_WIDTH), h = lines.length * LINE_GAP + 17;
   const w = Math.max(...lines.map((line) => dotTextWidth(line, LINE_SIZE, true))) + 48;
   // 지도에서는 날아가는 조각을 가리지 않게 아래에 둔다.
-  const x = Math.round((W - w) / 2), y = view.script.beats[view.index].map ? 350 - h : 44;
+  const now = view.script.beats[view.index];
+  const x = Math.round((W - w) / 2), y = now.map || now.trip ? 356 - h : 44;
   panel(c, x, y, w, h, { fill: DOT.deep, top: DOT.shade, border: DOT.gold });
   drawTyped(c, lines, Math.floor(view.beatTime * LETTERS_PER_SECOND), W / 2, y + 11, DOT.gold, true);
   drawNext(c, view, value, x + w - 18, y + h - 11, DOT.white);
