@@ -44,8 +44,8 @@ describe('동작의 세밀함', () => {
     }
   });
 
-  it('안킬로와 티라노는 기술을 써도 몸 색이 그대로다', () => {
-    for (const [folder, body, groups] of [['trex', '2e5a3f', [14, 22, 30, 52, 60]], ['anky', '8d5b3c', [14, 22, 30, 60, 68]]] as const) {
+  it('안킬로는 기술을 써도 몸 색이 그대로다', () => {
+    for (const [folder, body, groups] of [['anky', '8d5b3c', [14, 22, 30, 60, 68]]] as const) {
       const manifest = manifestOf(folder), sheet = readPng(`dev-art/species/${folder}/duel.png`);
       for (const from of groups) {
         const count = new Map<string, number>();
@@ -60,6 +60,26 @@ describe('동작의 세밀함', () => {
         const [widest] = [...count].filter(([c]) => parseInt(c.slice(2, 4), 16) > 0x30).sort((a, b) => b[1] - a[1])[0];
         expect(widest, `${folder} ${from}`).toBe(body);
       }
+    }
+  });
+
+  it('티라노는 기술을 써도 몸의 풀색이 서 있을 때와 같다', () => {
+    // 색이 여러 단계인 그림이라 가장 넓은 색 하나 대신 풀색 부분의 평균을 견준다.
+    const manifest = manifestOf('trex'), sheet = readPng('dev-art/species/trex/duel.png');
+    const green = (frames: number[]): number[] => {
+      const sum = [0, 0, 0]; let n = 0;
+      for (const i of frames) {
+        const f = manifest.frames[i];
+        for (let y = f.y; y < f.y + f.h; y++) for (let x = f.x; x < f.x + f.w; x++) {
+          const at = (y * sheet.width + x) * 4, [r, g, b, a] = sheet.rgba.subarray(at, at + 4);
+          if (a && g > 0x40 && g > r * 1.1 && g > b * 1.3) { sum[0] += r; sum[1] += g; sum[2] += b; n++; }
+        }
+      }
+      return sum.map((v) => v / n);
+    };
+    const idle = green(manifest.clips.idle.frames);
+    for (let i = 0; i < manifest.frames.length; i++) {
+      green([i]).forEach((v, c) => expect(Math.abs(v - idle[c]), `${i}번 그림 ${'빨초파'[c]}`).toBeLessThan(14));
     }
   });
 });
