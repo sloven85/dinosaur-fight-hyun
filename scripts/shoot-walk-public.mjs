@@ -31,7 +31,7 @@ const ku = (c) => send('Input.dispatchKeyEvent', { type: 'keyUp', code: c, key: 
 const key = async (c, hold = 90) => { await kd(c); await sleep(hold); await ku(c); await sleep(450); };
 await send('Page.navigate', { url: URL });
 await sleep(7500);
-await key('KeyF'); await key('ArrowDown'); await key('KeyF'); await key('KeyF'); await key('KeyJ'); await key('KeyF');
+await key('KeyF'); await key('ArrowDown'); await key('ArrowDown'); await key('KeyF'); await key('KeyF'); await key('KeyJ'); await key('KeyF');
 await sleep(7000);
 await ev(`(()=>{const c=document.getElementById('game');window.__rec=[];window.__recOn=true;
 const loop=()=>{if(!window.__recOn)return;window.__rec.push([performance.now(),c.toDataURL('image/jpeg',0.95)]);requestAnimationFrame(loop);};requestAnimationFrame(loop);return true;})()`);

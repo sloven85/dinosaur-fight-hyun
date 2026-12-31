@@ -19,6 +19,8 @@ export interface GameSettings {
   fullscreen: boolean;
   /** 싸우는 화면 바닥의 키 안내. */
   keyGuide: boolean;
+  /** 아케이드를 깨지 않아도 1인 대전의 공룡·경기장을 모두 연다. */
+  unlockAll: boolean;
   /**
    * 키 재지정. 키는 `bindings.ts`의 bindingKeyFor(player, action)`(예: "1.light")를 쓴다.
    * 비어 있으면 기본 매핑을 쓴다.
@@ -39,6 +41,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   vibration: true,
   fullscreen: false,
   keyGuide: true,
+  unlockAll: false,
   keyMapping: {},
 };
 
@@ -87,6 +90,7 @@ export function sanitizeSettings(raw: unknown): GameSettings {
     fullscreen:
       typeof value.fullscreen === 'boolean' ? value.fullscreen : DEFAULT_SETTINGS.fullscreen,
     keyGuide: typeof value.keyGuide === 'boolean' ? value.keyGuide : DEFAULT_SETTINGS.keyGuide,
+    unlockAll: typeof value.unlockAll === 'boolean' ? value.unlockAll : DEFAULT_SETTINGS.unlockAll,
     keyMapping: sanitizeKeyMapping(value.keyMapping),
   };
 }

@@ -137,7 +137,7 @@ async function main() {
   await waitScene('TitleScene', 15000);
   await sleep(800);
   await advance('TitleScene', 'ModeScene');
-  await key('ArrowDown');           // 2인 대전
+  await key('ArrowDown'); await key('ArrowDown');           // 2인 대전
   await advance('ModeScene', 'CharacterSelectScene');
   await key('KeyD');                // 1P를 2번 칸으로 → 티라노
   await key('KeyF');

@@ -2,6 +2,7 @@ import type { AudioManager } from '../audio/AudioManager';
 import type { InputManager } from '../input/InputManager';
 import type { AssetLoader } from '../rendering/AssetLoader';
 import type { Scene } from '../scenes/Scene';
+import type { ProgressStore } from './progress';
 import type { Session } from './session';
 import type { SettingsStore } from './settings';
 
@@ -14,6 +15,8 @@ export interface GameContext {
   readonly audio: AudioManager;
   /** 계획서 2절 어른용 설정(난이도·도움 설정·저장). */
   readonly settings: SettingsStore;
+  /** 아케이드 진행과 잠금. */
+  readonly progress: ProgressStore;
   setScene(scene: Scene): void;
   /** 일시정지 요청(예: 대전 중 Esc). 실제 중단은 Game 루프가 처리한다. */
   requestPause(): void;
