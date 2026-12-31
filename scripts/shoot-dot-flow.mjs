@@ -219,7 +219,7 @@ async function main() {
   await open(mirrorUrl);
   await advance('TitleScene', 'ModeScene');
   await sleep(300);
-  await key('ArrowDown');           // 2인 대전
+  await key('ArrowDown'); await key('ArrowDown');           // 2인 대전
   await advance('ModeScene', 'CharacterSelectScene');
   await key('KeyD');                // 1P 같은 칸으로
   await key('KeyF');

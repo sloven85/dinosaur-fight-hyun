@@ -1,0 +1,259 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { GameContext } from '../core/GameContext';
+import { PROGRESS_STORAGE_KEY, ProgressStore, STARTERS, arcadeStrength } from '../core/progress';
+import { createSession } from '../core/session';
+import { SettingsStore } from '../core/settings';
+import { CHARACTERS, STAGES, getStage } from '../data';
+import { PROLOGUE, ROUTES, SHORT_NAMES, TRUE_ENDING, type StoryScript } from '../data/story';
+import { AUDIO_TRACKS } from '../audio/tracks';
+import type { AssetLoader } from '../rendering/AssetLoader';
+import { drawArcadeSelect, drawUnlockScreen } from '../rendering/pixel/ArcadeScreens';
+import { drawStoryScreen, stateAfter, CAPTION_WIDTH, wrapLine } from '../rendering/pixel/StoryShow';
+import { Match } from '../combat/Match';
+import type { Scene } from './Scene';
+import { currentStrength, openArcade, startRoute, winFight } from './arcadeFlow';
+import { BattleScene } from './BattleScene';
+import { CharacterSelectScene } from './CharacterSelectScene';
+import { StageSelectScene } from './StageSelectScene';
+import { StoryScene } from './StoryScene';
+
+const SCRIPTS: [string, StoryScript][] = [
+  ['처음', PROLOGUE], ['끝', TRUE_ENDING],
+  ...ROUTES.flatMap((route) => route.fights.flatMap((fight, i): [string, StoryScript][] => [
+    [`${route.id} ${i + 1} 앞`, fight.before], [`${route.id} ${i + 1} 뒤`, fight.after],
+  ])),
+];
+
+function memory(first: Record<string, string> = {}) {
+  const data = { ...first };
+  return { data, getItem: (key: string) => data[key] ?? null, setItem: (key: string, value: string) => { data[key] = value; } };
+}
+
+const loader = { image: () => null, loadImage: async () => null, loadJson: async () => null, resolve: (path: string) => path } as unknown as AssetLoader;
+
+function world(progress = new ProgressStore(null)) {
+  const pressed = new Set<string>(), held = new Set<string>();
+  const scenes: Scene[] = [];
+  const context = {
+    session: createSession(), progress, settings: new SettingsStore(null), assets: loader,
+    audio: { playBgm: vi.fn(), stopBgm: vi.fn(), playSfx: vi.fn() },
+    input: {
+      anyPressed: (action: string) => pressed.has(action), isPressed: (player: number, action: string) => player === 0 && pressed.has(action),
+      anyHeld: (action: string) => held.has(action), isHeld: () => false, padIndex: () => null, currentKeyMapping: {},
+    },
+    setScene: (scene: Scene) => { scenes.push(scene); scene.enter(context as unknown as GameContext); },
+  };
+  const id = () => (scenes.at(-1) as unknown as { sceneId: string } | undefined)?.sceneId;
+  const tick = (n = 1) => { for (let i = 0; i < n; i++) scenes.at(-1)?.update(1 / 60, context as unknown as GameContext); };
+  /** 이야기·열림 화면을 확인만 눌러 끝까지 본다. */
+  const watch = (stop: string) => { pressed.add('confirm'); for (let i = 0; i < 9000 && id() !== stop; i++) tick(); pressed.clear(); };
+  return { context: context as unknown as GameContext, pressed, held, scenes, id, tick, watch };
+}
+
+describe('아케이드 대본', () => {
+  it('열두 판에서 처음 세 공룡 말고는 모두 한 번씩만 만난다', () => {
+    const rivals = ROUTES.flatMap((route) => route.fights.map((fight) => fight.rival));
+    expect(rivals).toHaveLength(12);
+    expect(new Set(rivals).size).toBe(12);
+    for (const route of ROUTES) expect(route.fights.slice(0, 3).map((fight) => fight.rival)).toEqual(route.unlocks);
+  });
+
+  it.each(SCRIPTS)('%s: 나오는 이름·소리·자리가 맞고 대사가 풍선 세 줄을 넘지 않는다', (_name, script) => {
+    const sounds = new Set(AUDIO_TRACKS.map((track) => track.id));
+    expect(getStage(script.stage).id).toBe(script.stage);
+    script.beats.forEach((beat, i) => {
+      const { actors } = stateAfter(script, i + 1);
+      for (const id of [beat.who, ...Object.keys({ ...beat.pose, ...beat.to, ...beat.face, ...beat.emote }), ...(beat.hop ?? [])]) {
+        if (id) expect(actors, `${i}번째 박자의 ${id}`).toHaveProperty(id);
+      }
+      if (beat.who) {
+        expect(SHORT_NAMES[beat.who]).toBeTruthy();
+        expect(actors[beat.who].x, `${i}번째 박자: 화면 밖에서 말함`).toBeGreaterThan(60);
+        expect(actors[beat.who].x).toBeLessThan(580);
+      }
+      if (beat.text) expect(wrapLine(beat.text, beat.who ? undefined : CAPTION_WIDTH).length, beat.text).toBeLessThanOrEqual(beat.who ? 3 : 2);
+      else expect(beat.hold).toBeGreaterThan(0);
+      if (beat.sound) expect(sounds.has(beat.sound), beat.sound).toBe(true);
+    });
+  });
+
+  it('모든 장면이 정수 도트 격자에 그려진다', () => {
+    const bad: string[] = [];
+    let label = '';
+    const g = new Proxy({ canvas: {} } as Record<string, unknown>, {
+      get: (store, key) => (key in store ? store[key as string] : (...args: unknown[]) => {
+        if (key === 'fillRect' && args.some((value) => !Number.isInteger(value))) bad.push(`${label} ${args.join()}`);
+        if (['arc', 'fillText', 'roundRect'].includes(String(key))) bad.push(`${label} ${String(key)}`);
+      }),
+      set: (store, key, value) => { store[key as string] = value; return true; },
+    }) as unknown as CanvasRenderingContext2D;
+    for (const [name, script] of SCRIPTS) script.beats.forEach((_, index) => {
+      for (const beatTime of [0, 0.13, 0.4, 2]) {
+        label = `${name} ${index}`;
+        drawStoryScreen(g, { loader, script, index, beatTime, time: index + beatTime, skip: 0.4, background: { renderArt: () => false }, guides: [] });
+      }
+    });
+    drawArcadeSelect(g, { loader, index: 3, routes: [{ cleared: true, won: 1 }, { cleared: false, won: 2 }, { cleared: false, won: 0 }], buttons: ['가'], time: 1.3 });
+    drawUnlockScreen(g, { loader, stages: ['snow'], characters: [], time: 0.1 });
+    drawUnlockScreen(g, { loader, stages: [], characters: ROUTES[0].unlocks, time: 2 });
+    expect(bad).toEqual([]);
+  });
+});
+
+describe('아케이드 진행', () => {
+  it('세 이야기를 모두 깨면 공룡 12종과 경기장 8곳이 정확히 다 열린다', () => {
+    const progress = new ProgressStore(null);
+    expect([...progress.characters()]).toEqual([...STARTERS]);
+    expect([...progress.stages()]).toEqual(['jungle']);
+    let stages = 1;
+    ROUTES.forEach((route, n) => {
+      route.fights.forEach((_, fight) => { stages += progress.recordWin(route.id, fight).stages.length; });
+      expect(progress.characters().size).toBe(3 + 3 * (n + 1));
+    });
+    expect(stages).toBe(STAGES.length);
+    expect(progress.characters().size).toBe(CHARACTERS.length);
+    expect(progress.allCleared).toBe(true);
+  });
+
+  it('저장한 진행을 이어 읽고, 깬 이야기를 다시 해도 잠기지 않는다', () => {
+    const storage = memory();
+    const first = new ProgressStore(storage);
+    ROUTES[0].fights.forEach((_, fight) => first.recordWin('power', fight));
+    expect(first.recordWin('power', 0)).toEqual({ stages: [], characters: [] });
+    const again = new ProgressStore(storage);
+    expect(again.isCleared('power')).toBe(true);
+    expect(again.fightIndex('power')).toBe(1);
+    expect(again.characters().size).toBe(6);
+  });
+
+  it('저장값이 깨졌거나 저장이 막혀도 처음부터 시작한다', () => {
+    const quiet = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    for (const text of ['{', '3', '{"cleared":5,"at":{"power":99,"guard":-1,"wit":"2"}}']) {
+      const progress = new ProgressStore(memory({ [PROGRESS_STORAGE_KEY]: text }));
+      expect(progress.clearedCount).toBe(0);
+      expect(progress.fightIndex('power')).toBe(0);
+    }
+    const blocked = new ProgressStore({ getItem: () => null, setItem: () => { throw new Error('막힘'); } });
+    expect(blocked.recordWin('power', 0).stages).toEqual([]);
+    expect(blocked.fightIndex('power')).toBe(1);
+    quiet.mockRestore();
+  });
+
+  it('깬 이야기가 늘수록 세지고, 두 번 넘게 지면 약해진다', () => {
+    expect(arcadeStrength('easy', 0, 0)).toEqual({ difficulty: 'easy', cpuTempo: 0.85, cpuHealth: 1 });
+    expect(arcadeStrength('easy', 2, 0).difficulty).toBe('normal');
+    expect(arcadeStrength('easy', 0, 1)).toEqual(arcadeStrength('easy', 0, 0));
+    expect(arcadeStrength('easy', 0, 3).cpuHealth).toBeLessThan(arcadeStrength('easy', 0, 2).cpuHealth);
+    const weak = new Match('cpu', ['tyrannosaurus', 'triceratops'], undefined, { duel: true, cpuHealth: 0.5 });
+    expect(weak.p2.health).toBe(Math.round(weak.p2.data.baseHealth * 0.5));
+    expect(weak.p1.health).toBe(weak.p1.data.baseHealth);
+  });
+});
+
+describe('아케이드 흐름', () => {
+  it('처음 이야기부터 진짜 엔딩까지 끊기지 않고 이어진다', () => {
+    const { context, scenes, id, watch } = world();
+    openArcade(context);
+    expect(id()).toBe('StoryScene');
+    watch('ArcadeSelectScene');
+    expect(context.progress.prologueSeen).toBe(true);
+    for (const route of ROUTES) {
+      startRoute(context, route.id);
+      for (const fight of route.fights) {
+        watch('VsScene');
+        expect(context.session.characters).toEqual([route.hero, fight.rival]);
+        expect(context.session.stage).toBe(fight.stage);
+        winFight(context);
+      }
+      watch('ArcadeSelectScene');
+      expect(context.progress.isCleared(route.id)).toBe(true);
+      expect(context.session.arcade).toBeNull();
+    }
+    expect(context.progress.endingSeen).toBe(true);
+    expect(scenes.filter((scene) => (scene as unknown as { sceneId: string }).sceneId === 'UnlockScene')).toHaveLength(7 + 3);
+  });
+
+  it('하던 판부터 잇고, 같은 이야기를 다시 할 때 자기 자신은 세기에 넣지 않는다', () => {
+    const { context } = world();
+    context.progress.recordWin('guard', 0);
+    startRoute(context, 'guard');
+    expect(context.session.arcade).toEqual({ route: 'guard', fight: 1, losses: 0 });
+    ROUTES[1].fights.forEach((_, fight) => context.progress.recordWin('guard', fight));
+    expect(currentStrength(context)?.cpuTempo).toBe(0.85);
+  });
+
+  it('지면 같은 판에 다시 도전하고 진 횟수가 쌓이며, 이기면 뒷이야기로 간다', () => {
+    const { context, scenes, id, pressed, tick } = world();
+    Object.assign(context.input, { consumeDebugToggle: () => false });
+    startRoute(context, 'guard');
+    const finish = (winner: 0 | 1) => {
+      const battle = scenes.at(-1) as unknown as { match: Match; spriteStage: unknown };
+      battle.spriteStage = { sampleMotion: () => {}, step: () => {}, dispose: () => {} };
+      battle.match.phase = 'matchOver';
+      battle.match.matchWinner = winner;
+      tick();
+    };
+    context.setScene(new BattleScene());
+    finish(1);
+    expect(id()).toBe('ResultScene');
+    expect(context.session.arcade).toEqual({ route: 'guard', fight: 0, losses: 1 });
+    expect(context.progress.fightIndex('guard')).toBe(0);
+    tick(); pressed.add('confirm'); tick(); pressed.clear();
+    expect(id()).toBe('BattleScene');
+    finish(1);
+    expect(currentStrength(context)?.cpuHealth).toBeLessThan(1);
+    context.setScene(new BattleScene());
+    finish(0);
+    expect(id()).toBe('StoryScene');
+    expect(context.progress.fightIndex('guard')).toBe(1);
+  });
+
+  it('확인은 글자를 먼저 다 보여 주고, 취소를 길게 누르면 건너뛴다', () => {
+    const { context, pressed, held, tick } = world();
+    const done = vi.fn();
+    const scene = new StoryScene(PROLOGUE, done);
+    context.setScene(scene);
+    const look = scene as unknown as { index: number; started: boolean };
+    tick(260);
+    expect(look.started).toBe(true);
+    pressed.add('confirm'); tick(); expect(look.index).toBeLessThanOrEqual(1);
+    pressed.clear(); held.add('cancel'); tick(30); expect(done).not.toHaveBeenCalled();
+    held.clear(); tick(); held.add('cancel'); tick(60);
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('1인 대전 잠금', () => {
+  const pick = (mode: 'cpu' | 'versus', unlockAll: boolean) => {
+    const { context, pressed, tick, scenes } = world();
+    context.session.mode = mode;
+    context.settings.update({ unlockAll });
+    context.setScene(new CharacterSelectScene());
+    (scenes[0] as unknown as { picks: { cursor: number }[] }).picks[0].cursor = CHARACTERS.length - 1;
+    pressed.add('confirm'); tick();
+    return (scenes[0] as unknown as { picks: { locked: boolean }[] }).picks[0].locked;
+  };
+  it('안 연 공룡은 1인 대전에서만 막히고, 모두 열기를 켜면 풀린다', () => {
+    expect(pick('cpu', false)).toBe(false);
+    expect(pick('cpu', true)).toBe(true);
+    expect(pick('versus', false)).toBe(true);
+  });
+  it('컴퓨터도 열린 공룡 가운데서만 고른다', () => {
+    for (let round = 0; round < 12; round++) {
+      const { context, pressed, tick, id } = world();
+      context.session.mode = 'cpu';
+      context.setScene(new CharacterSelectScene());
+      pressed.add('confirm'); tick(); pressed.clear(); tick(60);
+      expect(id()).toBe('StageSelectScene');
+      expect(STARTERS).toContain(context.session.characters[1]);
+    }
+  });
+  it('안 연 경기장은 고를 수 없다', () => {
+    const { context, pressed, tick, id, scenes } = world();
+    context.session.mode = 'cpu';
+    context.setScene(new StageSelectScene());
+    (scenes[0] as unknown as { cursor: number }).cursor = 1;
+    pressed.add('confirm'); tick();
+    expect(id()).toBe('StageSelectScene');
+  });
+});
