@@ -17,6 +17,8 @@ export interface GameSettings {
   vibration: boolean;
   /** 계획서 2절 어른용 설정: 전체화면. 실패해도 창 모드로 계속한다. */
   fullscreen: boolean;
+  /** 싸우는 화면 바닥의 키 안내. */
+  keyGuide: boolean;
   /**
    * 키 재지정. 키는 `bindings.ts`의 bindingKeyFor(player, action)`(예: "1.light")를 쓴다.
    * 비어 있으면 기본 매핑을 쓴다.
@@ -36,6 +38,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   screenShake: true,
   vibration: true,
   fullscreen: false,
+  keyGuide: true,
   keyMapping: {},
 };
 
@@ -83,6 +86,7 @@ export function sanitizeSettings(raw: unknown): GameSettings {
     vibration: typeof value.vibration === 'boolean' ? value.vibration : DEFAULT_SETTINGS.vibration,
     fullscreen:
       typeof value.fullscreen === 'boolean' ? value.fullscreen : DEFAULT_SETTINGS.fullscreen,
+    keyGuide: typeof value.keyGuide === 'boolean' ? value.keyGuide : DEFAULT_SETTINGS.keyGuide,
     keyMapping: sanitizeKeyMapping(value.keyMapping),
   };
 }

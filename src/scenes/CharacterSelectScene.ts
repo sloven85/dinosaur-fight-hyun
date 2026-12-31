@@ -2,6 +2,7 @@ import { CHARACTERS, getMove, type CharacterData } from '../data';
 import type { Action } from '../input/actions';
 import { PLAYERS } from '../input/InputManager';
 import { BaseScene } from './BaseScene';
+import { guideKeys } from './guideKeys';
 import { ModeScene } from './ModeScene';
 import { StageSelectScene } from './StageSelectScene';
 import { moveGridIndex } from '../ui/menu';
@@ -127,6 +128,7 @@ export class CharacterSelectScene extends BaseScene {
         cpuMode ? '1인 대전' : '2인 대전',
       ],
       twoPlayer: !cpuMode,
+      guides: guideKeys(this.context),
     });
     if (this.showingMoves) {
       const players = cpuMode ? [0 as const] : [0 as const, 1 as const];
