@@ -174,7 +174,7 @@ describe('캐릭터 선택: 난이도·도움 표시(죽은 인자 제거)', () 
         picks: [{ cursor: 0, locked: false }, { cursor: 1, locked: false }],
         hovered: null,
         settings,
-        twoPlayer: false,
+        twoPlayer: false, guides: [],
       });
       return calls.length;
     };

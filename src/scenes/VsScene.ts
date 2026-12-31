@@ -2,11 +2,13 @@ import { getCharacter, getStage } from '../data';
 import type { GameContext } from '../core/GameContext';
 import { loadCharacterAssets, type CharacterAssets } from '../rendering/CharacterAssets';
 import { BaseScene } from './BaseScene';
+import { guideKeys } from './guideKeys';
 import { BattleScene } from './BattleScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
 import { drawVsScreen } from '../rendering/pixel/PixelScreens';
 
-const HOLD_SECONDS = 2.2;
+/** 키 안내를 읽을 시간을 준다. 확인을 누르면 바로 넘어간다. */
+const HOLD_SECONDS = 4.5;
 
 /** VS 화면. 이 사이에 두 캐릭터의 스프라이트를 미리 불러온다(계획서 14절 AssetLoader). */
 export class VsScene extends BaseScene {
@@ -102,6 +104,7 @@ export class VsScene extends BaseScene {
       p1: { id: p1.id, name: p1.name },
       p2: { id: p2.id, name: p2.name },
       stage: stage.name,
+      guides: guideKeys(this.context),
       progress: Math.min(1, this.elapsed / HOLD_SECONDS),
       status: this.loadFailed
         ? '그림을 불러오지 못했습니다 · 확인: 다시 시도 · 취소: 캐릭터 선택'

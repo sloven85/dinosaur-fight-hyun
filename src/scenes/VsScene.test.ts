@@ -83,7 +83,7 @@ describe('VS asset readiness gate', () => {
     expect(context.setScene).not.toHaveBeenCalled();
     mocks.load.mockImplementation(async (_loader, id) => sprite(id));
     pressed.add('confirm'); scene.update(0.02, context); pressed.clear();
-    await flush(); scene.update(2.3, context);
+    await flush(); scene.update(4.6, context);
     expect(context.setScene).toHaveBeenCalledWith(expect.any(BattleScene));
   });
 

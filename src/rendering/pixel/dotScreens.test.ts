@@ -4,6 +4,8 @@ import type { AssetLoader } from '../AssetLoader';
 import {
   RESULT_GROUND_Y, drawModeScreen, drawPauseScreen, drawResultScreen, drawSelectScreen, drawSettingsScreen, drawStageScreen, drawTitleScreen, drawVsScreen,
 } from './PixelScreens';
+import type { GuideKeys } from './KeyGuide';
+import { KEYBOARD_BINDINGS } from '../../input/bindings';
 import { drawMovesScreen, moveRows } from './MovesScreen';
 import { dotTextWidth } from './PixelStyle';
 import { drawPixelCallout, drawPixelHud } from './PixelHud';
@@ -16,6 +18,8 @@ import type { CharacterAssets } from '../CharacterAssets';
 import type { RigData } from '../rig';
 import { ROUND_INTRO_FRAMES, FIXED_DT } from '../../core/constants';
 import { ScriptInput } from '../../combat/ScriptInput';
+
+const GUIDES: GuideKeys[] = [{ player: 0, binding: KEYBOARD_BINDINGS[0], pad: false }, { player: 1, binding: KEYBOARD_BINDINGS[1], pad: true }];
 
 /**
  * "화면 전체가 도트인가" 게이트 (정종길 님 8073841 "메뉴·선택 화면 전부 옛날 것").
@@ -108,7 +112,7 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
         special: '대포효', speed: 3, power: 4, toughness: 5,
       },
       settings: ['난이도 보통', '도움 꺼짐', '2인 대전'],
-      twoPlayer: true,
+      twoPlayer: true, guides: GUIDES,
     });
     assertDotOnly(calls, '캐릭터 선택');
   });
@@ -129,7 +133,7 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
       loader,
       p1: { id: CHARACTERS[0].id, name: CHARACTERS[0].name },
       p2: { id: CHARACTERS[1].id, name: CHARACTERS[1].name },
-      stage: '정글', progress: 0.5, status: '확인 버튼으로 바로 시작',
+      guides: GUIDES, stage: '정글', progress: 0.5, status: '확인 버튼으로 바로 시작',
     });
     assertDotOnly(calls, 'VS');
   });
@@ -181,7 +185,7 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
     const { ctx, calls } = recorder();
     drawPauseScreen(ctx, {
       loader, items: ['계속하기', '캐릭터 다시 고르기', '메인 화면으로'], index: 0,
-      title: '일시정지', detail: '', confirming: null, confirmIndex: 0,
+      title: '일시정지', detail: '', confirming: null, confirmIndex: 0, guides: GUIDES,
     });
     assertDotOnly(calls, '일시정지');
   });
@@ -209,6 +213,7 @@ describe('전투 HUD·연출 글자도 도트', () => {
     const { ctx, calls } = recorder();
     drawPixelHud(ctx, 1920, 1080, {
       p1: match.p1, p2: match.p2, timeLeft: 45, difficulty: 'easy', assist: false,
+      guides: GUIDES.map((keys) => ({ keys, held: (a) => a === 'light' })),
       sprites: dotSprites(fakeLoader()),
     });
     assertDotOnly(calls, 'HUD');

@@ -9,6 +9,7 @@ import { SceneManager } from '../scenes/SceneManager';
 import { TitleScene } from '../scenes/TitleScene';
 import { PauseMenu } from '../ui/pauseMenu';
 import { CharacterSelectScene } from '../scenes/CharacterSelectScene';
+import { guideKeys } from '../scenes/guideKeys';
 import { drawPauseScreen } from '../rendering/pixel/PixelScreens';
 import { drawMovesScreen } from '../rendering/pixel/MovesScreen';
 import { PAUSE_ITEMS } from '../ui/pauseMenu';
@@ -117,6 +118,7 @@ export class Game {
         detail: pauseReasonText(this.input.pauseReason),
         confirming,
         confirmIndex: this.pauseMenu.confirmIndex,
+        guides: guideKeys(this.scenes.context),
       });
     }
 
