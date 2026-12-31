@@ -28,6 +28,7 @@ import {
 } from '../core/settings';
 import type { GameMode } from '../core/session';
 import { finisherStop, isFinisher } from './combos';
+import { roomBehind } from './grabs';
 import { closing, contactWindows, overlapPoint } from './contactBeat';
 import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
@@ -81,6 +82,8 @@ export interface MatchEvent {
   boxAtContact?: Rect;
   grip?: 'catch' | 'release';
   dot?: { x: number; y: number; projectile: boolean; move: AttackKind };
+  /** 잡기로 던진 순간. 불꽃을 그려진 몸 위치에 터뜨린다. */
+  thrown?: boolean;
   /** fx = 기술 스크립트가 낸 화면 연출(흔들림·먼지·충격파·물보라·번쩍). stun = 기절 시작. */
   type: 'hit' | 'guard' | 'ko' | 'fx' | 'stun' | 'special';
   fx?: 'shake' | 'dust' | 'shockwave' | 'splash' | 'flash' | 'slash' | 'feathers';
@@ -585,7 +588,7 @@ export class Match {
       }
       // 전신 도트는 파츠처럼 턱이 따로 늘어나지 않는다. 물고 흔드는 폭만 제한한다.
       const offset = holder.attack?.move.id === 'grab'
-        ? holder.hurtFront + target.hurtFront * .72 + (hold.x - 190) * .5
+        ? (holder.hurtFront + target.hurtFront * .72) * (holder.attack.script?.grabForward ? Math.max(0.6, hold.x < 0 ? -hold.x : hold.x) : hold.x)
         : holder.duel && holder.data.id === 'tyrannosaurus'
         ? holder.hurtFront + target.hurtFront * 0.47 + (hold.x - 190) * 0.28
         : holder.bodyFront + hold.x;
@@ -685,6 +688,7 @@ export class Match {
           defender.state = 'held';
           defender.heldBy = attacker;
           attacker.holding = defender;
+          run.grabForward = attack.move.id === 'grab' && !roomBehind(attacker, defender);
           if (attacker.duel && attack.move.id === 'triceratops_heavy') {
             // Reserve room for separation *and* the facing change before the throw.
             const dir = attacker.facing, gap = (this.pushWidth(attacker)+this.pushWidth(defender))/2;
@@ -777,16 +781,19 @@ export class Match {
             const target = attacker.holding;
             if (!target) break;
             attacker.releaseHold();
-            if (!run.hornLift && event.behind) {
+            const grabbed = attack.move.id === 'grab', behind = event.behind && !run.grabForward;
+            target.thrown = grabbed;
+            if (!run.hornLift && !grabbed && event.behind) {
               target.x = attacker.x - attacker.facing * (attacker.bodyWidth * 0.5);
             }
-            const dir = event.behind ? -attacker.facing : attacker.facing;
+            const dir = behind ? -attacker.facing : attacker.facing;
             target.health = Math.max(0, target.health - Math.round(event.damage * attacker.data.damageScale));
             target.launch(dir * event.vx, event.vy, event.knockdown);
             attacker.meter = Math.min(MAX_METER, attacker.meter + METER_ON_HIT);
             const rect = attacker.duel ? target.hurtbox() : undefined;
             this.pushHitEvent(attacker, target, attack.move.kind, false, dir as 1 | -1, undefined,
               rect ? { x:(rect.left+rect.right)/2, y:(rect.top+rect.bottom)/2, projectile:false, move:attack.move.kind } : undefined, true, rect);
+            if (grabbed) this.events[this.events.length - 1].thrown = true;
             break;
           }
           case 'swap': {

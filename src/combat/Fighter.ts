@@ -152,6 +152,8 @@ export class Fighter {
   fallenFrames = 0;
   /** 공중에서 떨어져 넘어졌는지(선 채로 넘어진 것과 그림이 다르다). 연출 전용. */
   fellFromAir = false;
+  /** 잡기로 던져져 날아가는 중(떨어질 때 크게 울린다). */
+  thrown = false;
   /** 띄워져 날아가는 동안의 경과 프레임(0 = 날아가는 중 아님). 연출 전용. */
   airTumble = 0;
   stunFrames = 0;
@@ -330,7 +332,7 @@ export class Fighter {
     this.hitstunFrames = this.hitstopFrames = this.invulnFrames = this.specialFlashFrames = 0;
     this.kbFrames = this.kbPerFrame = this.vx = this.vy = 0;
     this.pendingKnockdown = this.fallenFrames = this.airTumble = this.stunFrames = this.guardFrames = 0;
-    this.fellFromAir = false; this.dashFrames = this.leapFrames = this.leapPerFrame = 0;
+    this.fellFromAir = this.thrown = false; this.dashFrames = this.leapFrames = this.leapPerFrame = 0;
     this.bufferedAttack = null; this.bufferFrames = 0;
     this.inputLeft = this.inputRight = this.inputUp = this.inputUpHeld = this.inputDown = false;
     this.gliding = false;
@@ -888,7 +890,7 @@ export class Fighter {
     this.vx = 0;
     this.pendingKnockdown = 0;
     this.fallenFrames = 0;
-    this.fellFromAir = false;
+    this.fellFromAir = this.thrown = false;
     this.airTumble = 0;
     this.stunFrames = 0;
     this.guardFrames = 0;

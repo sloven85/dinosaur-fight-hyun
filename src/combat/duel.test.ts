@@ -6,6 +6,7 @@ import { emptyAssets } from '../rendering/CharacterAssets';
 import { Match } from './Match';
 import { NULL_INPUT } from './Fighter';
 import { quickLight } from './duel';
+import { GRAB_CATCH, GRAB_THROW, GRABS } from './grabs';
 
 const rigs = new Map(CHARACTERS.map(({ id }) => [id, { ...emptyAssets(id),
   rig: JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) }]));
@@ -92,6 +93,28 @@ it('잡기 단추: 혼자 눌러도 잡고, 조금 일찍 눌러도 움직일 �
   expect(m.p1.attack?.move.id).not.toBe('grab');
   for (let i=0;i<8;i++) tick();
   expect(m.p1.attack?.move.id).toBe('grab');
+});
+
+it.each(CHARACTERS.map(c => c.id))('%s 잡기: 0.5초 붙잡았다가 한 번 던지고, 등 뒤가 막히면 앞으로 던진다', id => {
+  for (const side of [1,-1]) for (const player of [0,1]) for (const wall of [false,true]) {
+    const m = duel(id, 'carnotaurus', side), tick = controller(m, player);
+    const a = m.fighters[player], d = m.fighters[1-player], dir = a.facing;
+    if (wall) { const move = (dir === 1 ? 60 + a.bodyFront : 1860 - a.bodyFront) - a.x; a.x += move; d.x += move; }
+    const health = d.maxHealth;
+    let held = 0, damage = 0, thuds = 0, last = d.health;
+    tick('grab');
+    for (let i=0;i<110;i++) {
+      tick(); if (d.heldBy === a) held++;
+      if (d.health < last) { damage++; expect(d.thrown).toBe(true); last = d.health; }
+      thuds += m.consumeEvents().filter(e => e.fx === 'shake').length;
+    }
+    expect(held).toBe(GRAB_THROW - GRAB_CATCH);
+    expect(damage).toBe(1);
+    expect(d.health).toBeLessThan(health);
+    expect(thuds).toBe(GRABS[a.data.id].thuds.length);
+    expect(Math.sign(d.x - a.x) === dir).toBe(!GRABS[a.data.id].over || wall);
+    expect([a.state, d.state, a.y, d.y]).toEqual(['idle','idle',0,0]);
+  }
 });
 
 it('헛잡기와 버튼 유지: 다른 공격으로 바뀌거나 재발동하지 않는다', () => {

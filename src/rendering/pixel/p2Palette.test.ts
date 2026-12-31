@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { emptyAssets } from '../CharacterAssets';
 import { SpriteClock } from './SpeciesSprite';
 import { SpriteStage } from './SpriteStage';
+import { poseSpan } from './GrabMotion';
 import { impactPoint } from './ImpactDots';
 import { closing, contactWindows } from '../../combat/contactBeat';
 import { contactArt } from './DuelMotion';
@@ -220,7 +221,7 @@ it('실전 최소 간격: 12×12 양방향 7기술의 접촉·회수 및 양팔�
         if(atk && (events.length || atk.move.kind==='special' || atk.move.id==='therizinosaurus_heavy')) {
           const p=stage['poses'].get(a)!;
           const f=atk.frame,cell=p.frame.source;
-          for(const pose of stage['poses'].values()) minTop=Math.min(minTop,pose.y-pose.frame.anchor.y*4);
+          for(const pose of stage['poses'].values()) minTop=Math.min(minTop,pose.y+(Math.abs(pose.lean??0)>.75?poseSpan(pose)[0]:-pose.frame.anchor.y)*4);
           if(minTop < -808) throw Error('HUD overlap '+id);
           if(atk.move.id==='therizinosaurus_heavy' && ((f>=11 && f<=14 && !cell.includes('_04')) || (f>=21 && f<=24 && !cell.includes('_05')))) throw Error('Second cut '+cell);
           if(atk.move.id==='ankylosaurus_special' && (cell.startsWith('counter_')!==(rawT>=100 && !!atk.script?.countered))) throw Error('Counter pose '+cell);

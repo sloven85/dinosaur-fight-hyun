@@ -1,5 +1,6 @@
 import { comboName, type ComboRoute } from '../../combat/combos';
 import { getCharacter, getMove } from '../../data';
+import { GRABS } from '../../combat/grabs';
 import { buildKeyboardBindings, keyCodeLabel, type KeyMapping } from '../../input/bindings';
 import type { AssetLoader } from '../AssetLoader';
 import { dotSprites, PORTRAIT_SIZE } from './DotSprites';
@@ -40,7 +41,7 @@ export function moveRows(id: string): MoveRow[] {
       name: comboName(id, route),
     })),
     { buttons: ['special'], name: getMove(getCharacter(id).moves.special).name },
-    { buttons: ['grab'], name: '붙잡아 던지기' },
+    { buttons: ['grab'], name: GRABS[id].name },
   ];
 }
 

@@ -10,6 +10,7 @@ import {
 import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
 import { contactOffsetArt } from './ContactAlign';
 import { ceiling, outline, strike, support, type Pose } from './DuelMotion';
+import { flightPose, grabPose } from './GrabMotion';
 import { drawCrestFlare, showFor } from './Showcase';
 import { uniqueTips } from './UniqueTips';
 import { inkAt, projectileInk, shotNames, type Mask } from './InkCollision';
@@ -288,6 +289,12 @@ export class SpriteStage {
       if (point) this.contacts.set(d.player, point);
     }
     for (const pose of this.poses.values()) ceiling(pose);
+    for (const f of match.fighters) {
+      const d = match.fighters[1 - f.player], p = this.poses.get(f), target = this.poses.get(d);
+      if (!p || !target) continue;
+      const at = grabPose(f, d, p, target) ?? flightPose(d, target);
+      if (at) this.contacts.set(d.player, at);
+    }
   }
   private readonly panel = document.createElement('section');
   private readonly status = document.createElement('p');

@@ -67,6 +67,8 @@ const commands:Record<string,number[]>={smash:[52,53,54,55,56,57,58,59],rush:[2,
   grab:[60,61,62,63,64,65,66,67],rise:[60,62,56,57,56,64,58,67]};
 /** 머리가 둘로 보이거나 꼬리가 손처럼 보이는 그림은 같은 공룡의 다른 자세로 대신한다. */
 const swaps:Record<string,Record<number,number>>={pachycephalosaurus:{54:31,55:24},stegosaurus:{56:18,57:19}};
+/** 잡을 때 꼬리로 찌르지 않고 머리를 내밀게 한다. */
+const grabSwaps:Record<string,Record<number,number>>={stegosaurus:{64:63,65:63},ankylosaurus:{64:63,65:63}};
 const jawHeights=[43,51,60,68,76,85,93,102];
 const paths=new WeakMap<NonNullable<Fighter['attack']>,{x:number;y:number;frame:number;row:number;lean:number;px:number;py:number}>();
 const supports=new WeakMap<SpriteFrame,Map<number,number>>();
@@ -106,7 +108,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const atk=a.attack!,{move:m,frame:t,script:r}=atk,s=m.script!,id=m.id;
   const {step,wind,h,back}=beat(m,t),g=s.grab,kind=m.kind==='light'?0:m.kind==='heavy'?1:2;
   const art=comboArt(id);
-  const cmd=art?.poses??commands[id]?.map(f=>swaps[a.data.id]?.[f]??f),counter=id==='ankylosaurus_special'&&r?.countered;
+  const cmd=art?.poses??commands[id]?.map(f=>(id==='grab'?grabSwaps:swaps)[a.data.id]?.[f]??f),counter=id==='ankylosaurus_special'&&r?.countered;
   const {frames,clips}=p.assets.manifest;
   const path=paths.get(atk)??{x:0,y:0,frame:-1,row:3,lean:0,px:a.x,py:a.y};
   let k=step;
@@ -114,9 +116,9 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   if(id==='therizinosaurus_heavy'&&t>=11&&t<=24)k=t<21?4:5;
   if(id==='tyrannosaurus_special'&&t>=22&&t<33)k=t<27?4:5;
   if(id==='ankylosaurus_special')k=counter?(t<109?Math.floor((t-100)*4/9):step):t>84?(t<91?6:7):step;
-  if(id==='grab'||id==='pteranodon_special'){
-    if(a.holding)k=t<(id==='grab'?16:48)?4:5;
-    else if(g&&t>=g.to+1) k=t<(r?.grabbed?(id==='grab'?27:86):g.miss+6)?6:7;
+  if(id==='pteranodon_special'){
+    if(a.holding)k=t<48?4:5;
+    else if(g&&t>=g.to+1) k=t<(r?.grabbed?86:g.miss+6)?6:7;
   }
   const active=t>=h.from&&t<=h.to;
   if((cmd||id==='therizinosaurus_special') && active)k=4;
