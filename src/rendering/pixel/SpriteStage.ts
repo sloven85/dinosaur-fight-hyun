@@ -10,6 +10,8 @@ import {
 import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
 import { contactOffsetArt } from './ContactAlign';
 import { ceiling, outline, strike, support, type Pose } from './DuelMotion';
+import { DashTrail, bracePose, dashPose } from './DashMotion';
+import { diveDepth, divePose, drawFoam, drawPool } from './DiveMotion';
 import { flightPose, grabPose } from './GrabMotion';
 import { drawCrestFlare, showFor } from './Showcase';
 import { uniqueTips } from './UniqueTips';
@@ -149,6 +151,8 @@ export class SpriteStage {
   }
   sampleMotion(match:Match) {this.prepare(match);this.sampled=true;}
 
+  private readonly trails = [new DashTrail(), new DashTrail()];
+
   private pan = 0;
   get cornerPan(): number { return this.pan; }
 
@@ -236,7 +240,7 @@ export class SpriteStage {
       const clock = this.clocks[f.player];
       const sample = sampleFighter(assets.manifest, f, clock);
       const { frames, clips } = assets.manifest;
-      const p = { assets, frame: frames[sample.frame], x: f.x, y: f.y, dir:f.facing };
+      const p: Pose = { assets, frame: frames[sample.frame], x: f.x, y: f.y, dir:f.facing };
       const other = match.fighters[1 - f.player];
       if (f.state === 'hit' && f.onGround) {
         const age = clock.read(f).tick;
@@ -263,6 +267,8 @@ export class SpriteStage {
         // Fixed grip on the chest instead of cycling through unrelated airborne silhouettes.
         p.frame = frames[clips.flail.frames[0]];
       }
+      dashPose(f, p);
+      bracePose(f, p);
       this.poses.set(f, p);
     }
     // Wind-down and counter stances supply the pose that incoming attacks
@@ -279,6 +285,7 @@ export class SpriteStage {
         p.y -= Math.round(lift) * PIXEL_ART_SCALE;
       }
       const point = strike(f, d, p, target);
+      divePose(f, p);
       if (point) this.contacts.set(d.player, point);
     }
     for (const pose of this.poses.values()) ceiling(pose);
@@ -482,6 +489,7 @@ export class SpriteStage {
       this.round = match.roundNumber;
       this.pan = 0;
       this.clocks.forEach((c) => c.reset());
+      this.trails.forEach((t) => t.clear());
     }
     match.fighters.forEach((f, i) => {
       this.clocks[i].step(f, frozen[i]);
@@ -490,6 +498,7 @@ export class SpriteStage {
     });
     if(!this.sampled)this.prepare(match);
     this.sampled=false;
+    match.fighters.forEach((f, i) => { if (!frozen[i]) this.trails[i].step(f, this.poses.get(f)); });
     if (match.phase === 'roundOver') this.stageResult(match);
     else this.impactRoots = [];
     this.updatePan();
@@ -556,8 +565,9 @@ export class SpriteStage {
     const feetY = groundY + (pose?.y ?? fighter.y);
     g.save();
     g.translate((pose?.x ?? fighter.x)-fighter.x, 0);
-    renderShadow(g, fighter, groundY);
+    if (!diveDepth(fighter)) renderShadow(g, fighter, groundY);
     g.restore();
+    if (pose) drawPool(g, fighter, pose.x, groundY);
     const folder = this.folderFor(fighter);
     const assets = folder ? this.species.get(folder) : null;
     if (!assets) {
@@ -586,7 +596,25 @@ export class SpriteStage {
     // 링 72×10아트px, 위쪽을 접지선(=feetY)에 맞추고 두 발 중앙에 둔다.
     if (this.mirror) drawGroundRing(g, drawX, feetY, color, scale);
     // 2P는 포장 단계에서 뽑아 둔 팔레트 시트로 같은 프레임을 그린다(모양·크기 동일).
+    for (const { pose: past, alpha } of this.trails[fighter.player].visible()) {
+      g.save();
+      g.globalAlpha *= alpha;
+      drawSpriteFrame(g, past.assets, past.frame, past.x, groundY + past.y, past.dir ?? 1, scale, fighter.useAlternatePalette, past.lean, past.sole);
+      g.restore();
+    }
+    const diving = !!pose && diveDepth(fighter) > 0;
+    if (diving) {
+      // 물 아래로 내려간 몸은 보이지 않는다.
+      g.save();
+      g.beginPath();
+      g.rect(drawX - 2000, groundY - 2000, 4000, 2000);
+      g.clip();
+    }
     drawSpriteFrame(g, pose?.assets ?? assets, frame, drawX, feetY, pose?.dir??fighter.facing, scale, fighter.useAlternatePalette, lean, sole);
+    if (diving) {
+      g.restore();
+      drawFoam(g, fighter, drawX, groundY);
+    }
     if (show) {
       const [u, v] = uniqueTips.dilophosaurus_heavy[0];
       drawCrestFlare(g, fighter, drawX + u * scale * fighter.facing, feetY + v * scale);

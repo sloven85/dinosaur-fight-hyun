@@ -699,6 +699,16 @@ export class Match {
           this.canBeTouched(defender) &&
           defender.state !== 'held' &&
           gripBox && rectsOverlap(reach, defender.hurtbox());
+        // 낚아채는 특수기(프테라)는 막을 수 있다. 막히면 붙잡지 못하고 그대로 날아오른다.
+        if (touch && gripBox && attack.move.kind === 'special' && defender.isGuarding(attacker)) {
+          run.grabResolved = true;
+          const damage = Math.max(attack.move.damage, ...(script.events ?? []).map((e) => (e.type === 'throw' ? e.damage : 0)));
+          attack.frame = grab.miss;
+          attacker.applyScriptFrame();
+          this.applyDamage(attacker, defender, { damage, knockback: 160, hitstun: 24, hitstop: 8 }, 'special', true,
+            defender.x >= attacker.x ? 1 : -1, false, undefined, undefined, gripBox);
+          continue;
+        }
         if (touch && gripBox) {
           const capturedHurt=defender.hurtbox();
           if (attacker.duel) {

@@ -18,6 +18,7 @@ export interface AudioElementLike {
   currentTime: number;
   play(): Promise<void> | void;
   pause(): void;
+  load?(): void;
   addEventListener?(type: string, listener: () => void): void;
 }
 
@@ -53,8 +54,11 @@ export class AudioManager {
     private readonly availablePaths: ReadonlySet<string> | null = null,
   ) {}
 
-  /** 음원 목록을 미리 만들어 둔다(실패한 항목은 무음으로 남는다). */
-  preload(): void {
+  /**
+   * 음원 목록을 미리 만들어 둔다(실패한 항목은 무음으로 남는다).
+   * wait이면 목록만 만들고, 받는 것은 startLoading()이나 첫 재생 때로 미룬다.
+   */
+  preload(wait = false): void {
     const byPath = new Map<string, { element: AudioElementLike; ids: string[] }>();
     for (const track of AUDIO_TRACKS) {
       if (this.elements.has(track.id)) continue;
@@ -68,13 +72,16 @@ export class AudioManager {
       }
       const element = this.factory(this.resolve(track.path));
       if (!element) continue;
-      element.preload = 'auto';
+      element.preload = wait ? 'none' : 'auto';
       element.loop = track.kind === 'bgm';
       element.volume = this.volumeValue;
       const entry = { element, ids: [track.id] };
       byPath.set(track.path, entry);
       const markReady = () => {
+        const first = !this.readyIds.has(entry.ids[0]);
         for (const id of entry.ids) this.readyIds.add(id);
+        // 음악은 늦게 도착할 수 있으므로, 기다리던 곡이면 도착하는 대로 튼다.
+        if (first && this.currentBgmId && entry.ids.includes(this.currentBgmId)) this.playBgm(this.currentBgmId);
       };
       try {
         element.addEventListener?.('canplaythrough', markReady);
@@ -84,6 +91,17 @@ export class AudioManager {
       }
       this.elements.set(track.id, element);
     }
+  }
+
+  /** 미뤄 둔 음원을 받기 시작한다(그림을 먼저 받은 뒤 부른다). */
+  startLoading(): void {
+    for (const element of new Set(this.elements.values())) this.fetch(element);
+  }
+
+  private fetch(element: AudioElementLike): void {
+    if (element.preload !== 'none') return;
+    element.preload = 'auto';
+    element.load?.();
   }
 
   get status(): AudioStatus {

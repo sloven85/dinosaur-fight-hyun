@@ -1,3 +1,4 @@
+import { DashTrail } from './DashMotion';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { emptyAssets } from '../CharacterAssets';
 import { SpriteClock } from './SpeciesSprite';
@@ -195,7 +196,7 @@ it('실전 최소 간격: 12×12 양방향 7기술의 접촉·회수 및 양팔�
       if(scenario==='far') { a.x=960-850*side;d.x=960+850*side;a.clampToArena();d.clampToArena(); }
       // Exercise the production pose solver, without a DOM or the debug panel.
       const stage:SpriteStage=Object.assign(Object.create(SpriteStage.prototype),{byCharacter:folders,species:sheets,
-        masks,poses:new Map(),contacts:new Map(),clocks:[new SpriteClock(),new SpriteClock()],panel:{style:{display:'none'}}});
+        masks,poses:new Map(),contacts:new Map(),clocks:[new SpriteClock(),new SpriteClock()],trails:[new DashTrail(),new DashTrail()],panel:{style:{display:'none'}}});
       stage.bindCollision(m);
       let seen=0;
       let guards=0,confirmed=false,minTop=0,invalid=0;

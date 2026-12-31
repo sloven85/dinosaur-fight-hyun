@@ -6,6 +6,9 @@ import { guideKeys } from './guideKeys';
 import { BattleScene } from './BattleScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
 import { drawVsScreen } from '../rendering/pixel/PixelScreens';
+import { PixelBackground } from '../rendering/pixel/PixelBackground';
+import { VS_BEATS } from '../rendering/pixel/VsShow';
+import { SPECIES_VOICE } from '../audio/tracks';
 
 /** 키 안내를 읽을 시간을 준다. 확인을 누르면 바로 넘어간다. */
 const HOLD_SECONDS = 4.5;
@@ -18,6 +21,9 @@ export class VsScene extends BaseScene {
   private characterAssets: [CharacterAssets, CharacterAssets] | null = null;
   private disposed = false;
   private loadFailed = false;
+  /** 화면 연출용 시간. 다시 불러오기를 해도 되감지 않는다. */
+  private showTime = 0;
+  private backdrop: PixelBackground | null = null;
 
   enter(context: GameContext): void {
     super.enter(context);
@@ -25,7 +31,7 @@ export class VsScene extends BaseScene {
     if (typeof location !== 'undefined' && location.search.includes('mirror=1')) {
       context.session.characters[1] = context.session.characters[0];
     }
-    this.elapsed = 0;
+    this.elapsed = this.showTime = 0;
     this.characterAssets = null;
     this.disposed = false;
     this.loadFailed = false;
@@ -34,6 +40,15 @@ export class VsScene extends BaseScene {
 
   exit(): void {
     this.disposed = true;
+    this.backdrop?.dispose();
+    this.backdrop = null;
+  }
+
+  /** 화면에 맞춰 쾅 소리와 두 공룡의 울음을 낸다. */
+  private playCues(before: number, now: number): void {
+    const cues: [number, string][] = [[VS_BEATS.slam, 'meteor_impact']];
+    this.context.session.characters.forEach((id, i) => cues.push([VS_BEATS.roar[i], SPECIES_VOICE[id]]));
+    for (const [at, sound] of cues) if (before < at && now >= at) this.context.audio?.playSfx(sound);
   }
 
   private async preload(context: GameContext): Promise<void> {
@@ -72,6 +87,8 @@ export class VsScene extends BaseScene {
 
   protected tick(dt: number): void {
     this.elapsed += dt;
+    this.playCues(this.showTime, this.showTime + dt);
+    this.showTime += dt;
     if (this.context.input.anyPressed('cancel')) {
       this.context.setScene(new CharacterSelectScene());
       return;
@@ -105,7 +122,9 @@ export class VsScene extends BaseScene {
       p2: { id: p2.id, name: p2.name },
       stage: stage.name,
       guides: guideKeys(this.context),
-      progress: Math.min(1, this.elapsed / HOLD_SECONDS),
+      stageId: stage.id,
+      background: this.backdrop ??= new PixelBackground(this.context.assets),
+      time: this.showTime,
       status: this.loadFailed
         ? '그림을 불러오지 못했습니다 · 확인: 다시 시도 · 취소: 캐릭터 선택'
         : this.characterAssets ? '확인 버튼으로 바로 시작' : '캐릭터 준비 중…',

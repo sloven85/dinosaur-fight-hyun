@@ -353,6 +353,11 @@ const BOARD_PATH: Record<UiBoard, string> = {
  */
 const BOARD_BLOCK: Record<UiBoard, number> = { title: 2, menu: 1, select: 1, stage: 1 };
 
+/** 보드 그림을 미리 받는다. 화면에 들어가기 전에 불러 둬야 빈 배경이 보이지 않는다. */
+export async function warmBoards(loader: AssetLoader): Promise<void> {
+  await loader.loadImages(Object.values(BOARD_PATH));
+}
+
 const boardCache = new Map<UiBoard, CanvasImageSource | null>();
 const boardPending = new Set<UiBoard>();
 
