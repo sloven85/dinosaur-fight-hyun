@@ -3,7 +3,7 @@ import { STAGES, getCharacter, getStage } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
 import { PORTRAIT_SIZE, dotSprites } from './DotSprites';
 import { STAGE_THUMBS, board, tabRow } from './PixelScreens';
-import { DOT, DOT_K_UI, box, inDotGrid, panel, text, textCenter } from './PixelStyle';
+import { DOT, DOT_K_UI, box, inDotGrid, panel, text, textCenter, title } from './PixelStyle';
 import { drawSunStone } from './StoryShow';
 
 const W = 640, H = 360;
@@ -23,8 +23,8 @@ export function drawArcadeSelect(g: CanvasRenderingContext2D, view: ArcadeSelect
   const sprites = dotSprites(view.loader);
   inDotGrid(g, DOT_K_UI, (c) => {
     board(c, view.loader, 'stage', DOT.shade);
-    box(c, 0, 0, W, H, 'rgba(8, 14, 16, 0.5)');
-    box(c, 0, 0, W, 62, 'rgba(10, 21, 18, 0.86)');
+    box(c, 0, 0, W, H, 'rgba(18, 13, 28, 0.5)');
+    box(c, 0, 0, W, 62, 'rgba(18, 13, 28, 0.86)');
     text(c, '태양의 돌을 찾아서', 24, 14, { size: 20, color: DOT.gold });
     const whole = view.routes.every((route) => route.cleared);
     text(c, whole ? '조각을 모두 찾았어요! 이야기는 언제든 다시 할 수 있어요' : '주인공을 골라 조각을 찾아 주세요', 24, 42, { size: 12, color: DOT.white });
@@ -38,7 +38,7 @@ export function drawArcadeSelect(g: CanvasRenderingContext2D, view: ArcadeSelect
     ROUTES.forEach((route, i) => {
       const x = 15 + i * (CARD_W + 14), selected = view.index === i, state = view.routes[i];
       const middle = x + CARD_W / 2;
-      panel(c, x, CARD_Y, CARD_W, CARD_H, { fill: selected ? DOT.panel : DOT.deep, top: selected ? DOT.gold : DOT.stone, side: DOT.ink, border: selected ? DOT.gold : DOT.ink });
+      panel(c, x, CARD_Y, CARD_W, CARD_H, { fill: selected ? DOT.panel : DOT.deep, top: selected ? DOT.gold : DOT.stone, border: selected ? DOT.gold : DOT.ink });
       if (selected) box(c, x + 2, CARD_Y + 2, CARD_W - 4, 2, DOT.gold);
       textCenter(c, route.title, middle, CARD_Y + 18, { size: 16, color: selected ? DOT.gold : DOT.white });
       textCenter(c, route.note, middle, CARD_Y + 36, { size: 11, color: DOT.dim });
@@ -59,7 +59,7 @@ export function drawArcadeSelect(g: CanvasRenderingContext2D, view: ArcadeSelect
       textCenter(c, label, middle, CARD_Y + 187, { size: 11, color: state.cleared ? DOT.gold : DOT.white });
       textCenter(c, `${state.cleared ? '열림' : '깨면'}: ${route.unlocks.map((id) => SHORT_NAMES[id]).join('·')}`, middle, CARD_Y + 202, { size: 11, color: DOT.moss });
     });
-    box(c, 0, 292, W, 68, 'rgba(10, 21, 18, 0.86)');
+    box(c, 0, 292, W, 68, 'rgba(18, 13, 28, 0.86)');
     tabRow(c, view.buttons.map((label) => ({ label })), view.index - ROUTES.length, W / 2, 300, 26);
     textCenter(c, '좌우로 고르기 · 아래로 이야기 다시 보기 · 확인 선택', W / 2, 344, { size: 11, color: DOT.dim });
   });
@@ -72,14 +72,14 @@ export function drawUnlockScreen(g: CanvasRenderingContext2D, view: UnlockView):
   const sprites = dotSprites(view.loader);
   inDotGrid(g, DOT_K_UI, (c) => {
     board(c, view.loader, 'stage', DOT.shade);
-    box(c, 0, 0, W, H, 'rgba(8, 14, 16, 0.72)');
+    box(c, 0, 0, W, H, 'rgba(18, 13, 28, 0.88)');
     // 가운데서 천천히 도는 빛살.
     for (let i = 0; i < 16; i++) {
       const angle = (i / 16) * Math.PI * 2 + view.time * 0.4;
       for (let d = 90; d < 330; d += 6) box(c, Math.round(W / 2 + Math.cos(angle) * d), Math.round(178 + Math.sin(angle) * d * 0.6), 3, 3, 'rgba(242, 193, 78, 0.28)');
     }
     const friends = view.characters.length > 0;
-    textCenter(c, friends ? '새 친구가 열렸어요!' : '새 경기장이 열렸어요!', W / 2, 52, { size: 24, color: DOT.gold, weight: 2 });
+    title(c, friends ? '새 친구가 열렸어요!' : '새 경기장이 열렸어요!', W / 2, 46, 36, DOT.white, { align: 'center', two: DOT.gold, rim: 3 });
     const pop = Math.max(0, Math.round(26 * (1 - view.time / 0.25)));
     if (friends) view.characters.forEach((id, i) => {
       const x = W / 2 + (i - (view.characters.length - 1) / 2) * 196;
@@ -90,7 +90,7 @@ export function drawUnlockScreen(g: CanvasRenderingContext2D, view: UnlockView):
     });
     else view.stages.forEach((id, i) => {
       const x = W / 2 + (i - (view.stages.length - 1) / 2) * 200, order = STAGES.findIndex((stage) => stage.id === id);
-      panel(c, x - 92, 116 + pop, 184, 118, { fill: DOT.ink, top: DOT.gold, side: DOT.goldDark, border: DOT.gold });
+      panel(c, x - 92, 116 + pop, 184, 118, { fill: DOT.ink, top: DOT.gold, border: DOT.gold });
       const thumbs = view.loader.image(STAGE_THUMBS);
       // 미니 사진(56×34)을 정수 3배로 키운다.
       if (thumbs) c.drawImage(thumbs, order * 56, 0, 56, 34, x - 84, 124 + pop, 168, 102);

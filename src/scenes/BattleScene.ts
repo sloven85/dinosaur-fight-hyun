@@ -10,14 +10,14 @@ import { BaseScene } from './BaseScene';
 import { guideKeys } from './guideKeys';
 import { currentStrength, winFight } from './arcadeFlow';
 import { ResultScene } from './ResultScene';
-import { drawText, fillRoundRect } from '../ui/draw';
+import { drawText } from '../ui/draw';
 import { COLORS, FONTS } from '../ui/theme';
 import type { SpriteStage } from '../rendering/pixel/SpriteStage';
 import { drawPixelCallout, drawPixelHud } from '../rendering/pixel/PixelHud';
 import { dotSprites } from '../rendering/pixel/DotSprites';
 import { ComboShow } from '../rendering/pixel/ComboShow';
 import { ImpactDots } from '../rendering/pixel/ImpactDots';
-import { DOT, DOT_K_BATTLE } from '../rendering/pixel/PixelStyle';
+import { DOT, DOT_K_BATTLE, DOT_K_UI, box, inDotScale, title } from '../rendering/pixel/PixelStyle';
 
 /** 컷인 초상 자르기 크기(아트 px). 배율 4로 그려 화면 416px. */
 const CUTIN_PORTRAIT_ART = 104;
@@ -402,9 +402,9 @@ export class BattleScene extends BaseScene {
     this.drawDotCutinPortrait(g, fighter, fromLeft, px);
     g.restore();
     g.rotate(fromLeft ? 0.08 : -0.08);
-    drawText(g, fighter.attack?.move.name ?? '', px + (fromLeft ? 220 : -220), 0, {
-      font: FONTS.heading,
-      color: '#ffffff',
+    // 기술 이름은 다른 전투 글자와 같은 글씨로, 띠 위에 똑바로 쓴다.
+    inDotScale(g, DOT_K_UI, () => {
+      title(g, fighter.attack?.move.name ?? '', (px + (fromLeft ? 220 : -220)) / DOT_K_UI, 0, 34, DOT.white, { align: 'center', rim: 3 });
     });
     g.restore();
   }
@@ -429,8 +429,8 @@ export class BattleScene extends BaseScene {
     g.save();
     g.imageSmoothingEnabled = false;
     if (!fromLeft) g.scale(-1, 1);
-    fillRoundRect(g, left - 18, top - 18, dw + 36, dh + 36, 18, DOT.ink);
-    fillRoundRect(g, left - 9, top - 9, dw + 18, dh + 18, 12, DOT.panel);
+    box(g, left - 18, top - 18, dw + 36, dh + 36, DOT.ink);
+    box(g, left - 9, top - 9, dw + 18, dh + 18, fromLeft ? DOT.p1 : DOT.p2);
     g.drawImage(dot.image, dot.sx, dot.sy, dot.sw, dot.sh, left, top, dw, dh);
     g.restore();
   }
@@ -559,7 +559,7 @@ export class BattleScene extends BaseScene {
     const { phase, phaseFrames } = this.match;
     if (phase === 'intro') {
       const fight = phaseFrames >= 55;
-      drawPixelCallout(g, width, height, fight ? '시작!' : `라운드 ${this.match.roundNumber}`, '', fight ? DOT.p1 : DOT.gold);
+      drawPixelCallout(g, width, height, fight ? '시작!' : `라운드 ${this.match.roundNumber}`, fight ? DOT.p1 : DOT.gold);
       return;
     }
     if (phase === 'matchOver') {

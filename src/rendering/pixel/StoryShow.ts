@@ -162,7 +162,7 @@ function drawEmote(c: CanvasRenderingContext2D, mood: string, x: number, y: numb
   const icon = mood === 'heart' ? HEART : mood === 'sweat' ? DROP : null;
   if (!icon) {
     if (mood === '...') for (let i = -1; i <= 1; i++) box(c, x + i * 6 - 1, y - 1, 3, 3, DOT.ink);
-    else textCenter(c, mood, x, y, { size: 14, color: mood === '!' ? DOT.p1 : DOT.p2, weight: 2 });
+    else textCenter(c, mood, x, y, { size: 14, color: mood === '!' ? DOT.p1 : DOT.p2 });
     return;
   }
   icon.forEach((row, r) => [...row].forEach((dot, i) => { if (dot === '#') box(c, x - 7 + i * 2, y - 6 + r * 2, 2, 2, mood === 'heart' ? DOT.p1 : DOT.p2); }));
@@ -272,7 +272,7 @@ function drawTyped(c: CanvasRenderingContext2D, lines: string[], letters: number
   lines.forEach((line, i) => {
     const shown = line.slice(0, Math.max(0, left));
     left -= line.length;
-    if (shown.trim()) text(c, shown, centered ? Math.round(x - dotTextWidth(line, LINE_SIZE) / 2) : x, y + i * LINE_GAP, { size: LINE_SIZE, color });
+    if (shown.trim()) text(c, shown, centered ? Math.round(x - dotTextWidth(line, LINE_SIZE, true) / 2) : x, y + i * LINE_GAP, { size: LINE_SIZE, color, body: true });
   });
 }
 
@@ -285,9 +285,9 @@ function drawNext(c: CanvasRenderingContext2D, view: StoryView, value: string, x
 /** 해설: 화면 위쪽 자막. */
 function drawCaption(c: CanvasRenderingContext2D, view: StoryView, value: string): void {
   const lines = balancedLines(value, CAPTION_WIDTH), h = lines.length * LINE_GAP + 17;
-  const w = Math.max(...lines.map((line) => dotTextWidth(line, LINE_SIZE))) + 48;
+  const w = Math.max(...lines.map((line) => dotTextWidth(line, LINE_SIZE, true))) + 48;
   const x = Math.round((W - w) / 2), y = 44;
-  panel(c, x, y, w, h, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.gold });
+  panel(c, x, y, w, h, { fill: DOT.deep, top: DOT.shade, border: DOT.gold });
   drawTyped(c, lines, Math.floor(view.beatTime * LETTERS_PER_SECOND), W / 2, y + 11, DOT.gold, true);
   drawNext(c, view, value, x + w - 18, y + h - 11, DOT.white);
 }
@@ -296,7 +296,7 @@ function drawCaption(c: CanvasRenderingContext2D, view: StoryView, value: string
 function drawBubble(c: CanvasRenderingContext2D, view: StoryView, beat: Beat, id: string, actor: ActorState): void {
   const value = beat.text ?? '', lines = balancedLines(value, LINE_WIDTH);
   const name = SHORT_NAMES[id], nameW = dotTextWidth(name, 13) + 16;
-  const w = Math.max(nameW + 40, Math.max(...lines.map((line) => dotTextWidth(line, LINE_SIZE))) + 40);
+  const w = Math.max(nameW + 40, Math.max(...lines.map((line) => dotTextWidth(line, LINE_SIZE, true))) + 40);
   const h = lines.length * LINE_GAP + 19;
   const mouth = Math.round(actor.x + actor.face * 44);
   const x = Math.max(10, Math.min(W - w - 10, Math.round((mouth + actor.x) / 2 - w / 2)));
@@ -312,7 +312,7 @@ function drawBubble(c: CanvasRenderingContext2D, view: StoryView, beat: Beat, id
     box(c, at - 2, y + h - 2 + i * 2, wide, 2, DOT.ink);
     if (wide > 4) box(c, at, y + h - 2 + i * 2, wide - 4, 2, DOT.white);
   }
-  panel(c, x + 10, y - 11, nameW, 19, { fill: DOT.panel, top: DOT.panelTop, side: DOT.ink, border: DOT.ink });
+  panel(c, x + 10, y - 11, nameW, 19, { fill: DOT.panel, top: DOT.panelTop });
   textCenter(c, name, x + 10 + nameW / 2, y - 2, { size: 13, color: DOT.gold });
   drawTyped(c, lines, Math.floor(view.beatTime * LETTERS_PER_SECOND), x + 16, y + 14, DOT.ink);
   drawNext(c, view, value, x + w - 17, y + h - 11, DOT.p1);

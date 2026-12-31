@@ -22,7 +22,7 @@ describe('연속기 연출', () => {
     show.add(hit({ combo: 'LL', moveId: 'velociraptor_LL', moveName: '이음', streak: 2 }), 900);
     expect(show.title).toBeUndefined();
     show.add(hit({ combo: 'LLH', moveId: move.id, moveName: move.name, streak: 3 }), 900);
-    expect(show.title).toBe(`${move.name}!`);
+    expect(show.title).toBe(move.name);
     for (let i = 0; i < BANNER_LIFE; i++) show.tick();
     expect(show.title).toBeUndefined();
   });

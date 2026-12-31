@@ -206,3 +206,16 @@ class DotSpriteSet implements DotSpritesApi {
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
+
+/** 작은 칸에 머리 전체가 들어가게 초상을 3분의 2로 그린다(640×360 격자에서 도트 한 칸 = 화면 2px). */
+export function drawFace(
+  g: CanvasRenderingContext2D, sprites: DotSpritesApi, id: string, x: number, y: number, size: number, alternate = false, flip = false,
+): boolean {
+  const zoom = 2 / 3;
+  g.save();
+  g.translate(flip ? x + size : x, y);
+  g.scale(flip ? -zoom : zoom, zoom);
+  const drawn = sprites.drawPortrait(g, id, 0, 0, Math.floor(size / zoom), alternate);
+  g.restore();
+  return drawn;
+}

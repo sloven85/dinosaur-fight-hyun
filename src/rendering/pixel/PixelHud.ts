@@ -1,21 +1,14 @@
 /**
- * 전투 HUD 도트 버전 — 체력바·이름표·초상·게이지·라운드 점·타이머·감정.
- *
- * 전투 화면은 아트 1px = 화면 4px 계약(2026-10-29)을 그대로 쓴다. HUD도 같은 격자,
- * 480×270 아트 좌표 위에 그린다. 둥근 막대·그라디언트 없이 4px 블록 눈금으로 채운다.
- *
- * 기존판(공개 베타)과 같은 정보를 같은 자리에 둔다 — 도트판이 더 낮으면 안 된다(정종길 님 8108869):
- *  - 라운드 승수 점은 0승에서도 보이도록 8아트px + 어두운 테두리 + 밝은 빈 색을 쓴다.
- *  - 감정은 얼굴 아이콘 + 문구(활기·보통·지침)를 함께 쓴다.
- *  - 게이지가 꽉 차면 '특수기 준비' 문구를 게이지 옆에 쓴다.
+ * 전투 정보 — 얼굴·이름·체력·게이지·이긴 판·남은 시간·키 안내, 그리고 라운드 글자.
+ * 640×360 격자에 비스듬한 띠로 그린다. 1P 자리를 정하고 2P는 거울처럼 뒤집는다.
  */
 import type { Action } from '../../input/actions';
 import type { Fighter } from '../../combat/Fighter';
 import { MAX_METER, ROUNDS_TO_WIN, SHOVE_COST } from '../../core/constants';
 import { EMOTION_LABELS, emotionFor, type Emotion } from '../../combat/emotion';
 import { drawKeyStrip, type GuideKeys } from './KeyGuide';
-import type { DotSpritesApi } from './DotSprites';
-import { DOT, DOT_K_BATTLE, box, dither, dotTextHeight, inDotGrid, outline, panel, text, textCenter } from './PixelStyle';
+import { drawFace, type DotSpritesApi } from './DotSprites';
+import { DOT, DOT_K_UI, box, dotTextWidth, inDotGrid, slab, title } from './PixelStyle';
 
 export interface HudView {
   result?: string;
@@ -33,21 +26,21 @@ export interface HudView {
   sprites: DotSpritesApi;
 }
 
-const VIEW_W = 480;
-const VIEW_H = 270;
-/** Upper limit, not a painted band. Messages share the meter row. */
-export const HUD_BAND_H = 24;
+const VIEW_W = 640;
+const VIEW_H = 360;
+/** 전투 정보가 차지하는 위쪽 높이. */
+export const HUD_BAND_H = 58;
+const LEAN = 0.5;
+const BAR = { x: 44, y: 11, w: 238, h: 17 } as const;
+const METER = { x: 48, y: 30, w: 122, h: 8 } as const;
 
-/** 라운드 점: 8아트px(=화면 32px) 정사각형 + 1px 테두리 — 기존판 24px 원보다 크다. */
-export const ROUND_PIP_SIZE = 8;
+export const ROUND_PIP_SIZE = 9;
 export const ROUND_PIP_GAP = 4;
-/** 0승 점도 배경과 구분되게 밝은 빈 색을 쓴다(예전 hpBack은 띠 색과 거의 같았다). */
 export const ROUND_PIP_EMPTY = DOT.stone;
 export const ROUND_PIP_WON = DOT.gold;
-/** 라운드 점이 놓이는 행(아트 px). 이름표 줄과 같은 높이다. */
-export const ROUND_PIP_Y = 14;
-/** 라운드 점 묶음이 붙는 x(체력바 안쪽 끝 = 1P 198 / 2P 282에서 시작). */
-const PIP_ANCHOR = 210;
+export const ROUND_PIP_Y = 30;
+/** 이긴 판 표시의 안쪽 끝. */
+const PIP_ANCHOR = 276;
 
 /** 게이지가 꽉 찼을 때만 나오는 문구. */
 export const SPECIAL_READY_LABEL = '특수기 준비';
@@ -86,165 +79,86 @@ export function roundPipRects(wins: number, mirrored: boolean): PipRect[] {
   }));
 }
 
-/** 4px 블록 눈금 막대(도트). 오른쪽 정렬이면 오른쪽에서 채운다. */
-function blockBar(
-  g: CanvasRenderingContext2D,
-  x: number, y: number, w: number, h: number,
-  ratio: number, color: string, mirrored: boolean,
-  trail = 0,
-): void {
-  box(g, x, y, w, h, DOT.ink);
-  box(g, x + 1, y + 1, w - 2, h - 2, DOT.hpBack);
-  const clamped = Math.max(0, Math.min(1, ratio));
-  const inner = w - 2;
-  const filled = Math.round(inner * clamped);
-  const lost = Math.round(inner * trail) - filled;
-  if (lost > 0) box(g, mirrored ? x + 1 + inner - filled - lost : x + 1 + filled,
-    y + 1, lost, h - 2, DOT.p1);
-  const block = 4;
-  const count = Math.floor(filled / block);
-  for (let i = 0; i < count; i++) {
-    const bx = mirrored ? x + 1 + inner - (i + 1) * block : x + 1 + i * block;
-    box(g, bx, y + 1, block - 1, h - 2, color);
-  }
-  // 남은 자투리도 한 블록(끝이 뚝 끊겨 보이지 않게).
-  const rest = filled - count * block;
-  if (rest > 0) {
-    const bx = mirrored ? x + 1 + inner - filled : x + 1 + count * block;
-    box(g, bx, y + 1, rest, h - 2, color);
-  }
+/** 1P 자리에 그릴 띠. 2P면 좌우로 뒤집는다. */
+function side(g: CanvasRenderingContext2D, mirrored: boolean, x: number, y: number, w: number, h: number, color: string): void {
+  if (w <= 0) return;
+  // slab은 위쪽이 오른쪽으로 밀리므로, 뒤집을 때는 기울기도 반대로 준다.
+  if (mirrored) slab(g, VIEW_W - x - w, y, w, h, color, -LEAN);
+  else slab(g, x, y, w, h, color, LEAN);
 }
 
-function portrait(
-  g: CanvasRenderingContext2D,
-  sprites: DotSpritesApi,
-  id: string,
-  x: number, y: number, size: number,
-  alternate: boolean,
-  accent: string,
-): void {
-  panel(g, x, y, size, size, { fill: DOT.shade, top: DOT.stone, side: DOT.ink, border: DOT.ink });
-  if (!sprites.drawPortrait(g, id, x + 2, y + 2, size - 4, alternate)) {
-    box(g, x + 2, y + 2, size - 4, size - 4, DOT.panel);
-  }
-  box(g, x, y + size - 3, size, 3, accent);
-}
+/** 체력이 줄수록 초록 → 노랑 → 빨강. */
+const HP_INKS: Record<Emotion, readonly [string, string]> = {
+  energetic: [DOT.hp, '#c4ff8a'], steady: [DOT.gold, '#ffe9a0'], tired: [DOT.hpLow, '#ffb09a'],
+};
 
-/** 라운드 점: 어두운 테두리를 먼저 깔고 안을 채운다(0승 점도 띠와 구분된다). */
-function roundPips(g: CanvasRenderingContext2D, wins: number, mirrored: boolean): void {
-  for (const pip of roundPipRects(wins, mirrored)) {
-    box(g, pip.x, pip.y, pip.w, pip.h, DOT.ink);
-    box(g, pip.x + 1, pip.y + 1, pip.w - 2, pip.h - 2, pip.filled ? ROUND_PIP_WON : ROUND_PIP_EMPTY);
-    if (pip.filled) box(g, pip.x + 1, pip.y + 1, pip.w - 2, 1, DOT.parchment);
-  }
-}
-
-export function drawPixelHud(g: CanvasRenderingContext2D, width: number, height: number, view: HudView): void {
-  if (width % DOT_K_BATTLE !== 0) return;
-  void height;
+export function drawPixelHud(g: CanvasRenderingContext2D, width: number, _height: number, view: HudView): void {
+  if (width % DOT_K_UI !== 0) return;
   const { p1, p2, sprites } = view;
   sprites.request(p1.data.id);
   sprites.request(p2.data.id);
 
-  /** 기준 x를 2P에서 좌우 반전한다(1P 왼쪽 정렬 ↔ 2P 오른쪽 정렬). */
-  const edge = (mirrored: boolean, x: number, w = 0): number => (mirrored ? VIEW_W - x - w : x);
-  const anchor = (mirrored: boolean, x: number): number => (mirrored ? VIEW_W - x : x);
+  inDotGrid(g, DOT_K_UI, (c) => {
+    for (const [fighter, mirrored, accent] of [[p1, false, DOT.p1], [p2, true, DOT.p2]] as const) {
+      const strip = (x: number, y: number, w: number, h: number, color: string): void => side(c, mirrored, x, y, w, h, color);
+      const ratio = Math.max(0, Math.min(1, fighter.health / fighter.maxHealth));
+      const inner = BAR.w - 4, lost = Math.max(ratio, Math.min(1, view.trail?.[fighter.player] ?? 0));
+      const [fill, shine] = HP_INKS[emotionFor(ratio)];
+      strip(BAR.x, BAR.y, BAR.w, BAR.h, DOT.ink);
+      strip(BAR.x + 2, BAR.y + 2, inner, BAR.h - 4, DOT.hpBack);
+      strip(BAR.x + 2, BAR.y + 2, Math.round(inner * lost), BAR.h - 4, DOT.white);
+      strip(BAR.x + 2, BAR.y + 2, Math.round(inner * ratio), BAR.h - 4, fill);
+      strip(BAR.x + 7, BAR.y + 2, Math.round(inner * ratio) - 5, 4, shine);
 
-  inDotGrid(g, DOT_K_BATTLE, (c) => {
-    const sides = [
-      { fighter: p1, mirrored: false, accent: DOT.p1 },
-      { fighter: p2, mirrored: true, accent: DOT.p2 },
-    ] as const;
+      // 게이지: 절반을 넘으면 막는 중에 밀쳐낼 수 있고, 가득 차면 금색으로 바뀐다.
+      const ready = fighter.isMeterFull(), full = METER.w - 2;
+      strip(METER.x, METER.y, METER.w, METER.h, DOT.ink);
+      strip(METER.x + 1, METER.y + 1, Math.round(full * Math.min(1, fighter.meter / MAX_METER)), METER.h - 2, ready ? DOT.gold : DOT.meter);
+      if (ready) strip(METER.x + 3, METER.y + 1, full - 4, 2, DOT.white);
+      strip(METER.x + Math.round(full * SHOVE_COST / MAX_METER), METER.y, 2, METER.h, fighter.meter >= SHOVE_COST ? DOT.white : DOT.stone);
 
-    for (const { fighter, mirrored, accent } of sides) {
-      const ratio = fighter.health / fighter.maxHealth;
+      for (const pip of roundPipRects(fighter.roundWins, mirrored)) {
+        box(c, pip.x, pip.y, pip.w, pip.h, DOT.ink);
+        box(c, pip.x + 1, pip.y + 1, pip.w - 2, pip.h - 2, pip.filled ? ROUND_PIP_WON : ROUND_PIP_EMPTY);
+      }
 
-      // Keep a 48px source crop, drawn at the menu's integer 3x grid.
-      if (view.intro) inDotGrid(c, 3, ctx => portrait(ctx, sprites, fighter.data.id, mirrored ? 584 : 4, 32, 52, fighter.useAlternatePalette, accent));
+      const px = mirrored ? VIEW_W - 50 : 6;
+      box(c, px, 6, 44, 44, DOT.ink);
+      box(c, px + 2, 8, 40, 40, accent);
+      drawFace(c, sprites, fighter.data.id, px + 2, 8, 40, fighter.useAlternatePalette, mirrored);
 
-      // 체력: 가운데에서 바깥으로 줄어드는 방향(1P 왼쪽 정렬, 2P 오른쪽 정렬).
-      blockBar(c, edge(mirrored, 5, 205), 3, 205, 9, ratio, DOT.hp, mirrored, view.trail?.[fighter.player]);
-      // Half-grid lettering leaves the bar's fill and damage trail visible between glyphs.
-      inDotGrid(c, DOT_K_BATTLE / 2, ctx => {
-        const name = fighter.data.name;
-        const x = anchor(mirrored, 9) * 2;
-        const y = 15 - Math.floor(dotTextHeight(name, 11) / 2);
-        const align = mirrored ? 'right' : 'left';
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          if (dx || dy) text(ctx, name, x + dx, y + dy, { size: 11, align, color: DOT.ink });
-        }
-        text(ctx, name, x, y, { size: 11, align, color: DOT.white });
-      });
-
-      // 1P/2P 색 표식(체력바 바로 아래 얇은 띠).
-      box(c, edge(mirrored, 5, 34), 12, 34, 1, accent);
-
-      // 게이지: 얇은 블록 눈금. 꽉 차면 색이 금색으로 바뀌고 옆에 '특수기 준비'.
-      const meterW = 70;
-      const ready = fighter.meter >= MAX_METER;
-      blockBar(c, edge(mirrored, 5, meterW), 15, meterW, 6, fighter.meter / MAX_METER, ready ? DOT.gold : DOT.moss, mirrored);
-      // 절반 눈금: 여기까지 차면 막는 중에 밀쳐낼 수 있다.
-      box(c, edge(mirrored, 5, meterW) + meterW / 2 - 1, 14, 2, 8, fighter.meter >= SHOVE_COST ? DOT.white : DOT.stone);
-
-      // 라운드 점: 0승에서도 보이는 점.
-      roundPips(c, fighter.roundWins, mirrored);
+      const align = mirrored ? 'right' : 'left', at = (x: number): number => (mirrored ? VIEW_W - x : x);
+      title(c, fighter.data.name, at(55), 48, 15, DOT.white, { align, rim: 1, drop: 1 });
       const guard = fighter.state === 'guard';
       const label = fighter.punishFrames ? '반격!' : fighter.shoveFrames ? '밀쳐내기' : guard ? '가드'
-        : fighter.throwGrace ? '잡기 방어' : fighter.specialFlashFrames && !ready ? '게이지 부족' : '';
-      if (label) {
-        box(c, edge(mirrored, 80, 64), 12, 64, 12, DOT.ink);
-        text(c, label, anchor(mirrored, 112), 13, { size: 9, color: guard && !fighter.punishFrames ? '#89eaff' : DOT.gold, align: 'center' });
-      }
+        : fighter.throwGrace ? '잡기 방어' : fighter.specialFlashFrames && !ready ? '게이지 부족' : ready ? SPECIAL_READY_LABEL : '';
+      if (label) title(c, label, at(68 + dotTextWidth(fighter.data.name, 15)), 48, 14, guard && !fighter.punishFrames ? '#89eaff' : DOT.gold, { align, rim: 1, drop: 1 });
     }
 
     for (const { keys, held } of view.guides ?? []) {
       const f = keys.player === 0 ? p1 : p2;
       const ready = f.isMeterFull();
-      drawKeyStrip(c, keys, VIEW_W, VIEW_H - 1, (action) => ({
+      drawKeyStrip(c, keys, VIEW_W, VIEW_H - 3, (action) => ({
         down: held(action),
         glow: action === 'special' ? ready : action === 'grab' && f.state === 'guard' && f.meter >= SHOVE_COST,
         dim: action === 'special' && !ready,
       }));
     }
 
-    // Once the clock stops, reuse the gap between the two bars, not the playfield.
-    if (view.result) {
-      const ko = view.result === 'K.O.';
-      panel(c, VIEW_W / 2 - 28, 1, 56, 22, { fill: DOT.ink, top: DOT.stone, side: DOT.ink, border: DOT.gold });
-      textCenter(c, view.result, VIEW_W / 2, 12, { size: ko ? 16 : 11, color: ko ? DOT.p1 : DOT.gold });
-      return;
-    }
-    box(c, VIEW_W / 2 - 20, 1, 40, 22, DOT.ink);
-    outline(c, VIEW_W / 2 - 20, 1, 40, 22, DOT.stone);
-    text(c, `${view.timeLeft}`, VIEW_W / 2, 3, { size: 16, color: DOT.gold, align: 'center' });
-
+    // 시계가 멈추면 같은 자리에 결과를 쓴다.
+    if (view.result) title(c, view.result, VIEW_W / 2, 24, view.result === 'K.O.' ? 26 : 16, view.result === 'K.O.' ? DOT.p1 : DOT.gold, { align: 'center' });
+    else title(c, `${view.timeLeft}`, VIEW_W / 2, 24, 30, view.timeLeft <= 10 ? '#ffb09a' : DOT.white, { align: 'center', two: view.timeLeft <= 10 ? DOT.p1 : DOT.gold, lean: 0 });
   });
 }
 
-/**
- * 라운드/승부 연출 글자(ROUND 1 · 시작! · K.O. · 승리)의 도트 버전.
- * 로고 이미지·둥근 띠·회전 대신 판 + 도트 글자만 쓴다.
- */
-export function drawPixelCallout(
-  g: CanvasRenderingContext2D,
-  width: number,
-  height: number,
-  label: string,
-  sub = '',
-  color: string = DOT.gold,
-): void {
-  if (width % DOT_K_BATTLE !== 0) return;
-  void height;
-  inDotGrid(g, DOT_K_BATTLE, (c) => {
-    const w = Math.max(120, label.length * 26 + 40);
-    const h = sub ? 54 : 42;
-    const x = Math.round(W2 / 2 - w / 2);
-    const y = 96;
-    panel(c, x, y, w, h, { fill: DOT.ink, top: DOT.stone, side: DOT.ink, border: DOT.gold });
-    dither(c, x + 2, y + 2, w - 4, h - 4, DOT.shade, 2);
-    text(c, label, W2 / 2, y + 8, { size: 20, color, align: 'center' });
-    if (sub) text(c, sub, W2 / 2, y + 34, { size: 8, color: DOT.dim, align: 'center' });
+/** 라운드·승부 글자. 화면을 가로지르는 비스듬한 띠 위에 크게 쓴다. */
+export function drawPixelCallout(g: CanvasRenderingContext2D, width: number, _height: number, label: string, color: string = DOT.gold): void {
+  if (width % DOT_K_UI !== 0) return;
+  inDotGrid(g, DOT_K_UI, (c) => {
+    const y = 104, h = 62, w = dotTextWidth(label, 56) + 110, x = Math.round((VIEW_W - w) / 2 - h * LEAN / 2);
+    slab(c, x, y, w, h, 'rgba(18, 13, 28, 0.78)', LEAN);
+    slab(c, x - 14, y, 8, h, color, LEAN);
+    slab(c, x + w + 6, y, 8, h, color, LEAN);
+    title(c, label, VIEW_W / 2, y + h / 2, 56, DOT.white, { align: 'center', two: color, rim: 3 });
   });
 }
-
-const W2 = 480;

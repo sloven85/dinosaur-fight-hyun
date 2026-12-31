@@ -4,8 +4,7 @@ import {
   EMOTION_DOT_COLORS, HUD_BAND_H, ROUND_PIP_EMPTY, ROUND_PIP_GAP, ROUND_PIP_SIZE, ROUND_PIP_WON,
   SPECIAL_READY_LABEL, drawPixelHud, emotionMark, roundPipRects,
 } from './PixelHud';
-import { SELECT_BANNER, TITLE_BANNER_BOTTOM, TITLE_BANNER_TOP, TITLE_TAB_GAP, drawSelectScreen, drawTitleScreen, selectSettingsChip } from './PixelScreens';
-import { dotTextHeight } from './PixelStyle';
+import { SELECT_CELL, SELECT_FACE, drawSelectScreen, drawTitleScreen, selectSettingsChip } from './PixelScreens';
 import { DOT, DOT_K_UI } from './PixelStyle';
 import { dotSprites, resetDotSprites } from './DotSprites';
 import { Match } from '../../combat/Match';
@@ -103,10 +102,10 @@ describe('라운드 승수 점: 0승에서도 보인다', () => {
       expect(Number.isInteger(pip.x)).toBe(true);
     }
     // 1P는 왼쪽 절반, 2P는 오른쪽 절반.
-    expect(Math.max(...one.map((p) => p.x + p.w))).toBeLessThan(240);
-    expect(Math.min(...two.map((p) => p.x))).toBeGreaterThan(240);
+    expect(Math.max(...one.map((p) => p.x + p.w))).toBeLessThan(320);
+    expect(Math.min(...two.map((p) => p.x))).toBeGreaterThan(320);
     // 2P는 가운데 쪽부터 채운다(거울).
-    expect(two.filter((p) => p.filled)[0].x).toBeLessThan(one.filter((p) => p.filled)[0].x + 480);
+    expect(two.filter((p) => p.filled)[0].x).toBeLessThan(one.filter((p) => p.filled)[0].x + 640);
   });
 
   it('HUD가 0승 점을 실제로 그린다(테두리 + 밝은 안)', () => {
@@ -117,7 +116,7 @@ describe('라운드 승수 점: 0승에서도 보인다', () => {
     drawPixelHud(ctx, 1920, 1080, {
       p1: match.p1, p2: match.p2, timeLeft: 45, difficulty: 'normal', assist: false, sprites: dotSprites(fakeLoader()),
     });
-    // 점 안쪽은 6×6(= 8 - 테두리 2) 사각형 4개(양쪽 2점).
+    // 점 안쪽은 테두리 2px를 뺀 사각형 4개(양쪽 2점).
     const inner = calls.filter((call) => call.name === 'fillRect' && call.args[2] === ROUND_PIP_SIZE - 2 && call.args[3] === ROUND_PIP_SIZE - 2);
     expect(inner).toHaveLength(ROUNDS_TO_WIN * 2);
   });
@@ -147,8 +146,15 @@ describe('특수기 준비 표시', () => {
     drawPixelHud(ctx, 1920, 1080, {
       p1: match.p1, p2: match.p2, timeLeft: 45, difficulty: 'normal', assist: false, sprites: dotSprites(fakeLoader()),
     });
-    // 게이지가 꽉 차면 금색(DOT.gold)으로 채운 3px 폭 블록이 나온다(빈 게이지면 moss).
-    expect(calls.filter((call) => call.name === 'fillRect' && call.args[2] === 3 && call.args[3] === 4).length).toBeGreaterThan(4);
+    // 가득 찬 게이지 위에만 놓는 밝은 두 줄.
+    const shine = (list: Call[]): number => list.filter((call) => call.name === 'fillRect' && call.args[2] === 116 && call.args[3] === 1).length;
+    expect(shine(calls)).toBe(2);
+    match.p1.meter = 99;
+    const almost = recorder();
+    drawPixelHud(almost.ctx, 1920, 1080, {
+      p1: match.p1, p2: match.p2, timeLeft: 45, difficulty: 'normal', assist: false, sprites: dotSprites(fakeLoader()),
+    });
+    expect(shine(almost.calls)).toBe(0);
   });
 });
 
@@ -159,11 +165,9 @@ describe('캐릭터 선택: 난이도·도움 표시(죽은 인자 제거)', () 
     expect(selectSettingsChip(['난이도 보통', '도움 꺼짐', '2인 대전'], true)).toBe('2인 대전 · 난이도·도움 미적용');
   });
 
-  it('칩이 상단 배너 안쪽 좌표에 들어간다', () => {
-    expect(SELECT_BANNER.left).toBeGreaterThan(90);
-    expect(SELECT_BANNER.right).toBeLessThan(550);
-    expect(SELECT_BANNER.y).toBeGreaterThan(30);
-    expect(SELECT_BANNER.y).toBeLessThan(55);
+  it('얼굴 열두 칸이 화면 안에 겹치지 않고 들어간다', () => {
+    expect(SELECT_FACE).toBeLessThan(SELECT_CELL);
+    expect(14 + 11 * SELECT_CELL + SELECT_FACE + 3).toBeLessThanOrEqual(640);
   });
 
   it('설정이 바뀌면 그리기 결과가 달라진다(인자를 실제로 읽는다)', () => {
@@ -171,8 +175,7 @@ describe('캐릭터 선택: 난이도·도움 표시(죽은 인자 제거)', () 
       const { ctx, calls } = recorder();
       drawSelectScreen(ctx, {
         loader: fakeLoader(),
-        picks: [{ cursor: 0, locked: false }, { cursor: 1, locked: false }],
-        hovered: null,
+        picks: [{ cursor: 0, locked: false, speed: 3, power: 3, toughness: 3 }, { cursor: 1, locked: false, speed: 3, power: 3, toughness: 3 }],
         settings,
         twoPlayer: false, guides: [],
       });
@@ -185,25 +188,12 @@ describe('캐릭터 선택: 난이도·도움 표시(죽은 인자 제거)', () 
   });
 });
 
-describe('타이틀: 버튼–안내문 간격과 하단 여백', () => {
-  it('버튼 아래 9아트px, 안내문은 배너 안쪽에 위아래 여백을 남긴다', () => {
-    const tabH = 26;
-    const tabBottom = TITLE_BANNER_TOP - TITLE_TAB_GAP;
-    expect(tabBottom + TITLE_TAB_GAP).toBe(TITLE_BANNER_TOP);
-    // textCenter(cy) 는 이제 '잉크 높이'의 절반을 빼서 위쪽을 정한다(PixelStyle.textCenter).
-    const hintHeight = dotTextHeight('위아래 이동', 11);
-    const hintTop = TITLE_BANNER_TOP + 12 - Math.round(hintHeight / 2);
-    const hintBottom = hintTop + hintHeight;
-    expect(hintTop - tabBottom, '버튼–안내문 간격').toBeGreaterThanOrEqual(6);
-    expect(TITLE_BANNER_BOTTOM - hintBottom, '안내문 아래 여백').toBeGreaterThanOrEqual(6);
-    expect(tabH).toBeLessThan(TITLE_BANNER_TOP - 60);
-  });
-
+describe('타이틀', () => {
   it('타이틀 화면이 예외 없이 그려진다', () => {
     const { ctx, calls } = recorder();
     drawTitleScreen(ctx, {
       loader: fakeLoader(), options: ['시작', '어른 설정'], index: 0,
-      padHint: '패드 2개 보임', p1: '참가', p2: '미참가', controls: '위아래 이동', sound: '소리 켜짐',
+      padHint: '패드 2개 보임', p1: '참가', p2: '미참가', sound: '소리 켜짐',
     });
     expect(calls.filter((call) => call.name === 'fillRect').length).toBeGreaterThan(20);
     expect(DOT_K_UI * 640).toBe(1920);

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import type { AssetLoader } from '../AssetLoader';
 import {
-  RESULT_GROUND_Y, drawModeScreen, drawPauseScreen, drawResultScreen, drawSelectScreen, drawSettingsScreen, drawStageScreen, drawTitleScreen, drawVsScreen,
+  RESULT_GROUND_Y, drawModeScreen, drawPauseScreen, drawResultScreen, drawSelectScreen, drawSettingsScreen, drawStageScreen, drawTitleScreen, drawVsScreen, type SelectPickView,
 } from './PixelScreens';
 import type { GuideKeys } from './KeyGuide';
 import { KEYBOARD_BINDINGS } from '../../input/bindings';
@@ -91,7 +91,7 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
     const { ctx, calls } = recorder();
     drawTitleScreen(ctx, {
       loader, options: ['시작', '어른 설정', '소리 켜기'], index: 0,
-      padHint: '패드 2개 보임', p1: '참가', p2: '미참가', controls: '위아래 이동', sound: '소리 켜짐',
+      padHint: '패드 2개 보임', p1: '참가', p2: '미참가', sound: '소리 켜짐',
     });
     assertDotOnly(calls, '타이틀');
   });
@@ -106,11 +106,7 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
     const { ctx, calls } = recorder();
     drawSelectScreen(ctx, {
       loader,
-      picks: [{ cursor: 0, locked: false }, { cursor: 1, locked: false }],
-      hovered: {
-        name: CHARACTERS[0].name, archetype: CHARACTERS[0].archetypeLabel, description: CHARACTERS[0].description,
-        special: '대포효', speed: 3, power: 4, toughness: 5,
-      },
+      picks: [0, 1].map((cursor) => ({ cursor, locked: false, speed: 3, power: 4, toughness: 5 })) as [SelectPickView, SelectPickView],
       settings: ['난이도 보통', '도움 꺼짐', '2인 대전'],
       twoPlayer: true, guides: GUIDES,
     });
@@ -121,7 +117,7 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
     const { ctx, calls } = recorder();
     drawStageScreen(ctx, {
       loader,
-      stages: STAGES.map((stage) => ({ id: stage.id, name: stage.name, note: '도트 톤', tint: stage.placeholderColor })),
+      stages: STAGES.map((stage) => ({ id: stage.id, name: stage.name, tint: stage.placeholderColor })),
       index: 0,
     });
     assertDotOnly(calls, '경기장 선택');
@@ -224,7 +220,7 @@ describe('전투 HUD·연출 글자도 도트', () => {
 
   it('라운드/승부 글자', () => {
     const { ctx, calls } = recorder();
-    drawPixelCallout(ctx, 1920, 1080, '라운드 1', '준비');
+    drawPixelCallout(ctx, 1920, 1080, '라운드 1');
     assertDotOnly(calls, '연출 글자');
   });
 });
