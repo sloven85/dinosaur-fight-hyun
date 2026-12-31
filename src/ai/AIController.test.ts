@@ -128,7 +128,7 @@ describe('게이지 규칙 (무한 특수기 금지)', () => {
 
 describe('공개 상태만 보고 판단한다 (입력 예측 없음)', () => {
   it('상대가 실제로 공격 상태일 때만 가드를 고른다', () => {
-    const ai = new AIController(1, { difficulty: 'normal', random: fixedRandom(0.6) });
+    const ai = new AIController(1, { difficulty: 'normal', random: fixedRandom(0.45) });
     const self = fighter('ankylosaurus', 1000, -1, 1);
     const opponent = fighter('tyrannosaurus', 900, 1);
 
@@ -173,13 +173,25 @@ describe('종 아키타입이 CPU 행동에 드러난다 (C1)', () => {
   });
 
   it('견제형은 사거리 안에서 강공격을 고른다', () => {
-    const ai = new AIController(1, { difficulty: 'normal', random: fixedRandom(0.5) });
+    const ai = new AIController(1, { difficulty: 'normal', random: fixedRandom(0.4) });
     const self = fighter('brachiosaurus', 1000, -1, 1);
     const opponent = fighter('tyrannosaurus', 900, 1);
 
     ai.decide(self, opponent);
 
     expect(ai.isPressed(1, 'heavy')).toBe(true);
+  });
+
+  it('공룡별 빈도 배율이 낮으면 같은 상황에서 덜 공격한다', () => {
+    const attacks = (pace: number) => {
+      const ai = new AIController(1, { difficulty: 'normal', random: fixedRandom(0.6) });
+      const self = fighter('pachycephalosaurus', 1000, -1, 1);
+      Object.assign(self, { data: { ...self.data, cpuPace: { easy: 1, normal: pace } } });
+      ai.decide(self, fighter('tyrannosaurus', 900, 1));
+      return ai.isPressed(1, 'heavy');
+    };
+    expect(attacks(1)).toBe(true);
+    expect(attacks(0.7)).toBe(false);
   });
 
   it('도약형(파키)은 강공격을 골라 도약 돌진이 나가게 한다', () => {
