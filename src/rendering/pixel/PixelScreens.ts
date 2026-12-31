@@ -326,7 +326,7 @@ export function drawLock(c: CanvasRenderingContext2D, x: number, y: number): voi
 
 export interface StageView {
   loader: AssetLoader;
-  stages: ReadonlyArray<{ id: string; name: string; tint: string; locked?: boolean }>;
+  stages: ReadonlyArray<{ id: string; name: string; tint: string; locked?: boolean; hidden?: boolean }>;
   index: number;
   /** 고른 경기장의 큰 배경. */
   background?: ResultBackdrop;
@@ -342,33 +342,39 @@ export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): v
   inDotGrid(g, DOT_K_UI, (c) => {
     if (!view.loader.image(STAGE_THUMBS)) void view.loader.loadImage(STAGE_THUMBS);
     const thumbs = view.loader.image(STAGE_THUMBS), picked = view.stages[view.index];
+    // 숨은 경기장은 열기 전까지 이름도 그림도 알려 주지 않는다.
+    const secret = !!picked.locked && !!picked.hidden, name = secret ? '???' : picked.name;
     // 고른 경기장을 화면 가득 보여 준다. 받는 동안에는 미니 사진 빛깔로 채운다.
+    // 아래 줄에 가려지는 바닥이 보이게 조금 올린다.
+    c.save();
+    c.translate(0, -40);
     if (!view.background?.renderArt(c, picked.id, W / 2, W)) {
       box(c, 0, 0, W, H, picked.tint);
       box(c, 0, 0, W, H, 'rgba(18, 13, 28, 0.35)');
     }
-    if (picked.locked) box(c, 0, 0, W, H, 'rgba(18, 13, 28, 0.7)');
+    c.restore();
+    if (picked.locked) box(c, 0, 0, W, H, secret ? DOT.deep : 'rgba(18, 13, 28, 0.7)');
 
     slab(c, -20, 16, 210, 28, DOT.ink);
     title(c, '경기장 고르기', 18, 30, 19, DOT.white, { rim: 0 });
-    const nameW = dotTextWidth(picked.name, 38) + 70;
+    const nameW = dotTextWidth(name, 38) + 70;
     slab(c, -20, 206, nameW + 20, 50, DOT.ink);
     slab(c, nameW + 5, 206, 7, 50, DOT.gold);
-    title(c, picked.name, 26, 231, 38, picked.locked ? DOT.dim : DOT.gold, { rim: 0, two: picked.locked ? undefined : DOT.goldDark });
+    title(c, name, 26, 231, 38, picked.locked ? DOT.dim : DOT.gold, { rim: 0, two: picked.locked ? undefined : DOT.goldDark });
     if (picked.locked) {
       drawLock(c, nameW + 40, 230);
-      text(c, '아케이드에서 이 경기장 상대를 이기면 열려요', nameW + 62, 226, { size: 13, color: DOT.white });
+      text(c, secret ? '숨은 경기장! 아케이드 엔딩을 보면 열려요' : '아케이드에서 이 경기장 상대를 이기면 열려요', nameW + 62, 226, { size: 13, color: DOT.white });
     }
 
     box(c, 0, 268, W, H - 268, DOT.ink);
     view.stages.forEach((stage, i) => {
-      const x = 14 + i * 77, selected = i === view.index, y = selected ? 274 : 278;
-      box(c, x - 3, y - 3, STAGE_THUMB_W + 16, STAGE_THUMB_H + 6, selected ? DOT.gold : DOT.shade);
-      if (thumbs) c.drawImage(thumbs, i * STAGE_THUMB_W, 0, STAGE_THUMB_W, STAGE_THUMB_H, x + 5, y, STAGE_THUMB_W, STAGE_THUMB_H);
-      else box(c, x + 5, y, STAGE_THUMB_W, STAGE_THUMB_H, stage.tint);
+      const x = 17 + i * 61, selected = i === view.index, y = selected ? 274 : 278;
+      box(c, x - 2, y - 3, STAGE_THUMB_W + 4, STAGE_THUMB_H + 6, selected ? DOT.gold : DOT.shade);
+      if (thumbs) c.drawImage(thumbs, i * STAGE_THUMB_W, 0, STAGE_THUMB_W, STAGE_THUMB_H, x, y, STAGE_THUMB_W, STAGE_THUMB_H);
+      else box(c, x, y, STAGE_THUMB_W, STAGE_THUMB_H, stage.tint);
       if (stage.locked) {
-        box(c, x + 5, y, STAGE_THUMB_W, STAGE_THUMB_H, 'rgba(18, 13, 28, 0.75)');
-        drawLock(c, x + 5 + STAGE_THUMB_W / 2, y + STAGE_THUMB_H / 2);
+        box(c, x, y, STAGE_THUMB_W, STAGE_THUMB_H, stage.hidden ? DOT.deep : 'rgba(18, 13, 28, 0.75)');
+        drawLock(c, x + STAGE_THUMB_W / 2, y + STAGE_THUMB_H / 2);
       }
     });
     menuKeys(c, view.guide, [['confirm', '고르기'], ['cancel', '뒤로']], 14, 324);

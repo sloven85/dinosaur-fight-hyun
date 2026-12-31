@@ -102,7 +102,7 @@ describe('아케이드 대본', () => {
 });
 
 describe('아케이드 진행', () => {
-  it('세 이야기를 모두 깨면 공룡 12종과 경기장 8곳이 정확히 다 열린다', () => {
+  it('세 이야기를 모두 깨면 공룡 12종과 경기장 8곳이 열리고, 엔딩을 보면 숨은 경기장까지 다 열린다', () => {
     const progress = new ProgressStore(null);
     expect([...progress.characters()]).toEqual([...STARTERS]);
     expect([...progress.stages()]).toEqual(['jungle']);
@@ -111,7 +111,11 @@ describe('아케이드 진행', () => {
       route.fights.forEach((_, fight) => { stages += progress.recordWin(route.id, fight).stages.length; });
       expect(progress.characters().size).toBe(3 + 3 * (n + 1));
     });
-    expect(stages).toBe(STAGES.length);
+    const hidden = STAGES.filter((stage) => stage.hidden).map((stage) => stage.id);
+    expect(stages).toBe(STAGES.length - hidden.length);
+    expect(progress.markEnding()).toEqual(hidden);
+    expect(progress.markEnding()).toEqual([]);
+    expect(progress.stages().size).toBe(STAGES.length);
     expect(progress.characters().size).toBe(CHARACTERS.length);
     expect(progress.allCleared).toBe(true);
   });
@@ -171,7 +175,7 @@ describe('아케이드 흐름', () => {
       expect(context.session.arcade).toBeNull();
     }
     expect(context.progress.endingSeen).toBe(true);
-    expect(scenes.filter((scene) => (scene as unknown as { sceneId: string }).sceneId === 'UnlockScene')).toHaveLength(7 + 3);
+    expect(scenes.filter((scene) => (scene as unknown as { sceneId: string }).sceneId === 'UnlockScene')).toHaveLength(7 + 3 + 1);
   });
 
   it('엔딩을 보기 전에 껐어도 다시 들어오면 엔딩이 나오고, 다 깬 뒤 다시 끝내도 엔딩으로 마무리한다', () => {

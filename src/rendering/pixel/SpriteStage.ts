@@ -312,6 +312,8 @@ export class SpriteStage {
   private poseFacing: 1 | -1 = 1;
   private poseStep = 0;
   private readonly background: PixelBackground;
+  /** 이야기에서 눈이 오던 판이면 싸울 때도 눈을 내린다. */
+  snow = false;
   private round = 0;
   /** 동종 미러 경기인가 — 이때만 발밑 링·머리 마커를 그린다(판정·타점은 건드리지 않는다). */
   private mirror = false;
@@ -553,6 +555,7 @@ export class SpriteStage {
   /** 도트 배경 3레이어. 레이어가 없으면 절차적 도트 배경으로 채운다. */
   renderBackground(g: CanvasRenderingContext2D, stage: string, groundY: number,
     focusX: number, width: number, height: number): void {
+    this.background.snow = this.snow;
     if (this.background.render(g, stage, groundY, focusX, width, height, PARALLAX)) return;
     // 도트 레이어가 없는 경기장: 같은 격자·같은 시차의 절차적 도트 배경으로 통일한다
     // (그림체가 섞이지 않게 하는 것이 목적 — 사진 배경을 흐리게 깔지 않는다).
@@ -657,7 +660,7 @@ export const PARALLAX = LAYER_PARALLAX;
 function stageTint(stage: string): string {
   const TINT: Record<string, string> = {
     desert: '#b98a4a', museum: '#6b6a7a', lagoon: '#2f7d86', snow: '#8fa8bd',
-    swamp: '#3f5b3c', meadow: '#6f9a4e', jungle: '#2f5d3a', volcano: '#6d3a2f',
+    cave: '#34386f', jungle_snow: '#4a7a8a', swamp: '#3f5b3c', meadow: '#6f9a4e', jungle: '#2f5d3a', volcano: '#6d3a2f',
   };
   return TINT[stage] ?? '#3f5b3c';
 }

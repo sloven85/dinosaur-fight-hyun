@@ -23,6 +23,8 @@ export interface PropState {
   arc?: number;
   /** 빛나는지. */
   glow?: boolean;
+  /** 금이 가서 빛이 새는지(온전한 돌만). */
+  crack?: boolean;
 }
 
 /** 장면의 한 박자. 글이 있으면 확인을 누를 때까지 기다리고, 없으면 hold초 뒤 넘어간다. */
@@ -44,6 +46,8 @@ export interface Beat {
   shake?: boolean;
   flash?: boolean;
   snow?: boolean;
+  /** 섬 지도 위로 세 조각이 날아가 떨어지는 장면. */
+  map?: boolean;
 }
 
 export interface StoryScript {
@@ -91,14 +95,23 @@ export const PROLOGUE: StoryScript = {
     say(R, '밀지 마!', { pose: { [R]: 'roar' } }),
     act(0.5, { pose: { [T]: 'reel', [R]: 'stand', [V]: 'reel' }, to: { [T]: 95, [R]: 330, [V]: 475 }, time: 0.18, sound: 'hit_heavy', shake: true }),
     say(V, '어, 어어…?', { to: { [V]: 505 }, time: 0.3, emote: { [V]: 'sweat' }, props: { stone: { kind: 'stone', x: 578, y: 0, arc: 14, glow: true } } }),
-    act(1.2, {
-      pose: { [T]: 'reel', [R]: 'reel', [V]: 'reel' }, sound: 'meteor_impact', shake: true, flash: true, time: 1.1,
+    tell('쩍! 돌에 금이 갔어요.\n돌 속에 든 햇빛이 새어 나와요!', {
+      face: { [T]: 1, [R]: 1, [V]: 1 }, pose: { [T]: 'stand', [V]: 'stand' }, sound: 'hit_block', shake: true, time: 0.3,
+      props: { stone: { kind: 'stone', x: 578, y: 0, glow: true, crack: true } },
+    }),
+    say(V, '어? 돌이 부들부들 떨려!', { emote: { [V]: '!' }, pose: { [V]: 'shiver' } }),
+    act(0.35, {
+      pose: { [T]: 'reel', [R]: 'reel', [V]: 'reel' }, sound: 'meteor_impact', shake: true, flash: true,
       props: {
-        stone: null, piece0: { kind: 'piece0', x: 200, y: 420, arc: 60 }, piece1: { kind: 'piece1', x: 430, y: 440, arc: 60 },
-        piece2: { kind: 'piece2', x: 720, y: 400, arc: 60 },
+        stone: null, piece0: { kind: 'piece0', x: 572, y: 8, glow: true }, piece1: { kind: 'piece1', x: 578, y: 26, glow: true }, piece2: { kind: 'piece2', x: 586, y: 8, glow: true },
       },
     }),
-    tell('쨍그랑! 돌이 세 조각으로 깨져서 날아갔어요!', { props: { piece0: null, piece1: null, piece2: null } }),
+    act(0.9, {
+      shake: true, time: 0.8,
+      props: { piece0: { kind: 'piece0', x: 250, y: 340, glow: true }, piece1: { kind: 'piece1', x: 470, y: 380, glow: true }, piece2: { kind: 'piece2', x: 640, y: 360, glow: true } },
+    }),
+    tell('펑! 햇빛이 터지면서\n돌이 세 조각으로 깨졌어요!', { props: { piece0: null, piece1: null, piece2: null } }),
+    tell('조각은 별똥별처럼 날아가서\n이곳저곳에 떨어졌어요.', { map: true, time: 2.2, sound: 'star_twinkle' }),
     tell('으, 추워! 섬에 눈이 내려요.', { snow: true, pose: { [T]: 'shiver', [R]: 'shiver', [V]: 'shiver' } }),
   ],
 };
@@ -153,16 +166,16 @@ const POWER: StoryRoute = {
         beats: [
           riseUp(CARNO),
           say(CARNO, '으, 추워! 사막에 왜 눈이 와?', { pose: { [CARNO]: 'shiver' }, emote: { [CARNO]: '?' } }),
-          say(CARNO, '돌이 깨져서 그렇구나. 돌은 박물관에 있어.', { pose: { [CARNO]: 'sad' } }),
-          say(T, '박물관? 안킬로 할아버지가 있는 데잖아!', { emote: { [T]: 'sweat' } }),
+          say(CARNO, '돌이 깨져서 그렇구나. 돌은 보물 동굴에 있어.', { pose: { [CARNO]: 'sad' } }),
+          say(T, '보물 동굴? 안킬로 할아버지가 있는 데잖아!', { emote: { [T]: 'sweat' } }),
           say(CARNO, '응! 빨리 가서 찾아와!', { pose: { [CARNO]: 'stand' } }),
         ],
       },
     },
     {
-      stage: 'museum', rival: ANKY,
+      stage: 'cave', rival: ANKY,
       before: {
-        stage: 'museum', cast: facing(T, ANKY), props: { piece: { kind: 'piece0', x: 330, y: 0 } },
+        stage: 'cave', cast: facing(T, ANKY), props: { piece: { kind: 'piece0', x: 330, y: 0 } },
         beats: [
           enter(T),
           say(ANKY, '이 돌은 왜 깨졌니?'),
@@ -172,7 +185,7 @@ const POWER: StoryRoute = {
         ],
       },
       after: {
-        stage: 'museum', cast: beaten(T, ANKY), props: { piece: { kind: 'piece0', x: 330, y: 0 } },
+        stage: 'cave', cast: beaten(T, ANKY), props: { piece: { kind: 'piece0', x: 330, y: 0 } },
         beats: [
           riseUp(ANKY),
           say(ANKY, '힘이 세구나. 그런데 돌은 왜 깨졌니?', { pose: { [ANKY]: 'stand' } }),
