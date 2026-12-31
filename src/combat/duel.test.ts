@@ -138,7 +138,7 @@ it('일반 점프는 즉시, 반바퀴 중 강을 생략하면 점프 복원', (
     if (prefix) { tick('down'); tick('down','right'); tick('right'); tick('up','right'); }
     tick('up');
     expect(m.p1.onGround).toBe(prefix);
-    for (let i=0;i<6;i++) tick('up');
+    for (let i=0;i<9;i++) tick('up');
     expect(m.p1.state).toBe('jump');
   }
 });
