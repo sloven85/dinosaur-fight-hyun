@@ -5,7 +5,7 @@ import { renderPlaceholder, renderShadow } from './FighterBase';
 import { LAYER_PARALLAX, PIXEL_ART_SCALE, PIXEL_VIEW_H, PIXEL_VIEW_W, PixelBackground, pixelScaleFor } from './PixelBackground';
 import {
   ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, drawSpriteFrame, fallenFrame, sampleFighter, attackBaseline,
-  parseSpriteManifest, type SpriteAssets, type SpriteState,
+  crouchFrame, isCrouched, parseSpriteManifest, type SpriteAssets, type SpriteState,
 } from './SpeciesSprite';
 import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
 import { contactOffsetArt } from './ContactAlign';
@@ -256,6 +256,9 @@ export class SpriteStage {
         p.frame = compact;
         p.y += (compact.anchor.y - compact.h) * PIXEL_ART_SCALE;
         if (hornFlight.has(f)) p.y = Math.max(p.y, (compact.anchor.y - 202) * PIXEL_ART_SCALE);
+      } else if (isCrouched(f)) {
+        p.frame = frames[crouchFrame(f.data.id, clock.crouchTick)];
+        if (f.state === 'guard') p.x -= f.facing * Math.ceil(f.guardFrames / 3) * PIXEL_ART_SCALE;
       } else if (f.state === 'guard') {
         p.x -= f.facing * Math.ceil(f.guardFrames / 3) * PIXEL_ART_SCALE;
       } else if (f.heldBy?.data.id === 'tyrannosaurus') {

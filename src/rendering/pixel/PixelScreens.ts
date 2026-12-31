@@ -295,7 +295,7 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
       text(c, `특수기 · ${clipText(view.hovered.special, 13, 130)}`, 384, 321, { size: 13, color: DOT.dim });
 
     }
-    text(c, '이동 방향키 · 확인 F/J · 취소 G/K · 기술표 H/L', 34, 339, { size: 11, color: DOT.stoneLight });
+    text(c, "이동 방향키 · 확인 F/L · 취소 G/; · 기술표 H/' (패드 위쪽 단추)", 34, 339, { size: 11, color: DOT.stoneLight });
     const p1State = `1P ${view.picks[0].locked ? '확정' : '고르는 중'}`;
     const p2State = `2P ${view.picks[1].locked ? '확정' : '고르는 중'}`;
     text(c, p2State, 606, 339, { size: 11, color: DOT.p2, align: 'right' });
@@ -494,12 +494,13 @@ export function drawSettingsScreen(g: CanvasRenderingContext2D, view: SettingsVi
     textCenter(c, clipText(view.hint, 12, 470), W / 2, 54, { size: 12, color: DOT.dim });
     box(c, 76, 70, 488, 1, DOT.stone);
 
-    const rowH = 17;
+    // 줄이 많은 키 설정 화면도 아래 안내 줄을 넘지 않게 좁힌다.
+    const rowH = Math.min(17, Math.floor(184 / view.rows.length));
     view.rows.forEach((label, i) => {
       const y = 78 + i * rowH;
       const selected = i === view.index;
       if (selected) {
-        box(c, 74, y - 2, 492, rowH - 2, DOT.gold);
+        box(c, 74, y - 2, 492, Math.max(14, rowH - 2), DOT.gold);
         cursor(c, 78, y + 4, DOT.ink, 2);
         text(c, clipText(label, 12, 260), 90, y + 1, { size: 12, color: DOT.ink });
         text(c, view.values[i] ?? '', 558, y + 1, { size: 12, color: DOT.ink, align: 'right' });
@@ -532,12 +533,12 @@ export function drawPauseScreen(g: CanvasRenderingContext2D, view: PauseView): v
     c.globalAlpha = 0.86;
     box(c, 0, 0, W, H, DOT.ink);
     c.globalAlpha = 1;
-    textCenter(c, '기본 키   1P  WASD · F G H      2P  방향키 · J K L', W / 2, 17, { size: 12, color: DOT.gold });
-    textCenter(c, '이동 · 위 점프 · 뒤 또는 아래 가드    /    약 · 강 · 특수 순서', W / 2, 39, { size: 11, color: DOT.white });
+    textCenter(c, "기본 키   1P  WASD · F G H T      2P  방향키 · L ; ' P", W / 2, 17, { size: 12, color: DOT.gold });
+    textCenter(c, '이동 · 위 점프 · 아래 앉기 · 뒤 또는 앉아서 막기    /    약 · 강 · 특수 · 잡기', W / 2, 39, { size: 11, color: DOT.white });
     textCenter(c, '맞히면 세 번까지 연속기 (기술표 보기)   ·   헛잡기 뒤에는 반격 기회', W / 2, 58, { size: 10, color: DOT.dim });
     panel(c, 65, 285, 510, 68, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.stone });
     textCenter(c, '공통 기술표   ·   상대가 왼쪽이면 좌우 반대', W / 2, 291, { size: 11, color: DOT.gold });
-    textCenter(c, '약+강  강타      ↓+약+강  근접 잡기      ↓↘→↗↑+강  띄우기', W / 2, 312, { size: 11, color: DOT.white });
+    textCenter(c, '약+강  강타      잡기 단추 (또는 ↓+약+강)  근접 잡기      ↓↘→↗↑+강  띄우기', W / 2, 312, { size: 11, color: DOT.white });
     textCenter(c, '→→  대시      대시 중 약 또는 강  대시 공격      ←←  역대시', W / 2, 332, { size: 11, color: DOT.white });
     panel(c, 150, 80, 340, 200, { fill: DOT.panel, top: DOT.panelTop, side: DOT.ink, border: DOT.ink });
     panel(c, 156, 86, 328, 188, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.stone });

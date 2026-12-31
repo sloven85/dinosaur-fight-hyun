@@ -34,7 +34,7 @@ export class CharacterSelectScene extends BaseScene {
     const anyLocked = this.picks[0].locked || this.picks[1].locked;
 
     if (this.showingMoves) {
-      if (['confirm', 'cancel', 'special', 'pause'].some((key) => input.anyPressed(key as Action))) {
+      if (['confirm', 'cancel', 'heavy', 'special', 'pause'].some((key) => input.anyPressed(key as Action))) {
         this.showingMoves = false;
         return;
       }
@@ -47,7 +47,8 @@ export class CharacterSelectScene extends BaseScene {
       }
       return;
     }
-    if (input.anyPressed('special')) {
+    // 패드에서는 특수와 취소가 같은 단추라서 위쪽(강) 단추로 연다. 취소로도 읽히는 입력은 언제나 '뒤로'다.
+    if (!input.anyPressed('cancel') && (input.anyPressed('special') || input.anyPressed('heavy'))) {
       this.showingMoves = true;
       return;
     }

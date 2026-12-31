@@ -118,11 +118,11 @@ describe('키보드 2인 확인 키 분리', () => {
     expect(input.isPressed(1, 'confirm')).toBe(false);
   });
 
-  it('2P 확인(J)은 1P를 확정하지 않는다', () => {
+  it('2P 확인(L)은 1P를 확정하지 않는다', () => {
     const { win, dispatch } = createFakeWindow();
     const input = new InputManager(win);
 
-    dispatch('keydown', 'KeyJ');
+    dispatch('keydown', 'KeyL');
     input.update();
 
     expect(input.isPressed(1, 'confirm')).toBe(true);
@@ -198,8 +198,8 @@ describe('조작 A안 (디렉터 확정 2026-10-01)', () => {
     expect(p1.confirm).toEqual(['KeyF']);
     expect(p1.cancel).toEqual(['KeyG']);
     expect(p1.pause).toEqual(expect.arrayContaining(['Digit1', 'Digit2', 'Escape']));
-    expect(p2.confirm).toEqual(['KeyJ']);
-    expect(p2.cancel).toEqual(['KeyK']);
+    expect(p2.confirm).toEqual(['KeyL']);
+    expect(p2.cancel).toEqual(['Semicolon']);
     expect(p2.pause).toEqual(expect.arrayContaining(['Digit9', 'Digit0']));
   });
 
@@ -230,8 +230,8 @@ describe('조작 A안 (디렉터 확정 2026-10-01)', () => {
     const { win, dispatch } = createFakeWindow();
     const input = new InputManager(win);
     input.blockInput(2);
-    dispatch('keydown', 'KeyJ');
-    dispatch('keyup', 'KeyJ');
+    dispatch('keydown', 'KeyL');
+    dispatch('keyup', 'KeyL');
     input.update();
     input.update();
     input.update();
