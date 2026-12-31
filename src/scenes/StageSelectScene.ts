@@ -32,10 +32,10 @@ export class StageSelectScene extends BaseScene {
     }
   }
 
-  /** 1인 대전에서는 아케이드로 연 경기장만 고를 수 있다. */
+  /** 1인·2인 대전 모두 아케이드로 연 경기장만 고를 수 있다. */
   private isLocked(id: string): boolean {
-    const { session, settings, progress } = this.context;
-    return session.mode === 'cpu' && !settings.value.unlockAll && !progress.stages().has(id);
+    const { settings, progress } = this.context;
+    return !settings.value.unlockAll && !progress.stages().has(id);
   }
 
   render(g: CanvasRenderingContext2D): void {

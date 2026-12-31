@@ -10,8 +10,14 @@ import { VsScene } from './VsScene';
 
 export function openArcade(context: GameContext): void {
   const select = (): void => context.setScene(new ArcadeSelectScene());
+  // 셋째 이야기를 깨고 엔딩을 다 보기 전에 게임을 껐어도, 다시 들어오면 엔딩부터 나온다.
+  if (context.progress.allCleared && !context.progress.endingSeen) { playEnding(context); return; }
   if (context.progress.prologueSeen) { select(); return; }
   context.setScene(new StoryScene(PROLOGUE, () => { context.progress.markPrologue(); select(); }));
+}
+
+function playEnding(context: GameContext): void {
+  context.setScene(new StoryScene(TRUE_ENDING, () => { context.progress.markEnding(); context.setScene(new ArcadeSelectScene()); }));
 }
 
 /** 하던 데가 있으면 그 판부터 잇는다. */
@@ -50,9 +56,9 @@ export function winFight(context: GameContext): void {
 
   const finish = (): void => {
     if (!last) { startFight(context, run.route, run.fight + 1); return; }
-    const select = (): void => context.setScene(new ArcadeSelectScene());
-    if (!context.progress.allCleared || context.progress.endingSeen) { select(); return; }
-    context.setScene(new StoryScene(TRUE_ENDING, () => { context.progress.markEnding(); select(); }));
+    // 셋을 다 깬 뒤에는 어느 이야기를 다시 끝내도 엔딩으로 마무리한다.
+    if (context.progress.allCleared) playEnding(context);
+    else context.setScene(new ArcadeSelectScene());
   };
   const showCharacters = (): void => {
     if (opened.characters.length) context.setScene(new UnlockScene({ stages: [], characters: opened.characters }, finish));
