@@ -1,0 +1,66 @@
+import type { GameContext } from '../core/GameContext';
+import { arcadeStrength } from '../core/progress';
+import { PROLOGUE, TRUE_ENDING, routeById, type RouteId, type StoryFight } from '../data/story';
+import { ArcadeSelectScene } from './ArcadeSelectScene';
+import { StoryScene } from './StoryScene';
+import { UnlockScene } from './UnlockScene';
+import { VsScene } from './VsScene';
+
+/** 아케이드의 순서: 처음 이야기 → 고르기 → (앞 이야기 → 싸움 → 뒷이야기 → 열림) × 4 → 고르기. */
+
+export function openArcade(context: GameContext): void {
+  const select = (): void => context.setScene(new ArcadeSelectScene());
+  if (context.progress.prologueSeen) { select(); return; }
+  context.setScene(new StoryScene(PROLOGUE, () => { context.progress.markPrologue(); select(); }));
+}
+
+/** 하던 데가 있으면 그 판부터 잇는다. */
+export function startRoute(context: GameContext, id: RouteId): void {
+  startFight(context, id, context.progress.fightIndex(id));
+}
+
+function startFight(context: GameContext, id: RouteId, fight: number): void {
+  const route = routeById(id), { stage, rival, before } = route.fights[fight];
+  context.session.mode = 'cpu';
+  context.session.arcade = { route: id, fight, losses: 0 };
+  context.session.characters = [route.hero, rival];
+  context.session.stage = stage;
+  context.setScene(new StoryScene(before, () => context.setScene(new VsScene())));
+}
+
+export function currentFight(context: GameContext): StoryFight | null {
+  const run = context.session.arcade;
+  return run ? routeById(run.route).fights[run.fight] : null;
+}
+
+/** 지금 판의 상대 세기. */
+export function currentStrength(context: GameContext): ReturnType<typeof arcadeStrength> | null {
+  const run = context.session.arcade;
+  if (!run) return null;
+  const others = context.progress.clearedCount - (context.progress.isCleared(run.route) ? 1 : 0);
+  return arcadeStrength(context.settings.difficulty, others, run.losses);
+}
+
+/** 이긴 뒤: 진행을 적고, 뒷이야기 → 열린 것 → 다음 판(또는 끝)으로 잇는다. */
+export function winFight(context: GameContext): void {
+  const run = context.session.arcade;
+  if (!run) return;
+  const route = routeById(run.route), last = run.fight + 1 >= route.fights.length;
+  const opened = context.progress.recordWin(run.route, run.fight);
+
+  const finish = (): void => {
+    if (!last) { startFight(context, run.route, run.fight + 1); return; }
+    const select = (): void => context.setScene(new ArcadeSelectScene());
+    if (!context.progress.allCleared || context.progress.endingSeen) { select(); return; }
+    context.setScene(new StoryScene(TRUE_ENDING, () => { context.progress.markEnding(); select(); }));
+  };
+  const showCharacters = (): void => {
+    if (opened.characters.length) context.setScene(new UnlockScene({ stages: [], characters: opened.characters }, finish));
+    else finish();
+  };
+  const showStages = (): void => {
+    if (opened.stages.length) context.setScene(new UnlockScene({ stages: opened.stages, characters: [] }, showCharacters));
+    else showCharacters();
+  };
+  context.setScene(new StoryScene(route.fights[run.fight].after, showStages));
+}

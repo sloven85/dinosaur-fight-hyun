@@ -127,7 +127,7 @@ async function main() {
     await waitScene('ModeScene');
     await sleep(420);
     // 2인 대전: 두 사람이 서로 마주 보고 서 있게 한다(CPU 가 움직이지 않도록).
-    await key('ArrowDown');
+    await key('ArrowDown'); await key('ArrowDown');
     await sleep(200);
     await key('KeyF');
     await waitScene('CharacterSelectScene');

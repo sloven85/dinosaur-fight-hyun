@@ -8,6 +8,7 @@ import { AssetLoader } from '../rendering/AssetLoader';
 import { SceneManager } from '../scenes/SceneManager';
 import { TitleScene } from '../scenes/TitleScene';
 import { PauseMenu } from '../ui/pauseMenu';
+import { ArcadeSelectScene } from '../scenes/ArcadeSelectScene';
 import { CharacterSelectScene } from '../scenes/CharacterSelectScene';
 import { guideKeys } from '../scenes/guideKeys';
 import { STAGE_THUMBS, drawPauseScreen } from '../rendering/pixel/PixelScreens';
@@ -122,13 +123,16 @@ export class Game {
       });
     } else if (this.input.isPaused) {
       // 일시정지도 같은 격자·같은 팔레트로 그린다.
+      const items = PAUSE_ITEMS.map((item) => (
+        item.choice === 'characterSelect' && this.scenes.context.session.arcade ? { ...item, label: '이야기 다시 고르기' } : item
+      ));
       const confirming = this.pauseMenu.confirming
-        ? PAUSE_ITEMS.find((item) => item.choice === this.pauseMenu.confirming)?.label ?? null
+        ? items.find((item) => item.choice === this.pauseMenu.confirming)?.label ?? null
         : null;
       drawPauseScreen(this.ctx, {
         loader: this.assets,
         items: this.scenes.pausable
-          ? PAUSE_ITEMS.map((item) => item.label)
+          ? items.map((item) => item.label)
           : ['계속하기'],
         index: this.scenes.pausable ? this.pauseMenu.index : 0,
         title: '일시정지',
@@ -177,7 +181,7 @@ export class Game {
       pause: input.anyPressed('pause'),
     });
     if (!choice) return;
-    if (choice === 'characterSelect') this.scenes.change(new CharacterSelectScene());
+    if (choice === 'characterSelect') this.scenes.change(this.scenes.context.session.arcade ? new ArcadeSelectScene() : new CharacterSelectScene());
     else if (choice === 'title') this.scenes.change(new TitleScene());
     this.pauseMenu.reset();
     this.input.resume();

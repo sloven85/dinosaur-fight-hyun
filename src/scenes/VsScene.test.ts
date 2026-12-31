@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GameContext } from '../core/GameContext';
+import { ProgressStore } from '../core/progress';
 import { createSession } from '../core/session';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
 import { BattleScene } from './BattleScene';
@@ -33,6 +34,7 @@ function setup() {
   const pressed = new Set<string>();
   const context = {
     session: createSession(),
+    progress: new ProgressStore(null),
     input: { anyPressed: (action: string) => pressed.has(action) },
     assets: { loadImage: vi.fn().mockResolvedValue(null), image: () => null },
     setScene: vi.fn(),

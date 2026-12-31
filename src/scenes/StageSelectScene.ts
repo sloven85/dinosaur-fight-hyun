@@ -31,9 +31,19 @@ export class StageSelectScene extends BaseScene {
     if (input.anyPressed('down') && this.cursor + PER_ROW < STAGES.length) this.cursor += PER_ROW;
     if (input.anyPressed('up') && this.cursor - PER_ROW >= 0) this.cursor -= PER_ROW;
     if (input.anyPressed('confirm')) {
+      if (this.isLocked(STAGES[this.cursor].id)) {
+        this.context.audio.playSfx('ui_cancel');
+        return;
+      }
       this.context.session.stage = STAGES[this.cursor].id;
       this.context.setScene(new VsScene());
     }
+  }
+
+  /** 1인 대전에서는 아케이드로 연 경기장만 고를 수 있다. */
+  private isLocked(id: string): boolean {
+    const { session, settings, progress } = this.context;
+    return session.mode === 'cpu' && !settings.value.unlockAll && !progress.stages().has(id);
   }
 
   render(g: CanvasRenderingContext2D): void {
@@ -44,6 +54,7 @@ export class StageSelectScene extends BaseScene {
         name: stage.name,
         note: DOT_STAGE_NOTE[stage.id] ?? '도트 톤',
         tint: stage.placeholderColor,
+        locked: this.isLocked(stage.id),
       })),
       index: this.cursor,
     });

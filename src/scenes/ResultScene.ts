@@ -2,6 +2,7 @@ import type { PlayerIndex } from '../input/InputManager';
 import type { CharacterAssets } from '../rendering/CharacterAssets';
 import { BaseScene } from './BaseScene';
 import { BattleScene } from './BattleScene';
+import { ArcadeSelectScene } from './ArcadeSelectScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
 import { TitleScene } from './TitleScene';
 import { moveListIndex } from '../ui/menu';
@@ -30,9 +31,12 @@ export class ResultScene extends BaseScene {
   }
 
   private get options(): ResultOption[] {
+    const arcade = this.context.session.arcade !== null;
     return [
-      { label: '다시 대전', run: () => this.context.setScene(new BattleScene(this.characterAssets)) },
-      { label: '공룡 바꾸기', run: () => this.context.setScene(new CharacterSelectScene()) },
+      { label: arcade ? '다시 도전' : '다시 대전', run: () => this.context.setScene(new BattleScene(this.characterAssets)) },
+      arcade
+        ? { label: '이야기 고르기', run: () => this.context.setScene(new ArcadeSelectScene()) }
+        : { label: '공룡 바꾸기', run: () => this.context.setScene(new CharacterSelectScene()) },
       { label: '처음으로', run: () => this.context.setScene(new TitleScene()) },
     ];
   }
@@ -61,6 +65,7 @@ export class ResultScene extends BaseScene {
       loader: this.context.assets,
       winner: this.winner,
       winnerId,
+      headline: this.context.session.arcade ? '아깝다! 한 번 더!' : undefined,
       winnerName: winnerId ? CHARACTERS.find((character) => character.id === winnerId)?.name : undefined,
       options: this.options.map((option) => option.label),
       index: this.index,

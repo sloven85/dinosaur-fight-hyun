@@ -1,4 +1,5 @@
 import { CHARACTERS, getMove, type CharacterData } from '../data';
+import { ROUTES, SHORT_NAMES } from '../data/story';
 import type { Action } from '../input/actions';
 import { PLAYERS } from '../input/InputManager';
 import { BaseScene } from './BaseScene';
@@ -78,7 +79,8 @@ export class CharacterSelectScene extends BaseScene {
 
       if (input.isPressed(player, 'confirm')) {
         const character = CHARACTERS[pick.cursor];
-        if (character) {
+        if (character && this.isLocked(character.id)) this.context.audio.playSfx('ui_cancel');
+        else if (character) {
           session.characters[player] = character.id;
           pick.locked = true;
         }
@@ -88,7 +90,7 @@ export class CharacterSelectScene extends BaseScene {
     if (session.mode === 'cpu' && this.picks[0].locked && !this.cpuPicked) {
       this.cpuTimer += dt;
       if (this.cpuTimer >= 0.6) {
-        const choice = pickCpuCharacter(this.picks[0].cursor);
+        const choice = pickCpuCharacter(this.picks[0].cursor, (id) => !this.isLocked(id));
         session.characters[1] = choice.id;
         this.picks[1].cursor = CHARACTERS.indexOf(choice);
         this.picks[1].locked = true;
@@ -128,6 +130,8 @@ export class CharacterSelectScene extends BaseScene {
         cpuMode ? '1인 대전' : '2인 대전',
       ],
       twoPlayer: !cpuMode,
+      locked: CHARACTERS.map((character) => this.isLocked(character.id)),
+      lockNote: hovered && this.isLocked(hovered.id) ? unlockHint(hovered.id) : undefined,
       guides: guideKeys(this.context),
     });
     if (this.showingMoves) {
@@ -139,6 +143,12 @@ export class CharacterSelectScene extends BaseScene {
         footer: '좌우로 다른 공룡 보기 · 확인 또는 취소로 닫기',
       });
     }
+  }
+
+  /** 1인 대전에서는 아케이드로 연 공룡만 고를 수 있다. 2인 대전은 모두 열려 있다. */
+  private isLocked(id: string): boolean {
+    const { session, settings, progress } = this.context;
+    return session.mode === 'cpu' && !settings.value.unlockAll && !progress.characters().has(id);
   }
 
   private resetPicks(): void {
@@ -153,8 +163,14 @@ function statLevel(value: number, min: number, max: number): number {
   return Math.max(1, Math.min(5, Math.round(1 + ratio * 4)));
 }
 
-function pickCpuCharacter(excludeIndex: number): CharacterData {
-  const others = CHARACTERS.filter((_, index) => index !== excludeIndex);
+/** 이 공룡을 여는 방법. */
+function unlockHint(id: string): string {
+  const route = ROUTES.find((one) => one.unlocks.includes(id));
+  return route ? `아케이드에서 ${SHORT_NAMES[route.hero]}의 「${route.title}」을 찾으면 열려요` : '';
+}
+
+function pickCpuCharacter(excludeIndex: number, open: (id: string) => boolean): CharacterData {
+  const others = CHARACTERS.filter((character, index) => index !== excludeIndex && open(character.id));
   const pool = others.length > 0 ? others : CHARACTERS;
   return pool[Math.floor(Math.random() * pool.length)];
 }

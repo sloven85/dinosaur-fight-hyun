@@ -1,6 +1,7 @@
 import type { AudioManager } from '../audio/AudioManager';
 import { SCENE_INPUT_BLOCK_FRAMES } from '../core/constants';
 import type { GameContext } from '../core/GameContext';
+import { ProgressStore } from '../core/progress';
 import type { Session } from '../core/session';
 import type { SettingsStore } from '../core/settings';
 import type { InputManager } from '../input/InputManager';
@@ -24,6 +25,7 @@ export class SceneManager {
       session,
       assets,
       settings,
+      progress: new ProgressStore(),
       audio,
       setScene: (scene) => this.change(scene),
       requestPause: () => input.requestPause('menu'),

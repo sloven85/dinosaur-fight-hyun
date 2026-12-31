@@ -127,6 +127,9 @@ export interface MatchOptions {
   /** 특수기 컷인 동안 경기를 멈출지(화면에서만 켠다. 규칙 테스트는 끈 채로 프레임을 센다). */
   specialCutin?: boolean;
   impactTiming?: boolean;
+  /** 아케이드 세기: 컴퓨터가 공격하는 빈도와 체력의 배율. */
+  cpuTempo?: number;
+  cpuHealth?: number;
 }
 
 interface HitEvent {
@@ -205,12 +208,13 @@ export class Match {
       this.mode === 'cpu'
         ? new AIController(1, {
             difficulty: this.difficulty,
-            attackFrequencyScale: this.assistActive ? ASSIST_CPU_ATTACK_FREQUENCY_SCALE : 1,
+            attackFrequencyScale: (options.cpuTempo ?? 1) * (this.assistActive ? ASSIST_CPU_ATTACK_FREQUENCY_SCALE : 1),
             random: options.random,
           })
         : null;
 
     this.applyAssistHealth();
+    if (this.cpu && options.cpuHealth) this.fighters[1].setMaxHealthMultiplier(options.cpuHealth);
   }
 
   /** CPU 컨트롤러(1인 대전에서만 존재). 테스트·디버그용. */

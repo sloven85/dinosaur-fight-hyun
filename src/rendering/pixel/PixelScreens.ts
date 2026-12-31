@@ -22,7 +22,7 @@ const H = 360;
 export interface MenuTab { label: string }
 
 /** 보드가 없을 때: 같은 팔레트의 밤 하늘 + 능선(도트). */
-function fallbackBackdrop(g: CanvasRenderingContext2D, tint: string): void {
+export function fallbackBackdrop(g: CanvasRenderingContext2D, tint: string): void {
   box(g, 0, 0, W, H, DOT.deep);
   for (let y = 0; y < H; y += 4) {
     box(g, 0, y, W, 2, y % 8 === 0 ? DOT.shade : tint);
@@ -30,14 +30,14 @@ function fallbackBackdrop(g: CanvasRenderingContext2D, tint: string): void {
   dither(g, 0, 150, W, 210, DOT.ink, 4);
 }
 
-function board(g: CanvasRenderingContext2D, loader: AssetLoader, name: 'title' | 'menu' | 'select' | 'stage', tint: string): void {
+export function board(g: CanvasRenderingContext2D, loader: AssetLoader, name: 'title' | 'menu' | 'select' | 'stage', tint: string): void {
   const image = uiBoard(loader, name);
   if (image) drawUiBoard(g, image);
   else fallbackBackdrop(g, tint);
 }
 
 /** 판 폭에 맞춰 글자를 자른다(말줄임 없이 마지막 글자만 제거 — 글자 겹침 방지). */
-function clipText(value: string, size: number, maxWidth: number): string {
+export function clipText(value: string, size: number, maxWidth: number): string {
   if (dotTextWidth(value, size) <= maxWidth) return value;
   let out = value;
   while (out.length > 1 && dotTextWidth(`${out}…`, size) > maxWidth) out = out.slice(0, -1);
@@ -45,7 +45,7 @@ function clipText(value: string, size: number, maxWidth: number): string {
 }
 
 /** 가로 메뉴 탭 줄(아래 배너 안). */
-function tabRow(
+export function tabRow(
   g: CanvasRenderingContext2D,
   items: MenuTab[],
   index: number,
@@ -218,6 +218,10 @@ export interface SelectView {
   } | null;
   settings: string[];
   twoPlayer: boolean;
+  /** 아직 아케이드로 열지 않은 칸(CHARACTERS 순서). */
+  locked?: readonly boolean[];
+  /** 잠긴 칸을 가리킬 때 여는 방법. */
+  lockNote?: string;
   guides: readonly GuideKeys[];
 }
 
@@ -267,6 +271,10 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
           size: 16, color: DOT.dim,
         });
       }
+      if (view.locked?.[i]) {
+        box(c, px, py, PORTRAIT_SIZE, PORTRAIT_SIZE, 'rgba(8, 18, 16, 0.78)');
+        drawLock(c, px + PORTRAIT_SIZE / 2, py + PORTRAIT_SIZE / 2);
+      }
       // 1P/2P 커서: 모서리 브래킷(둥근 테두리 없음).
       const bracket = (x: number, y: number, w: number, h: number, color: string, thick: number): void => {
         box(c, x, y, w, thick, color); box(c, x, y, thick, h, color);
@@ -283,7 +291,11 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
     // 하단 정보 띠: 고른 공룡 이름·설명·능력 눈금·특수기.
     panel(c, 20, 272, 600, 84, { fill: DOT.panel, top: DOT.panelTop, side: DOT.ink, border: DOT.ink });
     panel(c, 24, 276, 592, 76, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.stone });
-    if (view.hovered) {
+    if (view.lockNote && view.hovered) {
+      text(c, view.hovered.name, 34, 281, { size: 18, color: DOT.dim });
+      drawLock(c, 50, 317);
+      text(c, view.lockNote, 72, 310, { size: 14, color: DOT.gold });
+    } else if (view.hovered) {
       text(c, view.hovered.name, 34, 281, { size: 18, color: DOT.gold });
       text(c, view.hovered.archetype, 44 + dotTextWidth(view.hovered.name, 18), 288, { size: 13, color: DOT.moss });
       text(c, clipText(view.hovered.description, 13, 470), 34, 305, { size: 13, color: DOT.white });
@@ -311,11 +323,18 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
   });
 }
 
+/** 자물쇠. */
+export function drawLock(c: CanvasRenderingContext2D, x: number, y: number): void {
+  box(c, x - 6, y - 10, 12, 10, DOT.ink); box(c, x - 5, y - 9, 10, 9, DOT.stoneLight); box(c, x - 3, y - 7, 6, 7, DOT.ink);
+  box(c, x - 9, y - 2, 18, 13, DOT.ink); box(c, x - 8, y - 1, 16, 11, DOT.gold); box(c, x - 8, y + 7, 16, 3, DOT.goldDark);
+  box(c, x - 1, y + 2, 2, 5, DOT.ink);
+}
+
 // --- 경기장 선택 ---
 
 export interface StageView {
   loader: AssetLoader;
-  stages: ReadonlyArray<{ id: string; name: string; note: string; tint: string }>;
+  stages: ReadonlyArray<{ id: string; name: string; note: string; tint: string; locked?: boolean }>;
   index: number;
 }
 
@@ -355,10 +374,19 @@ export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): v
       if (thumbs) c.drawImage(thumbs, i * STAGE_THUMB_W, 0, STAGE_THUMB_W, STAGE_THUMB_H, x + 5, y + 5, STAGE_THUMB_W, STAGE_THUMB_H);
       else box(c, x + 5, y + 5, STAGE_THUMB_W, STAGE_THUMB_H, stage.tint);
       // 카드에는 경기장 이름만 쓴다. '도트 배경' 같은 제작 용어는 화면에 내보내지 않는다(정종길 11/4).
-      text(c, clipText(stage.name, 12, cardW - 68), x + 67, y + 16, { size: 12, color: selected ? DOT.gold : DOT.white });
+      if (stage.locked) {
+        box(c, x + 5, y + 5, STAGE_THUMB_W, STAGE_THUMB_H, 'rgba(8, 18, 16, 0.78)');
+        drawLock(c, x + 5 + STAGE_THUMB_W / 2, y + 5 + STAGE_THUMB_H / 2);
+      }
+      text(c, clipText(stage.name, 12, cardW - 68), x + 67, y + 16, { size: 12, color: selected ? DOT.gold : stage.locked ? DOT.dim : DOT.white });
       if (selected) cursor(c, x + cardW - 10, y + 8, DOT.gold, 2);
     });
 
+    if (view.stages[view.index]?.locked) {
+      const note = '아케이드에서 이 경기장 상대를 이기면 열려요', w = dotTextWidth(note, 13) + 28;
+      panel(c, W / 2 - w / 2, 214, w, 24, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.gold });
+      textCenter(c, note, W / 2, 226, { size: 13, color: DOT.gold });
+    }
     // 조작 안내는 타이틀·선택 화면에 이미 있다. 카드 아래 한 줄은 카드와 겹치고 화면 밖으로 잘려서 뺐다.
   });
 }
@@ -433,6 +461,8 @@ export interface ResultView {
   winnerId: string | null;
   /** 승자 종 이름(제목 아래 한 줄). */
   winnerName?: string;
+  /** 제목을 '1P 승리' 대신 쓸 때. */
+  headline?: string;
   options: string[];
   index: number;
   /** 경기장 id — 결과 화면은 그 무대의 밀림 배경을 이어서 깐다. */
@@ -470,7 +500,7 @@ export function drawResultScreen(g: CanvasRenderingContext2D, view: ResultView):
     box(c, 0, RESULT_DOCK_TOP, W, 1, DOT.stone);
 
     const color = view.winner === 0 ? DOT.p1 : view.winner === 1 ? DOT.p2 : DOT.dim;
-    textCenter(c, view.winner === null ? '무승부' : `${view.winner + 1}P 승리`, W / 2, 30, { size: 28, color, weight: 2 });
+    textCenter(c, view.headline ?? (view.winner === null ? '무승부' : `${view.winner + 1}P 승리`), W / 2, 30, { size: 28, color, weight: 2 });
     if (view.winnerName) {
       textCenter(c, clipText(view.winnerName, 11, 360), W / 2, 54, { size: 11, color: DOT.white });
     }

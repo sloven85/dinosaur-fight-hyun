@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { COMBO_ROUTES, comboName } from '../../combat/combos';
 import { GRABS } from '../../combat/grabs';
 import { CHARACTERS, STAGES, getMove } from '../../data';
+import { PROLOGUE, ROUTES, SHORT_NAMES, TRUE_ENDING } from '../../data/story';
 import { PIXEL_FONT_FILES, pixelFaceFor } from './PixelFont';
 
 const UPM: Record<string, number> = { Galmuri9: 1000, Galmuri11: 1200, Galmuri14: 1500 };
@@ -40,6 +41,18 @@ describe('픽셀 글꼴 크기', () => {
   it('세 가지 Galmuri 서브셋만 쓴다(다른 글꼴은 폴백일 뿐)', () => {
     expect(PIXEL_FONT_FILES.map((f) => f.family)).toEqual(['Galmuri9', 'Galmuri11', 'Galmuri14']);
     expect(PIXEL_FONT_FILES.every((f) => f.file.endsWith('.woff2'))).toBe(true);
+  });
+
+  it('아케이드 대사의 글자가 세 글꼴에 모두 들어 있다', () => {
+    const scripts = [PROLOGUE, TRUE_ENDING, ...ROUTES.flatMap((route) => route.fights.flatMap((fight) => [fight.before, fight.after]))];
+    const lines = [
+      ...Object.values(SHORT_NAMES), ...ROUTES.flatMap((route) => [route.title, route.note]),
+      ...scripts.flatMap((script) => script.beats.map((beat) => beat.text ?? '')),
+    ];
+    for (const { file } of PIXEL_FONT_FILES) {
+      const has = glyphsOf(`public/${file}`);
+      expect(lines.filter((line) => [...line].some((ch) => ch !== '\n' && !has.has(ch.codePointAt(0)!))), file).toEqual([]);
+    }
   });
 
   it('공룡·기술·경기장 이름의 글자가 세 글꼴에 모두 들어 있다', () => {
