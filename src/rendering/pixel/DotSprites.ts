@@ -26,6 +26,7 @@ export interface DotPortrait {
 
 export interface DotSpritesApi {
   request(characterId: string): void;
+  warm(characterIds: readonly string[]): Promise<void>;
   portrait(characterId: string, alternatePalette?: boolean, size?: number): DotPortrait | null;
   drawPortrait(g: CanvasRenderingContext2D, characterId: string, x: number, y: number, size: number, alternatePalette?: boolean): boolean;
   drawState(
@@ -69,6 +70,10 @@ class DotSpriteSet implements DotSpritesApi {
     this.p2Sheets.set(id, p2 ?? null);
   }
   private readonly requested = new Set<string>();
+  private readonly loads = new Map<string, Promise<void>>();
+  /** 1P 시트를 모두 받을 때까지 미뤄 둔 2P 시트. */
+  private waitingP2: (() => void)[] = [];
+  private loading = 0;
 
   constructor(private readonly loader: AssetLoader) {}
 
@@ -88,7 +93,17 @@ class DotSpriteSet implements DotSpritesApi {
   request(characterId: string): void {
     if (this.requested.has(characterId)) return;
     this.requested.add(characterId);
-    void this.load(characterId);
+    this.loading++;
+    this.loads.set(characterId, this.load(characterId).finally(() => {
+      if (--this.loading > 0) return;
+      for (const start of this.waitingP2.splice(0)) start();
+    }));
+  }
+
+  /** 여러 공룡의 1P 시트를 미리 받는다. */
+  async warm(characterIds: readonly string[]): Promise<void> {
+    for (const id of characterIds) this.request(id);
+    await Promise.all(characterIds.map((id) => this.loads.get(id)));
   }
 
   private async load(characterId: string): Promise<void> {
@@ -113,8 +128,10 @@ class DotSpriteSet implements DotSpritesApi {
         });
       };
       const ric = (globalThis as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
-      if (ric) ric(loadP2, { timeout: 1500 });
-      else setTimeout(loadP2, 120);
+      this.waitingP2.push(() => {
+        if (ric) ric(loadP2, { timeout: 1500 });
+        else setTimeout(loadP2, 120);
+      });
     }
   }
 

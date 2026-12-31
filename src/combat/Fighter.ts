@@ -475,9 +475,17 @@ export class Fighter {
     if (this.state !== 'idle' && this.state !== 'walk' && this.state !== 'crouch' && this.state !== 'guard') return false;
     const stance = this.guardKind(opponent);
     if (stance === null) return false;
-    // 상단은 서서, 하단은 앉아서만 막는다. 중단은 둘 다. 도움 설정(4세)은 어느 쪽으로 막아도 다 막는다.
-    if (this.guardAll || level === 'mid') return true;
-    return level === 'high' ? stance === 'stand' : stance === 'crouch';
+    // 뒤로 막으면 높이와 상관없이 다 막는다. 앉아 막기는 위에서 찍는 공격만 못 막는다(도움 설정이면 그것도 막는다).
+    return this.guardAll || stance === 'stand' || level !== 'high';
+  }
+
+  /** 가까이서 공격이 오는 동안 뒤를 누르고 있는지. 뒷걸음질을 멈추고 버틴다. */
+  get bracing(): boolean {
+    const foe = this.opponent;
+    if (!this.duel || !foe || !this.onGround || this.dashFrames > 0) return false;
+    if (this.state !== 'idle' && this.state !== 'walk') return false;
+    if (foe.state !== 'attack' || foe.recovering || this.guardKind(foe) !== 'stand') return false;
+    return foe.attack?.move.kind === 'special' || Math.abs(foe.x - this.x) - this.hurtFront - foe.hurtFront < BRACE_RANGE;
   }
 
   /** 라운드 시작 등장 자세를 보여 줄지(Match가 intro 앞부분에만 켠다, 연출 전용). */
@@ -506,7 +514,7 @@ export class Fighter {
   private readGuardTap(): void {
     const opp = this.opponent;
     if (!opp) return;
-    const held = this.inputDown || (this.x <= opp.x ? this.inputLeft : this.inputRight);
+    const held = this.inputDown || this.holdingBack(opp);
     this.guardAge += 1;
     if (held && !this.guardKeyHeld) {
       this.guardFresh = this.guardAge > PERFECT_REST;
@@ -540,10 +548,19 @@ export class Fighter {
    */
   guardKind(opponent: Fighter): 'stand' | 'crouch' | null {
     if (this.state === 'guard') return this.guardHeldKind;
-    const awayIsLeft = this.x <= opponent.x;
-    const back = awayIsLeft ? this.inputLeft : this.inputRight;
     if (this.inputDown) return 'crouch';
-    return back ? 'stand' : null;
+    return this.holdingBack(opponent) ? 'stand' : null;
+  }
+
+  /**
+   * 상대 반대쪽을 누르고 있는지. 특수기는 머리 위나 등 뒤로 넘어오므로,
+   * 기술이 시작될 때 뒤였던 쪽을 계속 누르고 있어도 막는 것으로 친다.
+   */
+  private holdingBack(opponent: Fighter): boolean {
+    if (this.x <= opponent.x ? this.inputLeft : this.inputRight) return true;
+    const attack = opponent.state === 'attack' ? opponent.attack : null;
+    if (attack?.move.kind !== 'special' || !attack.script) return false;
+    return attack.script.startFacing === -1 ? this.inputLeft : this.inputRight;
   }
 
   /** 지금 방어 자세를 보여 줄지(뒤·아래를 누르고 서 있음). 연출용. */
@@ -1195,10 +1212,10 @@ export class Fighter {
 
     if (this.onGround) {
       if (this.dashFrames > 0) {
-        // 대시: 처음엔 빠르게, 끝으로 갈수록 감속. 대시 중에도 공격·점프로 바로 이어갈 수 있다.
+        // 대시: 튀어 나가듯 시작해 끝에서 확 줄인다. 대시 중에도 공격·점프로 바로 이어갈 수 있다.
         const t = this.dashFrames / this.dashTotal;
         const mult = this.dashForward ? DASH_SPEED_MULT : BACKSTEP_SPEED_MULT;
-        this.x += this.dashDir * BASE_MOVE_SPEED * mult * (0.35 + 0.65 * t) * FIXED_DT;
+        this.x += this.dashDir * BASE_MOVE_SPEED * mult * (0.15 + 0.85 * t * t) * FIXED_DT;
         this.dashFrames -= 1;
         this.state = 'walk';
         if (this.inputUp) {
@@ -1213,6 +1230,10 @@ export class Fighter {
       }
       if (this.inputDown) {
         this.state = 'crouch';
+        return;
+      }
+      if (this.bracing && !this.inputUp) {
+        this.state = 'idle';
         return;
       }
       this.state = direction === 0 ? 'idle' : 'walk';
@@ -1267,9 +1288,11 @@ export class Fighter {
 /** 대시 입력 간격(프레임, 약 0.23초)·길이·속도 배율. 4세도 되도록 간격은 넉넉하게. */
 const DASH_TAP_WINDOW = 14;
 const DASH_FRAMES = 18;
-const DASH_SPEED_MULT = 4;
-const BACKSTEP_FRAMES = 12;
-const BACKSTEP_SPEED_MULT = 2.6;
+const DASH_SPEED_MULT = 7.6;
+const BACKSTEP_FRAMES = 15;
+const BACKSTEP_SPEED_MULT = 5.6;
+/** 두 몸 사이가 이보다 좁을 때 상대가 공격하면, 뒤를 누른 채 멈춰 서서 막는다. */
+const BRACE_RANGE = 320;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));

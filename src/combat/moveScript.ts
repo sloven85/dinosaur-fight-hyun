@@ -71,7 +71,7 @@ export interface HitParams {
   /** 가드 불가(잡기 계열). */
   unguardable?: boolean;
   /**
-   * 판정 높이(A단계 상단·하단): high=위에서 내려찍기(서서 막기만), low=발밑 쓸기(앉아 막기만),
+   * 판정 높이(A단계 상단·하단): high=위에서 내려찍기(뒤로 막기만), low=발밑 쓸기(뒤·아래 다 막힘),
    * mid(기본)=어느 쪽 방어로도 막힌다.
    */
   level?: 'high' | 'mid' | 'low';

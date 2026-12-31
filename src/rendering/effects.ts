@@ -44,7 +44,7 @@ export class EffectSystem {
   }
 
   /** 발밑·착지 먼지. */
-  spawnDust(x: number, y: number, count = 5, spread = 1): void {
+  spawnDust(x: number, y: number, count = 5, spread = 1, color = DUST_COLOR): void {
     for (let i = 0; i < count; i++) {
       const angle = Math.PI + this.random() * Math.PI; // 위쪽 반원
       const speed = (60 + this.random() * 120) * spread;
@@ -60,8 +60,21 @@ export class EffectSystem {
         size: (10 + this.random() * 16) * spread,
         rotation: 0,
         spin: 0,
-        color: DUST_COLOR,
+        color,
       });
+    }
+  }
+
+  /** 물보라: 먼지보다 작고 높이 튄다. */
+  spawnSplash(x: number, y: number, strength = 1): void {
+    const from = this.particles.length;
+    this.spawnDust(x, y, Math.round(12 * strength), 1);
+    for (const drop of this.particles.slice(from)) {
+      drop.color = this.random() < 0.4 ? '#d8f6ff' : '#5cc0ea';
+      drop.vx *= 1.6 * strength;
+      drop.vy = -Math.abs(drop.vy) - (200 + this.random() * 320) * strength;
+      drop.gravity = 1500;
+      drop.size *= 0.4;
     }
   }
 
