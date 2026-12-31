@@ -96,7 +96,8 @@ it('실전 최소 간격: 12×12 양방향 7기술의 접촉·회수 및 양팔�
       const cell=m.frames[i];cell.anchor.y=attackBaseline(rgba,sheet.width,cell);
     }
     const outlines = new Map(m.frames.map(f => [f, outline(rgba,sheet.width,f)]));
-    expect(m.frames.slice(52,60).filter(f=>f.source.startsWith('command_'))).toHaveLength(8);
+    // 파키는 머리가 둘로 보이던 두 장(54·55)을 강공격·특수기 그림으로 바꿨다(oddFrames.test.ts).
+    expect(m.frames.slice(52,60).filter(f=>f.source.startsWith('command_'))).toHaveLength(id==='pachycephalosaurus'?6:8);
     expect(m.clips.strong.frames.every(i=>i<52)).toBe(true);
     for (const [k,name] of (['light','strong','special'] as const).entries()) {
       const f = m.frames[m.clips[name].frames[4]], [u,v] = onArt(contactArt[id][k], f, { pixels: rgba, image: { width: sheet.width } } as unknown as SpriteAssets);

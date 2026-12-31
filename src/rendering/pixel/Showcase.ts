@@ -21,7 +21,7 @@ const shows: Record<string, (t: number) => Show> = {
   dilophosaurus_heavy(t) {
     if (t < 4) return { frame: 22, lean: 0, shift: 0 };
     if (t < 8) return { frame: 53, lean: mix(0, -0.1, (t - 3) / 5), shift: -2 };
-    if (t < 14) return { frame: 54, lean: -0.16, shift: -5 };
+    if (t < 14) return { frame: 53, lean: -0.16, shift: -5 };
     if (t < 30) return { frame: t % 8 < 4 ? 26 : 27, lean: 0.1, shift: 6 + (t % 4 < 2 ? 0 : 1) };
     if (t < 40) return { frame: 28, lean: mix(0.1, 0, (t - 30) / 10), shift: mix(6, 0, (t - 30) / 10) };
     return { frame: 29, lean: 0, shift: 0 };

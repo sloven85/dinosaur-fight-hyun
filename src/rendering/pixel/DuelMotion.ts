@@ -28,7 +28,7 @@ const base:Record<string,number[][]>={
   ankylosaurus:[[70,-47],[90,-12],[76,-35]],brachiosaurus:[[121,-100],[90,-12],[134,-101]],
   carnotaurus:[[70,-64],[64,-55],[65,-43]],dilophosaurus:[[53,-47],[43,-44],[50,-45]],
   pachycephalosaurus:[[62,-53],[52,-37],[59,-36]],pteranodon:[[58,-47],[53,-3],[58,-34]],
-  spinosaurus:[[86,-80],[67,-36],[93,-61]],stegosaurus:[[82,-37],[82,-37],[92,-30]],
+  spinosaurus:[[86,-80],[67,-36],[93,-61]],stegosaurus:[[82,-48],[82,-48],[92,-30]],
   therizinosaurus:[[74,-45],[52,-38],[75,-54]],tyrannosaurus:[[79,-78],[69,-34],[80,-60]],
   triceratops:[[65,-50],[69,-32],[70,-67]],velociraptor:[[46,-21],[39,-44],[52,-40]],
 };
@@ -116,7 +116,7 @@ export function jawBeat(m:MoveData,t:number,held:boolean,blocked:boolean,stop:nu
 const commands:Record<string,number[]>={smash:[52,53,54,55,56,57,58,59],rush:[2,4,62,63,64,65,66,67],
   grab:[60,61,62,63,64,65,66,67],rise:[60,62,56,57,56,64,58,67]};
 /** 머리가 둘로 보이거나 꼬리가 손처럼 보이는 그림은 같은 공룡의 다른 자세로 대신한다. */
-const swaps:Record<string,Record<number,number>>={pachycephalosaurus:{54:31,55:24},stegosaurus:{56:18,57:19},
+const swaps:Record<string,Record<number,number>>={pachycephalosaurus:{54:31,55:24},stegosaurus:{55:17,63:17},
   ankylosaurus:{60:14,61:15,62:16,63:17,64:18,65:18,66:20,67:21}};
 /** 잡을 때 꼬리로 찌르지 않고 머리를 내밀게 한다. */
 const grabSwaps:Record<string,Record<number,number>>={stegosaurus:{64:63,65:63},ankylosaurus:{60:14,61:15,62:16,63:17,64:18,65:18,66:20,67:21}};
