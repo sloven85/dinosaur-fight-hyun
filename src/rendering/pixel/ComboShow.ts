@@ -1,4 +1,6 @@
 import { comboLook, isFinisher, type ComboLook } from '../../combat/combos';
+import { contactWindows } from '../../combat/contactBeat';
+import type { Fighter } from '../../combat/Fighter';
 import type { MatchEvent } from '../../combat/Match';
 import { PIXEL_ART_SCALE as S } from './PixelBackground';
 import { DOT, DOT_K_BATTLE, DOT_K_UI, dotTextWidth, inDotGrid, inDotScale, slab, title } from './PixelStyle';
@@ -23,6 +25,11 @@ const INKS: Record<string, readonly [string, string, string]> = {
   brachiosaurus: ['#ffffff', '#a8f0ff', '#4a90b8'],
   pteranodon: ['#ffffff', '#c8b0ff', '#6a4ae0'],
 };
+/** 첫 약공격의 궤적 모양. 빗나가도 휘두른 자리에 남는다. */
+const LIGHT_LOOKS: Record<string, ComboLook> = {
+  tyrannosaurus: 'bite', triceratops: 'stab', velociraptor: 'claw', spinosaurus: 'claw', ankylosaurus: 'push', stegosaurus: 'stab',
+  carnotaurus: 'stab', pachycephalosaurus: 'push', therizinosaurus: 'claw', dilophosaurus: 'stab', brachiosaurus: 'kick', pteranodon: 'stab',
+};
 /** 연타 숫자의 위·아래 색. 이을수록 뜨거워진다. */
 const COUNT_INKS = [[DOT.white, '#ffd98a'], [DOT.gold, '#ff9a1e'], [DOT.gold, '#ff5a1e'], ['#ffd0f0', '#ff40a8']] as const;
 export const TRAIL_LIFE = 20;
@@ -44,11 +51,13 @@ export class ComboShow {
   private readonly counts = new Map<number, Count>();
   private readonly tags = new Map<number, Tag>();
   private banner: Banner | null = null;
+  private readonly swung = new Map<number, string>();
 
   clear(): void {
     this.trails = [];
     this.counts.clear();
     this.tags.clear();
+    this.swung.clear();
     this.banner = null;
   }
 
@@ -86,6 +95,24 @@ export class ComboShow {
     // 멈춘 화면에서도 궤적이 이미 펼쳐져 있도록 조금 진행된 상태로 시작한다.
     this.trails.push({ x, y, dir: e.direction, look, inks, ground, size: e.combo === 'HHH' ? 1.7 : last ? 1.3 : 0.8, age: 4 });
     if (last) this.banner = { name: e.moveName ?? '', big: e.combo === 'HHH', fromLeft: e.player === 1, age: 0 };
+  }
+
+  /** 이번에 막 휘두른 첫 약공격마다 궤적을 하나씩 남긴다. 여러 번 때리는 공격은 때마다 나온다. */
+  swings(match: { fighters: readonly Fighter[] }, contact: (player: number) => { x: number; y: number } | undefined, ground: number): void {
+    for (const f of match.fighters) {
+      const a = f.attack, id = a?.move.id;
+      if (!a || !id?.endsWith('_light')) { this.swung.delete(f.player); continue; }
+      const beat = contactWindows(a.move).findIndex((h) => a.frame >= h.from && a.frame <= h.to), at = contact(1 - f.player);
+      const key = `${a.attackId}:${beat}`;
+      if (beat < 0 || !at || this.swung.get(f.player) === key) continue;
+      this.swung.set(f.player, key);
+      this.swing(f.data.id, at.x, ground + at.y, f.facing, ground);
+    }
+  }
+
+  /** 첫 약공격을 휘두르는 순간의 궤적. x·y는 때리는 끝점(무대 좌표). */
+  swing(id: string, x: number, y: number, dir: 1 | -1, ground: number): void {
+    this.trails.push({ x, y, dir, look: LIGHT_LOOKS[id] ?? 'stab', inks: INKS[id] ?? INKS.velociraptor, ground, size: id === 'brachiosaurus' ? 1.3 : 1.05, age: 3 });
   }
 
   /** 캐릭터 앞, 무대 좌표. */

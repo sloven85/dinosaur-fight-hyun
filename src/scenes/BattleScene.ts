@@ -182,6 +182,7 @@ export class BattleScene extends BaseScene {
     }
     this.dots.tick();
     this.combo.tick();
+    this.combo.swings(this.match, (player) => this.spriteStage?.contact(player), stage.groundY);
     this.consumeMatchEvents(stage.groundY, settings.screenShake, settings.vibration);
     if (this.effectsOn) this.spawnLandingDust(stage.groundY);
     this.effects.update(dt);
