@@ -40,7 +40,7 @@ const ROWS: Row[] = [
   { kind: 'keys1', label: '1P 키 재지정' },
   { kind: 'keys2', label: '2P 키 재지정' },
   { kind: 'resetKeys', label: '키 재지정 초기화' },
-  { kind: 'resetArcade', label: '아케이드 처음부터' },
+  { kind: 'resetArcade', label: '스토리 처음부터' },
   { kind: 'back', label: '돌아가기' },
 ];
 
@@ -220,7 +220,7 @@ export class SettingsScene extends BaseScene {
     } else if (this.mode === 'resetArcade') {
       drawSettingsScreen(g, {
         loader: this.context.assets,
-        title: '아케이드 처음부터',
+        title: '스토리 처음부터',
         hint: '이야기 기록과 연 공룡·경기장을 지웁니다',
         rows: ['아니오', '네, 지울게요'],
         values: ['', ''],

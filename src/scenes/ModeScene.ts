@@ -14,7 +14,7 @@ interface ModeOption {
 }
 
 const OPTIONS: ModeOption[] = [
-  { id: 'arcade', label: '아케이드', hint: '이야기를 따라 싸우고 새 공룡과 경기장을 엽니다' },
+  { id: 'arcade', label: '스토리 모드', hint: '이야기를 따라 싸우고 새 공룡과 경기장을 엽니다' },
   { id: 'cpu', label: '1인 대전', hint: '2P는 컴퓨터가 조종합니다' },
   { id: 'versus', label: '2인 대전', hint: '한 기기에서 두 사람이 겨룹니다' },
 ];

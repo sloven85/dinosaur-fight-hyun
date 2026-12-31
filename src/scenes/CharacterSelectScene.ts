@@ -160,7 +160,7 @@ function statLevel(value: number, min: number, max: number): number {
 /** 이 공룡을 여는 방법. */
 function unlockHint(id: string): string {
   const route = ROUTES.find((one) => one.unlocks.includes(id));
-  return route ? `아케이드에서 ${SHORT_NAMES[route.hero]}의 「${route.title}」을 찾으면 열려요` : '';
+  return route ? `스토리 모드에서 ${SHORT_NAMES[route.hero]}의 「${route.title}」을 찾으면 열려요` : '';
 }
 
 function pickCpuCharacter(excludeIndex: number, open: (id: string) => boolean): CharacterData {
