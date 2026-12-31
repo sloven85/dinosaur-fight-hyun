@@ -166,6 +166,11 @@ it('실전 최소 간격: 12×12 양방향 7기술의 접촉·회수 및 양팔�
           if(atk.move.id==='therizinosaurus_heavy' && ((f>=11 && f<=14 && !cell.includes('_04')) || (f>=21 && f<=24 && !cell.includes('_05')))) throw Error('Second cut '+cell);
           if(atk.move.id==='ankylosaurus_special' && (cell.startsWith('counter_')!==(rawT>=100 && !!atk.script?.countered))) throw Error('Counter pose '+cell);
         }
+        // 안킬로의 30~37·60~67번은 도트가 굵은 옛 그림이다. 어떤 기술에서도 나오면 안 된다.
+        if (id === 'ankylosaurus') {
+          const { frames } = sheets.get('anky')!.manifest, drawn = frames.indexOf(stage['poses'].get(a)!.frame);
+          if ((drawn >= 30 && drawn < 38) || (drawn >= 60 && drawn < 68)) throw Error(`Coarse ankylosaurus ${move} ${t} ${drawn}`);
+        }
         if (id === 'tyrannosaurus' && move === 'heavy') {
           const cell = stage['poses'].get(a)?.frame;
           if (cell?.source === 'bite.png' && (cell.y < 0 || cell.y + cell.h > 8 * 160)) {
