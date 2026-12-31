@@ -34,6 +34,14 @@ export const DAZE_REST = 300;
 /** 카르노가 앞을 누르고 약공격할 때 더 나가는 거리(px). */
 const LUNGE = 110;
 
+/** 강공격을 맞힌 뒤의 움직임: 벨로는 발로 차고 뒤로 튕겨 나오고, 프테라는 상대를 넘어 날아간다. */
+export const HEAVY_HOPS: Record<string, { vy: number; frames: number; perFrame: number }> = {
+  velociraptor: { vy: -640, frames: 30, perFrame: -18 },
+  pteranodon: { vy: -900, frames: 34, perFrame: 15 },
+};
+/** 막기를 부쉈을 때 상대가 휘청이는 시간(틱). */
+export const BREAK_FRAMES = 30;
+
 export const isFirstLight = (move: MoveData | undefined, id: string): boolean => move?.id === `${id}_light`;
 
 /** 앞으로 더 달려들며 때리고 그 자리에 선다. */

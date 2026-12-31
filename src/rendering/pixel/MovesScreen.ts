@@ -26,9 +26,13 @@ const BUTTONS: Record<Button, { label: string; fill: string; top: string }> = {
 /** 표에 싣는 3단 연속기(쉬운 것부터). */
 export const TABLE_ROUTES: readonly ComboRoute[] = ['LLL', 'LLH', 'LHH', 'HHL', 'HHH'];
 
-/** 첫 공격이 평범한 타격이 아니라서 이어 누르는 법을 알려 줘야 하는 공룡. */
+/** 강공격이 평범한 한 대가 아닌 공룡의 한마디. */
 const TIPS: Record<string, string> = {
   tyrannosaurus: '강으로 물었으면 바로 이어 누르기!',
+  ankylosaurus: '강은 막기를 부숴요',
+  velociraptor: '강을 맞히면 뒤로 튕겨 나와요',
+  pachycephalosaurus: '강으로 벽에 부딪치면 어질어질',
+  pteranodon: '강을 맞히면 상대를 넘어 날아가요',
   stegosaurus: '강의 골판은 가까이서 맞혀야 이어져요',
 };
 

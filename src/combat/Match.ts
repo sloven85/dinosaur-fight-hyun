@@ -31,7 +31,7 @@ import {
 import type { GameMode } from '../core/session';
 import { finisherStop, isFinisher } from './combos';
 import { GRABS, roomBehind } from './grabs';
-import { CLAW_TIP_DAMAGE, CLAW_TIP_GAP, isFirstLight, PULL, THORN_DAMAGE } from './traits';
+import { BREAK_FRAMES, CLAW_TIP_DAMAGE, CLAW_TIP_GAP, isFirstLight, PULL, THORN_DAMAGE } from './traits';
 import { closing, contactWindows, overlapPoint } from './contactBeat';
 import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
@@ -1042,6 +1042,16 @@ export class Match {
       }
       return;
     }
+    if (guarded && hit.breaks) {
+      // 막기 부수기: 절반만 아프지만 막은 쪽이 휘청여 다음 공격을 못 막는다.
+      defender.health = Math.max(GUARD_MIN_HEALTH, defender.health - Math.round(hit.damage * attacker.data.damageScale * 0.5));
+      defender.stagger(direction, 160);
+      defender.reelFrames = defender.hitstunFrames = BREAK_FRAMES;
+      attacker.hitstopFrames = defender.hitstopFrames = hit.hitstop + 4;
+      this.pushFx(attacker, 'shake', 1);
+      this.pushHitEvent(attacker, defender, hit.fx ?? moveKind, true, direction, atX, dot, false, hurt, box);
+      return;
+    }
     if (guarded) {
       defender.health = Math.max(GUARD_MIN_HEALTH, defender.health - damage);
       defender.kbPerFrame = (direction * Math.max(hit.knockback, 60) * GUARD_KNOCKBACK_RATIO) / KNOCKBACK_FRAMES;
@@ -1080,6 +1090,8 @@ export class Match {
         // 때린 쪽은 그 1/3만큼 따라 들어간다(맞는 순간 몸이 서로 붙어 있는 것처럼 보이지 않게).
         const push = pull !== undefined ? -pull : Math.max(hit.knockback, MIN_PUSH[hit.fx ?? moveKind] ?? 40);
         defender.kbPerFrame = (direction * push) / KNOCKBACK_FRAMES;
+        const end = defender.x + direction * push;
+        defender.splat = !!hit.splat && Math.abs(defender.arenaX(end, defender.facing) - end) > 1;
         defender.kbFrames = hit.launch ? 0 : KNOCKBACK_FRAMES;
         if (!hit.launch && pull === undefined && !attacker.holding && attacker.onGround) {
           const follow = direction * push * FOLLOW_RATIO;

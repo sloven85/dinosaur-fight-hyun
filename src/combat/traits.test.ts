@@ -157,3 +157,34 @@ describe('잡기 개성', () => {
     for (const { id } of CHARACTERS) expect(far(id), id).toBe(id === 'therizinosaurus');
   });
 });
+
+describe('강공격 개성', () => {
+  const heavy = (id: string, x: number, guard: Action[] = [], foe = 'carnotaurus') => {
+    const s = duel(id, foe, 0, x), side = Math.sign(s.d.x - s.a.x);
+    const seen = new Set<string>();
+    let high = 0;
+    for (let t = 0; t < 14; t++) s.step([], guard);
+    s.step(['heavy'], guard);
+    for (let t = 0; t < 120; t++) { s.step([], guard); seen.add(s.d.state); if (s.d.reelFrames > 0) seen.add('reel'); if (s.lost()) high = Math.min(high, s.d.y); }
+    return { ...s, seen, high, crossed: Math.sign(s.d.x - s.a.x) !== side };
+  };
+
+  it('안킬로만 막기를 부수고, 맞히면 띄우지 않고 쓰러뜨린다', () => {
+    for (const { id } of CHARACTERS) expect(heavy(id, 600, ['right']).seen.has('reel'), id).toBe(id === 'ankylosaurus');
+    const hit = heavy('ankylosaurus', 600);
+    expect([hit.seen.has('fallen'), hit.high]).toEqual([true, 0]);
+    expect(heavy('triceratops', 600).high).toBeLessThan(-50);
+  });
+
+  it('파키는 벽에 부딪치게 했을 때만 어질어질하게 한다', () => {
+    expect(heavy('pachycephalosaurus', 480).seen.has('stun')).toBe(false);
+    expect(heavy('pachycephalosaurus', 1200).seen.has('stun')).toBe(true);
+  });
+
+  it('벨로는 뒤로 튕겨 나오고 프테라는 상대를 넘어간다', () => {
+    const velo = heavy('velociraptor', 700), ptera = heavy('pteranodon', 700);
+    expect([velo.crossed, ptera.crossed]).toEqual([false, true]);
+    expect(velo.gapNow()).toBeGreaterThan(80);
+    expect([velo.a.y, ptera.a.y]).toEqual([0, 0]);
+  });
+});
