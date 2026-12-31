@@ -3,7 +3,6 @@ import { BaseScene } from './BaseScene';
 import { ModeScene } from './ModeScene';
 import { SettingsScene } from './SettingsScene';
 import { moveListIndex } from '../ui/menu';
-import { PixelBackground } from '../rendering/pixel/PixelBackground';
 import { drawTitleScreen } from '../rendering/pixel/PixelScreens';
 
 interface TitleOption {
@@ -17,7 +16,6 @@ export class TitleScene extends BaseScene {
   readonly sceneId = 'TitleScene';
   private index = 0;
   private time = 0;
-  private backdrop?: PixelBackground;
 
   enter(context: GameContext): void {
     super.enter(context);
@@ -64,7 +62,6 @@ export class TitleScene extends BaseScene {
       p2: padLabel(this.context.input.padIndex(1)),
       sound: this.soundLabel(),
       time: this.time,
-      background: this.backdrop ??= new PixelBackground(this.context.assets),
     });
   }
 
