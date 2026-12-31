@@ -17,7 +17,12 @@ export function openArcade(context: GameContext): void {
 }
 
 function playEnding(context: GameContext): void {
-  context.setScene(new StoryScene(TRUE_ENDING, () => { context.progress.markEnding(); context.setScene(new ArcadeSelectScene()); }));
+  const select = (): void => context.setScene(new ArcadeSelectScene());
+  context.setScene(new StoryScene(TRUE_ENDING, () => {
+    const stages = context.progress.markEnding();
+    if (stages.length) context.setScene(new UnlockScene({ stages, characters: [] }, select));
+    else select();
+  }));
 }
 
 /** 하던 데가 있으면 그 판부터 잇는다. */
@@ -37,6 +42,11 @@ function startFight(context: GameContext, id: RouteId, fight: number): void {
 export function currentFight(context: GameContext): StoryFight | null {
   const run = context.session.arcade;
   return run ? routeById(run.route).fights[run.fight] : null;
+}
+
+/** 이야기에서 눈이 오던 판인지. 마주 서기·싸움·결과까지 날씨를 잇는다. */
+export function fightSnow(context: GameContext): boolean {
+  return currentFight(context)?.before.snow ?? false;
 }
 
 /** 지금 판의 상대 세기. */

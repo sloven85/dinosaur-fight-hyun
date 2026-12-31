@@ -2,6 +2,7 @@ import type { PlayerIndex } from '../input/InputManager';
 import type { CharacterAssets } from '../rendering/CharacterAssets';
 import { BaseScene } from './BaseScene';
 import { BattleScene } from './BattleScene';
+import { fightSnow } from './arcadeFlow';
 import { ArcadeSelectScene } from './ArcadeSelectScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
 import { TitleScene } from './TitleScene';
@@ -60,6 +61,7 @@ export class ResultScene extends BaseScene {
 
   render(g: CanvasRenderingContext2D): void {
     this.backdrop ??= new PixelBackground(this.context.assets);
+    this.backdrop.snow = fightSnow(this.context);
     const winnerId = this.winner === null ? null : this.context.session.characters[this.winner];
     drawResultScreen(g, {
       loader: this.context.assets,

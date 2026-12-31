@@ -10,12 +10,25 @@ import {uniqueTips} from './UniqueTips';
 export interface Pose {assets:SpriteAssets;frame:SpriteFrame;x:number;y:number;dir?:1|-1;lean?:number;sole?:number;u?:number;v?:number}
 const clamp=(x:number,l:number,h:number)=>Math.max(l,Math.min(h,x));
 const unit=(x:number)=>clamp(x,0,1);
+/** 원래 그림에서 잰 끝점을, 크기를 맞춘 그림 위의 자리로 옮긴다. */
+export function onArt([x,y]:readonly number[],f:SpriteFrame,assets?:SpriteAssets){
+  if(!f.size)return [x,y];
+  const u=Math.round(x*f.size),v=Math.round(y*f.size),data=assets?.pixels;
+  if(!data)return [u,v];
+  // 반올림으로 그림 밖에 떨어졌으면 가장 가까운 칠해진 자리를 쓴다.
+  let best=[u,v],far=Infinity;
+  for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+    const cx=f.anchor.x+u+dx,cy=f.anchor.y+v+dy,d=dx*dx+dy*dy;
+    if(d<far&&cx>=0&&cy>=0&&cx<f.w&&cy<f.h&&data[4*((f.y+cy)*assets.image.width+f.x+cx)+3]){far=d;best=[u+dx,v+dy];}
+  }
+  return best;
+}
 const grid=(x:number)=>Math.round(x/S)*S;
 const base:Record<string,number[][]>={
   ankylosaurus:[[70,-47],[90,-12],[76,-35]],brachiosaurus:[[121,-100],[90,-12],[134,-101]],
   carnotaurus:[[70,-64],[64,-55],[65,-43]],dilophosaurus:[[53,-47],[43,-44],[50,-45]],
   pachycephalosaurus:[[62,-53],[52,-37],[59,-36]],pteranodon:[[58,-47],[53,-3],[58,-34]],
-  spinosaurus:[[86,-80],[67,-36],[93,-61]],stegosaurus:[[82,-37],[82,-37],[92,-30]],
+  spinosaurus:[[86,-80],[67,-36],[93,-61]],stegosaurus:[[82,-48],[82,-48],[92,-30]],
   therizinosaurus:[[74,-45],[52,-38],[75,-54]],tyrannosaurus:[[79,-78],[69,-34],[80,-60]],
   triceratops:[[65,-50],[69,-32],[70,-67]],velociraptor:[[46,-21],[39,-44],[52,-40]],
 };
@@ -103,7 +116,7 @@ export function jawBeat(m:MoveData,t:number,held:boolean,blocked:boolean,stop:nu
 const commands:Record<string,number[]>={smash:[52,53,54,55,56,57,58,59],rush:[2,4,62,63,64,65,66,67],
   grab:[60,61,62,63,64,65,66,67],rise:[60,62,56,57,56,64,58,67]};
 /** 머리가 둘로 보이거나 꼬리가 손처럼 보이는 그림은 같은 공룡의 다른 자세로 대신한다. */
-const swaps:Record<string,Record<number,number>>={pachycephalosaurus:{54:31,55:24},stegosaurus:{56:18,57:19},
+const swaps:Record<string,Record<number,number>>={pachycephalosaurus:{54:31,55:24},stegosaurus:{55:17,63:17},
   ankylosaurus:{60:14,61:15,62:16,63:17,64:18,65:18,66:20,67:21}};
 /** 잡을 때 꼬리로 찌르지 않고 머리를 내밀게 한다. */
 const grabSwaps:Record<string,Record<number,number>>={stegosaurus:{64:63,65:63},ankylosaurus:{60:14,61:15,62:16,63:17,64:18,65:18,66:20,67:21}};
@@ -112,6 +125,13 @@ export const ownCommands:Record<string,Record<string,readonly [readonly number[]
   smash:[[22,26,27,28,25,25,24,22],[74,-48]],rush:[[2,4,32,33,34,35,36,37],[66,-64]],
   grab:[[22,23,24,25,25,25,24,22],[74,-48]],rise:[[22,24,25,25,26,27,29,22],[74,-87]],
 }};
+/** 서 있는 자세와 비슷해서 때리는 티가 안 나던 약공격을, 몸을 크게 쓰는 그림으로 짠다. [그림 8장, 때리는 끝점]. */
+export const bigLights:Record<string,readonly [readonly number[],readonly [number,number]]>={
+  // 뒷발로 박차고 뿔을 내민다.
+  triceratops_light:[[22,31,32,33,34,34,31,22],[66,-64]],
+  // 웅크렸다가 앞발을 들고 뛰어들어 어깨로 민다.
+  ankylosaurus_light:[[14,23,23,16,11,11,16,20],[78,-52]],
+};
 const jawHeights=[43,51,60,68,76,85,93,102];
 const paths=new WeakMap<NonNullable<Fighter['attack']>,{x:number;y:number;frame:number;row:number;lean:number;px:number;py:number;dive?:number}>();
 /** 마지막으로 그린 공격 자세. 연속기의 다음 단은 여기에서 이어진다. */
@@ -153,7 +173,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const atk=a.attack!,{move:m,frame:t,script:r}=atk,s=m.script!,id=m.id;
   const {step,wind,h,back}=beat(m,t),g=s.grab,kind=m.kind==='light'?0:m.kind==='heavy'?1:2;
   const art=comboArt(id);
-  const own=ownCommands[a.data.id]?.[id];
+  const own=ownCommands[a.data.id]?.[id]??bigLights[id];
   const cmd=art?.poses??own?.[0]??commands[id]?.map(f=>(id==='grab'?grabSwaps:swaps)[a.data.id]?.[f]??f),counter=id==='ankylosaurus_special'&&r?.countered;
   const {frames,clips}=p.assets.manifest;
   const before=art&&(atk.combo?.length??0)>1&&!paths.has(atk)?drawn.get(a):undefined;
@@ -187,6 +207,8 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   if(id==='ankylosaurus_special'&&!counter)p.frame=frames[brace(t)];
   const loop=cycled(id,t);
   if(loop!==undefined&&!counter&&(id!=='pteranodon_special'||a.holding||r?.grabbed))p.frame=frames[loop];
+  // 테리지노와 딜로포의 약공격 그림은 목이 짧게 그려져 있다. 준비와 복귀는 서 있을 때와 같은 그림으로 잇는다.
+  if((id==='therizinosaurus_light'||id==='dilophosaurus_light')&&!cmd&&(k<2||k>5))p.frame=frames[clips.strong.frames[k%6?1:0]];
   if(settled)p.frame=frames[clips.idle.frames[0]];
   if(chained&&t<h.from){
     const held=drawn.get(a);
@@ -207,8 +229,11 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
     p.frame={x:pose*208,y:(path.row+(a.useAlternatePalette?8:0))*160,w:208,h:160,anchor:{x:104,y:144},source:'bite.png'};
   }
   const jawPose=p.frame.x/208;
-  const tip=pass?pass[1]:jaw?[jawPose===4?87:89,(jawPose===3?[40,48,56,65,73,82,90,99]:jawHeights)[path.row]-144]:art?art.tip:own?own[1]:cmd?base[a.data.id][id==='smash'||id==='rise'?1:0]:
-    id==='dilophosaurus_heavy'?[48,-72]:pair?.[k===5?1:0]??contactArt[a.data.id][kind];
+  const lead=id==='therizinosaurus_heavy'&&t>14;
+  const contactFrame=frames[pass?pass[0]:cmd?cmd[4]:counter?72:clips[kind===0?'light':kind===1?'strong':'special'].frames[lead?5:4]];
+  const sized=([x,y]:readonly number[])=>jaw?[x,y]:onArt([x,y],contactFrame,p.assets);
+  const tip=sized(pass?pass[1]:jaw?[jawPose===4?87:89,(jawPose===3?[40,48,56,65,73,82,90,99]:jawHeights)[path.row]-144]:art?art.tip:own?own[1]:cmd?base[a.data.id][id==='smash'||id==='rise'?1:0]:
+    id==='dilophosaurus_heavy'?[48,-72]:pair?.[k===5?1:0]??contactArt[a.data.id][kind]);
   const area=id==='brachiosaurus_special'||(id==='ankylosaurus_special'&&!counter)||id.startsWith('stegosaurus_')&&kind!==0&&!art;
   const when=Math.max(t,h.from),dir=r?r.startFacing*sampleFace(s,when):a.facing;
   const channel=(f:number)=>r?sampleChannel(s,'x',f)+sampleChannel(s,'xr',f)*r.dashDistance+sampleChannel(s,'xw',f)*r.wallDistance+sampleChannel(s,'xo',f)*r.opponentGap:0;
@@ -220,10 +245,8 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   p.dir=travel?(a.x<d.x?1:-1):a.facing;
   if(spin)p.dir=r?.startFacing??a.facing;
   const weight=area?0:jaw&&a.holding?1:(t<h.from?(spin?unit(t/14):wind):m.kind==='special'?1-unit(back*2):last.weight);
-  const lead=id==='therizinosaurus_heavy'&&t>14;
-  const nextTip=lead?uniqueTips.therizinosaurus_heavy[1]:tip;
+  const nextTip=lead?sized(uniqueTips.therizinosaurus_heavy[1]):tip;
   const maxHeight=Math.min((d.y-hurt.top)/S-5,near.anchor.y-11,lead?target.frame.anchor.y*.65:Infinity,low?46:Infinity,counter?68:Infinity);
-  const contactFrame=frames[pass?pass[0]:cmd?cmd[4]:counter?72:clips[kind===0?'light':kind===1?'strong':'special'].frames[lead?5:4]];
   let tilt=0;
   if(!area&&!jaw&&nextTip[0]>=20) {
     // Pick a full-body pitch for the incoming key pose by pivoting about
@@ -255,9 +278,11 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
     const span=id==='spinosaurus_special'?680:390;
     const xGoal=weight*clamp(thrust,-span,span);
     const yGoal=weight*clamp(dy,-100,320);
-    const rate=spin?56:kind===0||cmd?60:44;
+    const dart=id==='velociraptor_light'||id==='pteranodon_light';
+    // 준비가 짧은 두 공룡은 더 빨리 뛰어들어야 팔다리가 상대에게 닿는다.
+    const rate=dart?92:spin?56:kind===0||cmd?60:44;
     path.x+=clamp(xGoal-path.x,-rate,rate);path.y+=clamp(yGoal-path.y,-32,32);
-    const speed=id==='velociraptor_special'?120:id==='carnotaurus_special'||id==='carnotaurus_heavy'?112:64;
+    const speed=id==='velociraptor_special'?120:id==='carnotaurus_special'||id==='carnotaurus_heavy'?112:dart?92:64;
     if(id==='spinosaurus_special'&&t<h.from){
       // 잠긴 채로는 들어간 자리에서 솟구칠 자리까지 곧장 헤엄친다.
       const swim=unit((t-18)/(h.from-1-18)),from=t<=18?a.x:path.dive??a.x;

@@ -47,7 +47,7 @@ const BEATS: Record<string, readonly Beat[]> = {
   ],
   dilophosaurus: [
     { u: 0, f: 64, at: [48, -48] }, { u: 5, f: 56, at: [40, -30], lie: true }, { u: 12, f: 57, at: [34, -30], lie: true },
-    { u: 17, f: 54, at: [25, -73], rot: -0.6 }, { u: 23, f: 62, at: [22, -73], rot: -0.3 }, { u: 28, f: 64, at: [48, -52], rot: -0.9 },
+    { u: 17, f: 53, at: [34, -72], rot: -0.6 }, { u: 23, f: 62, at: [22, -73], rot: -0.3 }, { u: 28, f: 64, at: [48, -52], rot: -0.9 },
     { u: 34, f: 66, at: [0, 0] }, { u: 41, f: 67, at: [0, 0] },
   ],
   velociraptor: [
