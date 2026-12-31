@@ -1,4 +1,6 @@
+import { STAGES } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
+import { SNOW_TINT, drawSnowfall } from './Snowfall';
 
 /**
  * 도트 배경 3레이어 재생기 (개발 비교판).
@@ -53,10 +55,15 @@ export function layerRef(value: PixelLayerRef | string): PixelLayerRef {
  * 이 목록은 `dev-art/stages/<id>/layers.json`이 있는 폴더와 정확히 같아야 하고,
  * `stageLayers.test.ts`가 디스크와 대조해 어긋나면 실패한다(아트가 늘면 목록도 같이 는다).
  */
-export const DOT_STAGE_LAYER_ART: readonly string[] = ['jungle', 'volcano', 'desert', 'museum', 'lagoon', 'snow', 'swamp', 'meadow'];
+export const DOT_STAGE_LAYER_ART: readonly string[] = ['jungle', 'volcano', 'desert', 'cave', 'lagoon', 'snow', 'swamp', 'meadow', 'museum'];
+
+/** 그림을 빌려 쓰는 경기장이면 빌려 온 쪽의 id. */
+const artOf = (stage: string): string => STAGES.find((one) => one.id === stage)?.art ?? stage;
+const hasSnow = (stage: string): boolean => STAGES.find((one) => one.id === stage)?.snow ?? false;
+const seconds = (): number => performance.now() / 1000;
 
 export function hasDotStageLayers(stage: string): boolean {
-  return DOT_STAGE_LAYER_ART.includes(stage);
+  return DOT_STAGE_LAYER_ART.includes(artOf(stage));
 }
 
 const clampInt = (v: number): number => (Number.isFinite(v) ? Math.round(v) : 0);
@@ -131,8 +138,9 @@ export interface PixelLayerSet {
 }
 
 /** VS 화면에서 경기장 레이어를 미리 받아 둔다 — 대전 첫 프레임부터 배경이 서게(정종길 11/27). */
-export async function preloadPixelStage(loader: AssetLoader, stage: string): Promise<void> {
-  if (!hasDotStageLayers(stage)) return;
+export async function preloadPixelStage(loader: AssetLoader, id: string): Promise<void> {
+  if (!hasDotStageLayers(id)) return;
+  const stage = artOf(id);
   const raw = await loader.loadJson<PixelStageLayers>(`dev-art/stages/${stage}/layers.json`);
   if (!raw?.layers) throw new Error('경기장 정보 누락');
   const layers = await Promise.all((['far', 'mid', 'ground'] as const).map((name) => (
@@ -150,12 +158,15 @@ export class PixelBackground {
   private readonly specs = new Map<string, PixelStageLayers>();
   private readonly pending = new Set<string>();
   private disposed = false;
+  /** 경기장 자료와 상관없이 눈을 내릴지(아케이드 이야기의 날씨를 싸움에 잇는다). */
+  snow = false;
 
   constructor(private readonly loader: AssetLoader, private readonly root = 'dev-art/stages/') {}
 
   /** 무대의 3레이어를 꺼낸다. 아직 없으면 로딩을 걸고 null(호출부는 대체 배경을 쓴다). */
-  private layersFor(stage: string): PixelLayerSet | null {
-    if (!hasDotStageLayers(stage)) return null;
+  private layersFor(id: string): PixelLayerSet | null {
+    if (!hasDotStageLayers(id)) return null;
+    const stage = artOf(id);
     const spec = this.specs.get(stage) ?? this.adoptCached(stage);
     if (!spec) { this.ensure(stage); return null; }
     // 이미지는 '폴더/파일' 전체 경로로 보관한다 — 파일 이름만으로 찾으면 영원히 못 찾는다.
@@ -210,6 +221,14 @@ export class PixelBackground {
       drawCenteredLayer(g, image, k, offset(coef, ref.pad), ref.pad ?? 0, top, width);
     }
     g.restore();
+    if (this.snow || hasSnow(stage)) {
+      g.fillStyle = SNOW_TINT;
+      g.fillRect(-shift, -60, width + 2 * shift, height + 120);
+      g.save();
+      g.scale(k, k);
+      drawSnowfall(g, seconds(), Math.ceil(width / k));
+      g.restore();
+    }
 
     // 캐릭터가 배경에서 떠 보이지 않게 아주 옅게 눌러 준다(기존 배경과 같은 처리).
     g.fillStyle = 'rgba(20, 24, 30, 0.12)';
@@ -246,6 +265,11 @@ export class PixelBackground {
       drawCenteredLayer(g, image, 1, offset(coef), ref.pad ?? 0, 0, width);
     }
     g.restore();
+    if (this.snow || hasSnow(stage)) {
+      g.fillStyle = SNOW_TINT;
+      g.fillRect(0, 0, width, PIXEL_LAYER_H);
+      drawSnowfall(g, seconds(), width);
+    }
     return true;
   }
 

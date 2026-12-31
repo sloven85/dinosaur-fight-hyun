@@ -22,11 +22,11 @@
       "placeholderColor": "#8a7448"
     },
     {
-      "id": "museum",
-      "name": "공룡 박물관",
+      "id": "cave",
+      "name": "보물 동굴",
       "groundY": 900,
-      "musicId": "bgm_museum",
-      "placeholderColor": "#3d4658"
+      "musicId": "bgm_cave",
+      "placeholderColor": "#34386f"
     },
     {
       "id": "lagoon",
@@ -55,6 +55,24 @@
       "groundY": 900,
       "musicId": "bgm_meadow",
       "placeholderColor": "#5f8a4a"
+    },
+    {
+      "id": "jungle_snow",
+      "name": "눈 내리는 정글",
+      "groundY": 900,
+      "musicId": "bgm_jungle_snow",
+      "placeholderColor": "#4a7a8a",
+      "art": "jungle",
+      "snow": true,
+      "hidden": true
+    },
+    {
+      "id": "museum",
+      "name": "공룡 박물관",
+      "groundY": 900,
+      "musicId": "bgm_museum",
+      "placeholderColor": "#3d4658",
+      "hidden": true
     }
   ]
 }

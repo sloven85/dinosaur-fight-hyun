@@ -14,7 +14,7 @@ const outDir = process.argv[3] ?? '/tmp/arena8';
 const only = process.argv[4] ? process.argv[4].split(',') : null;
 mkdirSync(outDir, { recursive: true });
 
-const STAGES = ['jungle', 'volcano', 'desert', 'museum', 'lagoon', 'snow', 'swamp', 'meadow'];
+const STAGES = ['jungle', 'volcano', 'desert', 'cave', 'lagoon', 'snow', 'swamp', 'meadow', 'jungle_snow', 'museum'];
 const CHROME = process.env.CHROME_PATH ?? '/usr/bin/google-chrome';
 const PORT = 9334;
 // 매 실행마다 새 프로필을 쓴다 — 이전 실행의 HTTP 캐시(특히 404)가 남아 있으면

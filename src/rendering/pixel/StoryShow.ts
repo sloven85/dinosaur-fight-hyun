@@ -4,7 +4,8 @@ import { CHARACTERS } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
 import { dotSprites } from './DotSprites';
 import { drawKeyHint, type GuideKeys } from './KeyGuide';
-import { fallbackBackdrop, type ResultBackdrop } from './PixelScreens';
+import { board, fallbackBackdrop, type ResultBackdrop } from './PixelScreens';
+import { SNOW_TINT, drawSnowfall } from './Snowfall';
 import { DOT, DOT_K_UI, box, dotTextWidth, inDotGrid, outline, panel, text, textCenter } from './PixelStyle';
 
 const W = 640;
@@ -91,15 +92,20 @@ export function drawStoryScreen(g: CanvasRenderingContext2D, view: StoryView): v
 
   inDotGrid(g, DOT_K_UI, (c) => {
     const shake = beat.shake && beatTime < 0.35 ? Math.round(5 * (1 - beatTime / 0.35)) * (Math.floor(time * 30) % 2 ? 1 : -1) : 0;
+    const drawStage = (): void => {
+      if (!view.background.renderArt(c, script.stage, 0, W)) fallbackBackdrop(c, DOT.shade);
+      // 돌이 깨진 뒤로는 어디나 푸르스름하게 식어 있다.
+      if (to.snow) box(c, -8, 0, W + 16, 360, SNOW_TINT);
+      drawProps(c, beat, from, to, t, time, false);
+      for (const id of Object.keys(to.actors)) drawActor(c, view, id, beat, from.actors[id], to.actors[id], t);
+      drawProps(c, beat, from, to, t, time, true);
+      if (to.snow) drawSnowfall(c, time);
+    };
     c.save();
     c.translate(shake, 0);
-    if (!view.background.renderArt(c, script.stage, 0, W)) fallbackBackdrop(c, DOT.shade);
-    // 돌이 깨진 뒤로는 어디나 푸르스름하게 식어 있다.
-    if (to.snow) box(c, -8, 0, W + 16, 360, 'rgba(70, 110, 170, 0.24)');
-    drawProps(c, beat, from, to, t, time, false);
-    for (const id of Object.keys(to.actors)) drawActor(c, view, id, beat, from.actors[id], to.actors[id], t);
-    drawProps(c, beat, from, to, t, time, true);
-    if (to.snow) drawSnow(c, time);
+    if (beat.map) drawMapFlight(c, view, t);
+    else drawStage();
+
     c.restore();
     if (beat.flash && beatTime < 0.3) {
       c.save(); c.globalAlpha = 0.8 * (1 - beatTime / 0.3);
@@ -168,13 +174,36 @@ function drawEmote(c: CanvasRenderingContext2D, mood: string, x: number, y: numb
   icon.forEach((row, r) => [...row].forEach((dot, i) => { if (dot === '#') box(c, x - 7 + i * 2, y - 6 + r * 2, 2, 2, mood === 'heart' ? DOT.p1 : DOT.p2); }));
 }
 
-function drawSnow(c: CanvasRenderingContext2D, time: number): void {
-  for (let i = 0; i < 46; i++) {
-    const speed = 22 + (i % 5) * 9, size = i % 3 === 0 ? 4 : 3;
-    const y = Math.round((i * 53 + time * speed) % 290) + 10;
-    const x = Math.round((i * 97 + Math.sin(time + i) * 10 + time * 8) % W);
-    box(c, x, y, size, size, 'rgba(246, 250, 255, 0.85)');
-  }
+/** 지도에서 정글을 떠난 조각이 떨어지는 자리(빨강·초록·파랑). */
+const MAP_FROM = [134, 129] as const;
+const MAP_FALLS = [[184, 172], [300, 176], [567, 222]] as const;
+
+/** 섬 지도 위로 세 조각이 꼬리를 끌며 날아가 떨어진다. */
+function drawMapFlight(c: CanvasRenderingContext2D, view: StoryView, t: number): void {
+  board(c, view.loader, 'stage', DOT.shade);
+  textCenter(c, '조각은 어디로 갔을까?', W / 2, 30, { size: 18, color: DOT.ink });
+  MAP_FALLS.forEach(([x, y], i) => {
+    // 가까운 데부터 차례로 떨어진다.
+    const span = 0.5 + i * 0.25, high = 60 + i * 35;
+    const at = (v: number): [number, number] => [
+      Math.round(MAP_FROM[0] + (x - MAP_FROM[0]) * v), Math.round(MAP_FROM[1] + (y - MAP_FROM[1]) * v - Math.sin(v * Math.PI) * high),
+    ];
+    const now = Math.min(1, t / span), [deep, light] = PIECE_INKS[i];
+    for (let k = 14; k > 0; k--) {
+      const v = now - k * 0.022;
+      if (v <= 0 || now >= 1) continue;
+      const [tx, ty] = at(v), size = Math.max(2, 8 - Math.floor(k / 2));
+      box(c, tx - (size >> 1), ty - (size >> 1), size, size, k > 8 ? deep : k > 4 ? light : DOT.white);
+    }
+    const [px, py] = at(now);
+    if (now >= 1) {
+      const ring = Math.min(1, (t - span) / 0.2) || 0, r = Math.round(6 + ring * 14);
+      if (ring < 1) for (let k = 0; k < 16; k++) box(c, Math.round(px + Math.cos(k * 0.3927) * r) - 1, Math.round(py + Math.sin(k * 0.3927) * r * 0.6) - 1, 3, 3, DOT.white);
+      const twinkle = 11 + (Math.floor(view.time * 4) % 2) * 3;
+      for (let k = 0; k < 4; k++) box(c, px - 1 + [0, twinkle, 0, -twinkle][k], py - 1 + [-twinkle, 0, twinkle, 0][k], 3, 3, DOT.gold);
+    }
+    box(c, px - 7, py - 7, 14, 14, DOT.ink); box(c, px - 6, py - 6, 12, 12, deep); box(c, px - 6, py - 6, 8, 8, light); box(c, px - 4, py - 4, 3, 3, DOT.white);
+  });
 }
 
 // --- 물건 ---
@@ -229,7 +258,9 @@ function drawProps(c: CanvasRenderingContext2D, beat: Beat, from: StageState, to
 
 function drawProp(c: CanvasRenderingContext2D, prop: PropState, x: number, ground: number, time: number): void {
   if (prop.kind === 'stone') {
+    if (prop.crack) x += Math.floor(time * 24) % 2 ? 1 : -1;
     drawSunStone(c, x, ground - STONE_R + 4, null, !!prop.glow, time);
+    if (prop.crack) drawCracks(c, x, ground - STONE_R + 4, time);
   } else if (prop.kind === 'pedestal') {
     box(c, x - 26, ground - 20, 52, 20, DOT.ink); box(c, x - 24, ground - 18, 48, 17, DOT.stone); box(c, x - 24, ground - 18, 48, 4, DOT.stoneLight);
   } else if (prop.kind === 'eggs') {
@@ -255,6 +286,33 @@ function drawProp(c: CanvasRenderingContext2D, prop: PropState, x: number, groun
     // 빛살은 위에서 그렸으므로 조각에는 넣지 않는다.
     drawSunStone(c, x + dx, ground - 13 + dy, piece, false, 0);
     if (prop.glow) box(c, x - 2, ground - 15, 4, 4, DOT.white);
+  }
+}
+
+/** 바닥에 부딪힌 자리에서 삐뚤빼뚤 퍼진 금: [꺾이는 점들]. 돌 한가운데 기준. */
+const CRACKS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
+  [[4, 23], [-1, 13], [6, 5], [-2, -5], [5, -13], [1, -23]],
+  [[6, 5], [14, 1], [23, 6]],
+  [[-2, -5], [-10, -3], [-14, -12], [-19, -15]],
+  [[-1, 13], [-11, 10], [-20, 14]],
+];
+/** 새는 빛줄기의 방향(라디안)과 길이. */
+const LEAKS = [[-1.5, 26], [-2.5, 17], [-0.65, 21], [0.2, 15], [2.75, 19], [-2.05, 12], [-1.05, 13]] as const;
+
+/** 돌에 간 금과 그 틈으로 새는 빛. */
+function drawCracks(c: CanvasRenderingContext2D, cx: number, cy: number, time: number): void {
+  LEAKS.forEach(([angle, long], i) => {
+    const reach = STONE_R + long + (Math.floor(time * 9 + i * 1.7) % 3) * 5;
+    for (let d = STONE_R - 2; d < reach; d += 2) {
+      const size = 2 + Math.floor((d - STONE_R + 2) / 8);
+      box(c, Math.round(cx + Math.cos(angle) * d - size / 2), Math.round(cy + Math.sin(angle) * d - size / 2), size, size, d < STONE_R + long / 2 ? DOT.white : DOT.gold);
+    }
+  });
+  for (const [grow, ink] of [[1, DOT.ink], [0, DOT.white]] as const) {
+    for (const line of CRACKS) for (let i = 1; i < line.length; i++) {
+      const [ax, ay] = line[i - 1], [bx, by] = line[i], steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+      for (let k = 0; k <= steps; k++) box(c, cx + Math.round(ax + ((bx - ax) * k) / steps) - grow, cy + Math.round(ay + ((by - ay) * k) / steps) - grow, 1 + grow * 2, 1 + grow * 2, ink);
+    }
   }
 }
 
@@ -286,7 +344,8 @@ function drawNext(c: CanvasRenderingContext2D, view: StoryView, value: string, x
 function drawCaption(c: CanvasRenderingContext2D, view: StoryView, value: string): void {
   const lines = balancedLines(value, CAPTION_WIDTH), h = lines.length * LINE_GAP + 17;
   const w = Math.max(...lines.map((line) => dotTextWidth(line, LINE_SIZE, true))) + 48;
-  const x = Math.round((W - w) / 2), y = 44;
+  // 지도에서는 날아가는 조각을 가리지 않게 아래에 둔다.
+  const x = Math.round((W - w) / 2), y = view.script.beats[view.index].map ? 350 - h : 44;
   panel(c, x, y, w, h, { fill: DOT.deep, top: DOT.shade, border: DOT.gold });
   drawTyped(c, lines, Math.floor(view.beatTime * LETTERS_PER_SECOND), W / 2, y + 11, DOT.gold, true);
   drawNext(c, view, value, x + w - 18, y + h - 11, DOT.white);

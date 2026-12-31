@@ -79,7 +79,7 @@ export function drawUnlockScreen(g: CanvasRenderingContext2D, view: UnlockView):
       for (let d = 90; d < 330; d += 6) box(c, Math.round(W / 2 + Math.cos(angle) * d), Math.round(178 + Math.sin(angle) * d * 0.6), 3, 3, 'rgba(242, 193, 78, 0.28)');
     }
     const friends = view.characters.length > 0;
-    title(c, friends ? '새 친구가 열렸어요!' : '새 경기장이 열렸어요!', W / 2, 46, 36, DOT.white, { align: 'center', two: DOT.gold, rim: 3 });
+    title(c, friends ? '새 친구가 열렸어요!' : view.stages.some((id) => getStage(id).hidden) ? '숨은 경기장이 열렸어요!' : '새 경기장이 열렸어요!', W / 2, 46, 36, DOT.white, { align: 'center', two: DOT.gold, rim: 3 });
     const pop = Math.max(0, Math.round(26 * (1 - view.time / 0.25)));
     if (friends) view.characters.forEach((id, i) => {
       const x = W / 2 + (i - (view.characters.length - 1) / 2) * 196;
@@ -97,7 +97,7 @@ export function drawUnlockScreen(g: CanvasRenderingContext2D, view: UnlockView):
       else box(c, x - 84, 124 + pop, 168, 102, getStage(id).placeholderColor);
       textCenter(c, getStage(id).name, x, 254, { size: 16, color: DOT.white });
     });
-    textCenter(c, '1인 대전에서도 고를 수 있어요', W / 2, 306, { size: 13, color: DOT.dim });
+    textCenter(c, '대전에서도 고를 수 있어요', W / 2, 306, { size: 13, color: DOT.dim });
     if (Math.floor(view.time * 2.5) % 2 === 0) textCenter(c, '확인 버튼으로 계속', W / 2, 332, { size: 12, color: DOT.white });
   });
 }

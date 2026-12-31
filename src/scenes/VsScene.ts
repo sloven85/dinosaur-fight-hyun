@@ -6,6 +6,7 @@ import { guideKeys } from './guideKeys';
 import { BattleScene } from './BattleScene';
 import { ArcadeSelectScene } from './ArcadeSelectScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
+import { fightSnow } from './arcadeFlow';
 import { drawVsScreen } from '../rendering/pixel/PixelScreens';
 import { PixelBackground } from '../rendering/pixel/PixelBackground';
 import { VS_BEATS } from '../rendering/pixel/VsShow';
@@ -117,6 +118,8 @@ export class VsScene extends BaseScene {
     const p2 = getCharacter(session.characters[1]);
     const stage = getStage(session.stage);
 
+    this.backdrop ??= new PixelBackground(this.context.assets);
+    this.backdrop.snow = fightSnow(this.context);
     drawVsScreen(g, {
       loader: this.context.assets,
       p1: { id: p1.id, name: p1.name },
@@ -124,7 +127,7 @@ export class VsScene extends BaseScene {
       stage: stage.name,
       guides: guideKeys(this.context),
       stageId: stage.id,
-      background: this.backdrop ??= new PixelBackground(this.context.assets),
+      background: this.backdrop,
       time: this.showTime,
       status: this.loadFailed
         ? '그림을 불러오지 못했습니다 · 확인: 다시 시도 · 취소: 뒤로'
