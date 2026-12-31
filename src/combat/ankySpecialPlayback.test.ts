@@ -98,7 +98,7 @@ describe('안킬로 특수기 재생', () => {
     expect(run.hitFrames).toHaveLength(1);
     expect(run.hitFrames[0]).toBeGreaterThanOrEqual(80);
     expect(run.hitFrames[0]).toBeLessThanOrEqual(84);
-    expect(run.damage).toBe(7);
+    expect(run.damage).toBe(6);
   });
 
   it('반격 성공은 후속타가 f109에 들어간다', () => {

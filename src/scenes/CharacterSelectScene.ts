@@ -118,8 +118,8 @@ export class CharacterSelectScene extends BaseScene {
         description: hovered.description,
         special: getMove(hovered.moves.special).name,
         speed: statLevel(hovered.speedScale, 0.68, 1.24),
-        power: statLevel(hovered.damageScale, 0.86, 1.14),
-        toughness: statLevel(hovered.baseHealth, 155, 216),
+        power: statLevel(hovered.damageScale, 0.9, 1.2),
+        toughness: statLevel(hovered.baseHealth, 158, 228),
       } : null,
       settings: [
         `난이도 ${settings.cpuDifficulty === 'easy' ? '쉬움' : '보통'}`,

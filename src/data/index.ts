@@ -1,3 +1,4 @@
+import type { CpuDifficulty } from '../core/settings';
 import charactersJson from './characters.json';
 import stagesJson from './stages.json';
 import movesJson from './moves.json';
@@ -38,6 +39,8 @@ export interface CharacterData {
   archetype: string;
   /** 화면 표시용 유형 이름(예: 돌진 변형). */
   archetypeLabel: string;
+  /** CPU가 몰 때 공격 빈도 배율. 능력치를 건드리지 않고 CPU끼리의 세기만 고르게 한다. */
+  cpuPace?: Record<CpuDifficulty, number>;
   baseHealth: number;
   speedScale: number;
   damageScale: number;

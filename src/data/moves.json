@@ -1625,7 +1625,7 @@
               "h": 177,
               "anchor": "front"
             },
-            "damage": 4,
+            "damage": 5,
             "knockback": 90,
             "hitstun": 16,
             "hitstop": 6,
@@ -1776,7 +1776,7 @@
               "h": 225,
               "anchor": "front"
             },
-            "damage": 16,
+            "damage": 20,
             "knockback": 60,
             "hitstun": 22,
             "hitstop": 7,
@@ -2042,7 +2042,7 @@
               "h": 260,
               "anchor": "center"
             },
-            "damage": 5,
+            "damage": 6,
             "knockback": 0,
             "hitstun": 24,
             "hitstop": 2,
@@ -2059,7 +2059,7 @@
               "h": 260,
               "anchor": "center"
             },
-            "damage": 5,
+            "damage": 6,
             "knockback": 0,
             "hitstun": 24,
             "hitstop": 2,
@@ -2076,7 +2076,7 @@
               "h": 260,
               "anchor": "center"
             },
-            "damage": 5,
+            "damage": 6,
             "knockback": 0,
             "hitstun": 24,
             "hitstop": 2,
@@ -2093,7 +2093,7 @@
               "h": 260,
               "anchor": "center"
             },
-            "damage": 5,
+            "damage": 7,
             "knockback": 0,
             "hitstun": 24,
             "hitstop": 2,
@@ -2110,7 +2110,7 @@
               "h": 260,
               "anchor": "center"
             },
-            "damage": 10,
+            "damage": 13,
             "knockback": 0,
             "hitstun": 24,
             "hitstop": 7,

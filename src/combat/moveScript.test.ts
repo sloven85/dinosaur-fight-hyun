@@ -140,7 +140,7 @@ describe('스테고 골판 발사(투사체)', () => {
   it('중거리(900px) 상대에게 날아가 맞는다', () => {
     const r = run('stegosaurus', 'triceratops', 'heavy', 900, 90);
         expect(r.events.filter((e) => e.type === 'hit')).toHaveLength(1);
-    expect(r.trace[0].p2hp - r.trace[r.trace.length - 1].p2hp).toBe(16);
+    expect(r.trace[0].p2hp - r.trace[r.trace.length - 1].p2hp).toBe(Math.round(16 * r.match.p1.data.damageScale));
     expect(r.match.projectiles).toHaveLength(0);
   });
 
@@ -174,8 +174,8 @@ describe('벨로키 번개 왕복(다단히트·잔상·통과)', () => {
   it('5번 맞히고 마지막 타격에 띄워 넘어뜨린다', () => {
     const hits = r.events.filter((e) => e.type === 'hit');
     expect(hits).toHaveLength(5);
-    // 5+5+5+5+10 = 30, 벨로키 damageScale 0.86 적용(타격마다 반올림).
-    const expected = [5, 5, 5, 5, 10].reduce((sum, d) => sum + Math.round(d * r.match.p1.data.damageScale), 0);
+    // 6+6+6+7+13, 벨로키 damageScale 적용(타격마다 반올림).
+    const expected = [6, 6, 6, 7, 13].reduce((sum, d) => sum + Math.round(d * r.match.p1.data.damageScale), 0);
     expect(r.trace[0].p2hp - r.trace[r.trace.length - 1].p2hp).toBe(expected);
     expect(r.trace.some((t) => t.p2y < -60)).toBe(true);
     expect(r.trace.some((t) => t.p2state === 'fallen')).toBe(true);
