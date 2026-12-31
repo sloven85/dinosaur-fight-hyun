@@ -30,24 +30,26 @@ interface StyleProfile {
   approach: number;
   /** 상대 공격·근접 시 가드를 고르는 확률 0~1. */
   guard: number;
-  /** 주로 쓰는 공격. */
+  /** 이 공격이 닿는 거리에서 싸운다. */
   prefer: AttackKind;
+  /** 위 공격을 고르는 비율. 나머지는 다른 기본기(약↔강)를 쓴다. */
+  focus: number;
   /** 게이지가 찼을 때 특수기를 노리는 성향 0~1. */
   specialBias: number;
   /** 판단마다 점프를 섞는 확률. */
   jumpChance: number;
 }
 
-/** 계획서 19절 C1: 종 아키타입이 행동으로 드러나게 하는 성향표. */
+/** 계획서 19절 C1: 종 아키타입이 행동으로 드러나게 하는 성향표. 약공격만 고집하면 유난히 약해져서 강공격도 넉넉히 섞는다. */
 export const STYLE_PROFILES: Record<CpuStyle, StyleProfile> = {
-  balanced: { approach: 0.6, guard: 0.3, prefer: 'light', specialBias: 0.5, jumpChance: 0.05 },
-  bruiser: { approach: 0.5, guard: 0.35, prefer: 'heavy', specialBias: 0.6, jumpChance: 0.03 },
-  rusher: { approach: 0.9, guard: 0.2, prefer: 'heavy', specialBias: 0.5, jumpChance: 0.03 },
-  rushdown: { approach: 1, guard: 0.15, prefer: 'light', specialBias: 0.4, jumpChance: 0.08 },
-  counter: { approach: 0.25, guard: 0.65, prefer: 'heavy', specialBias: 0.5, jumpChance: 0.02 },
-  zoning: { approach: 0.2, guard: 0.4, prefer: 'heavy', specialBias: 0.6, jumpChance: 0.03 },
-  leaper: { approach: 0.85, guard: 0.2, prefer: 'heavy', specialBias: 0.5, jumpChance: 0.05 },
-  trickster: { approach: 0.7, guard: 0.3, prefer: 'light', specialBias: 0.7, jumpChance: 0.14 },
+  balanced: { approach: 0.6, guard: 0.35, prefer: 'light', focus: 0.4, specialBias: 0.5, jumpChance: 0.05 },
+  bruiser: { approach: 0.5, guard: 0.35, prefer: 'heavy', focus: 0.75, specialBias: 0.6, jumpChance: 0.03 },
+  rusher: { approach: 0.9, guard: 0.2, prefer: 'heavy', focus: 0.75, specialBias: 0.5, jumpChance: 0.03 },
+  rushdown: { approach: 1, guard: 0.35, prefer: 'light', focus: 0.35, specialBias: 0.6, jumpChance: 0.08 },
+  counter: { approach: 0.35, guard: 0.5, prefer: 'heavy', focus: 0.5, specialBias: 0.5, jumpChance: 0.02 },
+  zoning: { approach: 0.35, guard: 0.25, prefer: 'heavy', focus: 0.45, specialBias: 0.5, jumpChance: 0.03 },
+  leaper: { approach: 0.85, guard: 0.2, prefer: 'heavy', focus: 0.75, specialBias: 0.5, jumpChance: 0.05 },
+  trickster: { approach: 0.7, guard: 0.4, prefer: 'light', focus: 0.35, specialBias: 0.7, jumpChance: 0.14 },
 };
 
 /** 사거리 안일 때 공격을 고르는 기본 확률. */
@@ -56,8 +58,6 @@ const ATTACK_CHANCE: Record<CpuDifficulty, number> = { easy: 0.55, normal: 0.8 }
 const RANGE_MARGIN = 20;
 /** 상대 공격에 반응해 가드를 고르는 판정에 더하는 여유(디자인 px). */
 const GUARD_REACTION_MARGIN = 60;
-/** 선호 공격을 쓰는 비율. 나머지는 다른 기본기로 섞는다. */
-const PREFERRED_ATTACK_RATIO = 0.75;
 /** 강강강의 마지막 타 앞 틈을 알아보고 막을 확률. */
 const BLOCK_FINISHER_CHANCE: Record<CpuDifficulty, number> = { easy: 0.25, normal: 0.65 };
 /** 맞힌 공격을 다음 단으로 이을 확률. */
@@ -88,6 +88,8 @@ export class AIController implements FighterInput {
   private comboSeen = -1;
   private finisherSeen = -1;
   private blocking = false;
+  /** 이 공룡을 모는 빈도 배율(도움 설정 × 공룡별 값). */
+  private tempo = 1;
 
   constructor(player: PlayerIndex, options: AiOptions) {
     this.player = player;
@@ -110,6 +112,7 @@ export class AIController implements FighterInput {
   /** 매 시뮬레이션 틱(60Hz)마다 호출한다. self는 CPU, opponent는 사람 쪽 파이터다. */
   update(self: Fighter, opponent: Fighter, dt: number): void {
     this.pressed.clear();
+    this.setTempo(self);
 
     const ms = dt * 1000;
     this.grabCooldownMs = Math.max(0, this.grabCooldownMs - ms);
@@ -150,7 +153,7 @@ export class AIController implements FighterInput {
     const options = self.comboOptions, id = self.attack?.attackId;
     if (!options.length || id === undefined || id === this.comboSeen) return;
     this.comboSeen = id;
-    if (this.random() >= COMBO_CHANCE[this.difficulty] * this.attackFrequencyScale) return;
+    if (this.random() >= COMBO_CHANCE[this.difficulty] * this.tempo) return;
     this.pressed.add(options[Math.min(options.length - 1, Math.floor(this.random() * options.length))]);
   }
 
@@ -171,6 +174,7 @@ export class AIController implements FighterInput {
   /** 판단 1회. 공개된 파이터 상태만 사용한다. */
   decide(self: Fighter, opponent: Fighter): void {
     this.held.clear();
+    this.setTempo(self);
 
     if (self.state === 'down' || self.state === 'victory') return;
 
@@ -185,7 +189,7 @@ export class AIController implements FighterInput {
     if (self.duel && this.difficulty === 'normal') {
       if (self.onGround && self.canAct() && self.state !== 'guard' && this.restMs <= 0 &&
           opponent.guardStance && opponent.throwable && !this.grabCooldownMs &&
-          distance < self.hurtFront + target + 32 && this.random() < .45 * this.attackFrequencyScale) {
+          distance < self.hurtFront + target + 32 && this.random() < .45 * this.tempo) {
         this.held.add('down');
         this.pressed.add('light'); this.pressed.add('heavy');
         this.grabCooldownMs = 3000;
@@ -240,12 +244,16 @@ export class AIController implements FighterInput {
     if (self.isMeterFull() && this.specialCooldownMs <= 0 && this.random() < profile.specialBias) {
       return 'special';
     }
-    if (this.random() < PREFERRED_ATTACK_RATIO) return profile.prefer;
+    if (this.random() < profile.focus) return profile.prefer;
     return profile.prefer === 'light' ? 'heavy' : 'light';
   }
 
+  private setTempo(self: Fighter): void {
+    this.tempo = this.attackFrequencyScale * (self.data.cpuPace?.[this.difficulty] ?? 1);
+  }
+
   private attackChance(): number {
-    return Math.max(0.05, Math.min(1, ATTACK_CHANCE[this.difficulty] * this.attackFrequencyScale));
+    return Math.max(0.05, Math.min(1, ATTACK_CHANCE[this.difficulty] * this.tempo));
   }
 
   /** 쉬움은 추격도 조금 줄인다(무리한 추격 감소). */
@@ -260,9 +268,8 @@ export class AIController implements FighterInput {
 
   private rollRest(): number {
     const { min, max } = this.difficulty === 'easy' ? EASY_ATTACK_REST_MS : NORMAL_ATTACK_REST_MS;
-    // 도움 설정(공격 빈도 감소)은 휴식도 그만큼 늘린다.
-    const scale = this.attackFrequencyScale < 1 ? 1 / this.attackFrequencyScale : 1;
-    return (min + this.random() * (max - min)) * scale;
+    // 빈도를 줄이면(도움 설정·센 공룡) 휴식도 그만큼 늘고, 늘리면 짧아진다.
+    return (min + this.random() * (max - min)) / this.tempo;
   }
 
   private holdToward(direction: 1 | -1): void {
