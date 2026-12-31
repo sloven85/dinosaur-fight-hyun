@@ -62,6 +62,14 @@ export const CONSECUTIVE_HIT_LIMIT = 3;
 export const HIT_INVULN_FRAMES = 30;
 /** 연속기 첫 강공격이 상대를 넘어뜨리기까지 기다리는 프레임(이 사이에 다음 단을 잇는다). */
 export const COMBO_FALL_DELAY = 7;
+/** 약공격을 맞힌 뒤 다음 단추를 누를 수 있는 시간(멈춤은 세지 않는다). 천천히 누르는 아이도 이어지게 넉넉히 둔다. */
+export const COMBO_WINDOW = 18;
+/** 약과 강을 이만큼 어긋나게 눌러도 같이 누른 것으로 친다. */
+export const CHORD_FRAMES = 5;
+/** 대전에서 조금 일찍 누른 공격을 기억하는 시간. */
+export const DUEL_BUFFER_FRAMES = 12;
+/** 내 공격이 헛치거나 막힌 뒤의 회복 중에는 더 오래 기억한다. 눌렀는데 아무것도 안 나가는 일을 줄인다. */
+export const ATTACK_BUFFER_FRAMES = 24;
 /** 날린 것(골판·물결)이 맞았을 때 연속기로 이어지는 최대 틈(몸 앞끝 사이 px). */
 export const COMBO_SHOT_GAP = 160;
 /** 붙잡았다가 연속기로 넘어갈 때 상대가 굳어 있는 프레임. */
