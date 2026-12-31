@@ -239,11 +239,17 @@ function drawMapTrip(c: CanvasRenderingContext2D, view: StoryView, trip: NonNull
   const [gx, gy] = path[path.length - 1], blink = 13 + (Math.floor(view.time * 4) % 2) * 3;
   for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(c, gx + dx * blink - 2, gy + dy * blink - 2, 5, 5, DOT.gold);
   if (trip.piece !== undefined) drawMapPiece(c, gx, gy, trip.piece);
-  const [x, y, way] = at(gone), hop = t < 1 ? Math.round(Math.abs(Math.sin(gone / 14)) * 6) : 0;
-  const left = x - FACE / 2, top = y - FACE - 12 - hop;
-  box(c, left - 3, top - 3, FACE + 6, FACE + 6, DOT.ink); box(c, left - 2, top - 2, FACE + 4, FACE + 4, DOT.gold); box(c, left, top, FACE, FACE, DOT.panel);
-  for (let i = 0; i < 5; i++) box(c, x - 5 + i, top + FACE + 3 + i, 10 - i * 2, 1, DOT.ink);
-  drawFace(c, dotSprites(view.loader), trip.who, left, top, FACE, false, way < 0);
+  const D = dotSprites(view.loader);
+  const token = (id: string, done: number): void => {
+    const [x, y, way] = at(done), hop = t < 1 ? Math.round(Math.abs(Math.sin(done / 14)) * 6) : 0;
+    const left = x - FACE / 2, top = y - FACE - 12 - hop;
+    box(c, left - 3, top - 3, FACE + 6, FACE + 6, DOT.ink); box(c, left - 2, top - 2, FACE + 4, FACE + 4, DOT.gold); box(c, left, top, FACE, FACE, DOT.panel);
+    for (let i = 0; i < 5; i++) box(c, x - 5 + i, top + FACE + 3 + i, 10 - i * 2, 1, DOT.ink);
+    drawFace(c, D, id, left, top, FACE, false, way < 0);
+  };
+  // 뒤따라가는 친구는 얼굴 하나만큼 떨어져 온다.
+  if (trip.mate) token(trip.mate, Math.max(0, gone - FACE - 10));
+  token(trip.who, gone);
 }
 
 function drawMapPiece(c: CanvasRenderingContext2D, x: number, y: number, index: number): void {
