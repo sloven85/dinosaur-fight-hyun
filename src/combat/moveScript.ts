@@ -70,6 +70,10 @@ export interface HitParams {
   stun?: number;
   /** 어질어질. 한 번 걸리면 한동안 다시 걸리지 않는다. */
   daze?: boolean;
+  /** 막은 상대도 휘청이게 하는 막기 부수기(딱 막기에는 안 통한다). */
+  breaks?: boolean;
+  /** 밀려나다 벽에 부딪치면 어질어질하다. */
+  splat?: boolean;
   /** 가드 불가(잡기 계열). */
   unguardable?: boolean;
   /**

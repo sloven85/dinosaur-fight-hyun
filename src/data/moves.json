@@ -2919,14 +2919,11 @@
               "anchor": "front"
             },
             "damage": 18,
-            "knockback": 60,
+            "knockback": 150,
             "hitstun": 20,
             "hitstop": 8,
-            "launch": {
-              "vx": 520,
-              "vy": -760
-            },
-            "knockdown": 40,
+            "breaks": true,
+            "knockdown": 50,
             "fx": "heavy"
           }
         ],
@@ -4792,7 +4789,8 @@
               "anchor": "front"
             },
             "damage": 18,
-            "knockback": 200,
+            "knockback": 400,
+            "splat": true,
             "hitstun": 24,
             "hitstop": 7,
             "fx": "heavy",

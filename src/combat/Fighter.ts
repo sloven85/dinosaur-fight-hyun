@@ -31,7 +31,7 @@ import { FRONT, quickLight } from './duel';
 import { comboMoves, hasCombos, isFinisher, type ComboRoute, type ComboSet } from './combos';
 import { commandMove, RisingInput, type Command } from './commands';
 import { newReaction, stepReaction } from './reaction';
-import { DAZE_FRAMES, DAZE_REST, isFirstLight, lunge } from './traits';
+import { DAZE_FRAMES, DAZE_REST, HEAVY_HOPS, isFirstLight, lunge } from './traits';
 import {
   hasChannel,
   sampleChannel,
@@ -233,6 +233,8 @@ export class Fighter {
   /** 다시 어질어질해지지 않는 남은 시간과, 던져진 뒤 일어날 때 걸릴지. */
   dazeRest = 0;
   dazeOnRise = false;
+  /** 밀려나다 벽에 부딪칠 예정인지. */
+  splat = false;
   /** 던져진 몸이 땅에 닿을 때 흔들리는 세기. */
   quake = 0;
   /** 상대가 움직이지 못하는 동안 잇달아 맞힌 횟수와 화면에 남길 시간. */
@@ -304,8 +306,10 @@ export class Fighter {
     this.comboQueue = this.frozenAttack = this.bufferedAttack = null;
     this.facing = opp.x >= this.x ? 1 : -1;
     opp.deferredFall = null;
-    // 안킬로는 크게 밀어내지만, 이어 누르면 닿는 거리에 붙들어 둔다.
+    // 크게 밀어내는 공격도, 이어 누르면 닿는 거리에 붙들어 둔다.
     if (this.data.id === 'ankylosaurus' && a.combo === 'L') opp.kbPerFrame *= 0.5;
+    if (this.data.id === 'pachycephalosaurus' && a.combo === 'H') opp.kbPerFrame *= 0.45;
+    opp.splat = false;
     // 연속기 도중에 보호 무적이 끼어들어 다음 단이 헛나가지 않게 한다. 다음 첫 타에서 다시 걸린다.
     if (opp.invulnFrames > 0) {
       opp.invulnFrames = 0;
@@ -694,6 +698,10 @@ export class Fighter {
     if (this.kbFrames > 0) {
       this.x += this.kbPerFrame;
       this.kbFrames -= 1;
+      if (this.splat && !this.kbFrames) {
+        this.splat = false;
+        if (this.state === 'hit' && this.onGround) this.daze();
+      }
     }
 
     // 도약 돌진 전진분. 넉백과 별개로 적용한다.
@@ -960,7 +968,7 @@ export class Fighter {
 
   resetForRound(x: number, facing: 1 | -1): void {
     this.dazeRest = this.quake = 0;
-    this.dazeOnRise = false;
+    this.dazeOnRise = this.splat = false;
     this.throwGrace = this.reelFrames = this.shoveFrames = this.grabBuffer = 0;
     this.guardAge = Infinity;
     this.guardFresh = this.guardKeyHeld = this.shoveWanted = false;
@@ -1021,7 +1029,14 @@ export class Fighter {
   /** 약공격을 맞힌 뒤 빠지기: 벨로는 뒤를 누르고 있으면 물러나고, 프테라는 저절로 떠오른다. */
   private slipAway(): boolean {
     const a = this.attack!, id = this.data.id;
-    if (a.confirmedAt === undefined || !this.onGround || !isFirstLight(a.move, id)) return false;
+    if (a.confirmedAt === undefined) return false;
+    const hop = a.combo === 'H' ? HEAVY_HOPS[id] : undefined;
+    // 이어 누를 틈이 지나야 떠난다.
+    if (hop && a.frame - a.confirmedAt >= COMBO_FALL_DELAY - 1) {
+      this.hop(hop.vy, hop.frames, hop.perFrame);
+      return true;
+    }
+    if (!this.onGround || !isFirstLight(a.move, id)) return false;
     const away = this.facing === 1 ? this.inputLeft : this.inputRight;
     if (id === 'velociraptor' && away && a.frame >= Math.max(...a.move.script!.hits!.map((h) => h.to))) {
       this.endAttack();
@@ -1029,16 +1044,21 @@ export class Fighter {
       return true;
     }
     if (id === 'pteranodon' && a.frame - a.confirmedAt >= 8) {
-      this.endAttack();
-      this.vy = -640;
-      this.onGround = false;
-      this.state = 'jump';
-      this.airAttackUsed = true;
-      this.leapFrames = 16;
-      this.leapPerFrame = -this.facing * 5;
+      this.hop(-640, 16, -5);
       return true;
     }
     return false;
+  }
+
+  /** 공격을 끝내고 떠오른다. perFrame은 앞쪽(+)으로 틱마다 가는 거리. */
+  private hop(vy: number, frames: number, perFrame: number): void {
+    this.endAttack();
+    this.vy = vy;
+    this.onGround = false;
+    this.state = 'jump';
+    this.airAttackUsed = true;
+    this.leapFrames = frames;
+    this.leapPerFrame = this.facing * perFrame;
   }
 
   /** 계획서 3절: 준비 → 판정 → 회복. */
