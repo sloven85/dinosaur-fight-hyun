@@ -1,7 +1,7 @@
 import { ROUTES, routeById, type RouteId } from '../data/story';
 import { safeLocalStorage, type SettingsStorage } from './settings';
 
-/** 처음부터 열려 있는 공룡과 경기장. 나머지는 아케이드로 연다(1인용만, 2인 대전은 모두 열림). */
+/** 처음부터 열려 있는 공룡과 경기장. 나머지는 아케이드로 연다. */
 export const STARTERS: readonly string[] = ROUTES.map((route) => route.hero);
 export const FIRST_STAGE = 'jungle';
 export const PROGRESS_STORAGE_KEY = 'dino-fighters.arcade.v1';

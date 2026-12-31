@@ -112,7 +112,8 @@ export class CharacterSelectScene extends BaseScene {
   render(g: CanvasRenderingContext2D): void {
     const settings = this.context.settings.value;
     const cpuMode = this.context.session.mode === 'cpu';
-    const hovered = CHARACTERS[this.picks[0].cursor];
+    // 잠긴 공룡을 가리킨 쪽의 여는 방법을 적는다. 둘 다면 1P 것.
+    const shut = (cpuMode ? [this.picks[0]] : this.picks).map((pick) => CHARACTERS[pick.cursor].id).find((id) => this.isLocked(id));
     drawSelectScreen(g, {
       loader: this.context.assets,
       picks: [this.pickView(0), { ...this.pickView(1), hidden: cpuMode && !this.picks[1].locked }],
@@ -124,7 +125,7 @@ export class CharacterSelectScene extends BaseScene {
       ],
       twoPlayer: !cpuMode,
       locked: CHARACTERS.map((character) => this.isLocked(character.id)),
-      lockNote: hovered && this.isLocked(hovered.id) ? unlockHint(hovered.id) : undefined,
+      lockNote: shut ? unlockHint(shut) : undefined,
       guides: guideKeys(this.context),
     });
     if (this.showingMoves) {
@@ -138,10 +139,10 @@ export class CharacterSelectScene extends BaseScene {
     }
   }
 
-  /** 1인 대전에서는 아케이드로 연 공룡만 고를 수 있다. 2인 대전은 모두 열려 있다. */
+  /** 1인·2인 대전 모두 아케이드로 연 공룡만 고를 수 있다. */
   private isLocked(id: string): boolean {
-    const { session, settings, progress } = this.context;
-    return session.mode === 'cpu' && !settings.value.unlockAll && !progress.characters().has(id);
+    const { settings, progress } = this.context;
+    return !settings.value.unlockAll && !progress.characters().has(id);
   }
 
   private resetPicks(): void {

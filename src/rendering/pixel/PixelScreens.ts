@@ -260,7 +260,7 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
         textCenter(c, '컴퓨터가 고를 차례', x, 220, { size: 12, color: DOT.dim });
         return;
       }
-      const one = CHARACTERS[pick.cursor], shut = !!view.locked?.[pick.cursor] && left;
+      const one = CHARACTERS[pick.cursor], shut = !!view.locked?.[pick.cursor];
       const align = left ? 'left' : 'right', at = (v: number): number => (left ? v : W - v);
       c.save();
       if (shut) c.globalAlpha = 0.3;

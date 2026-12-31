@@ -174,6 +174,26 @@ describe('아케이드 흐름', () => {
     expect(scenes.filter((scene) => (scene as unknown as { sceneId: string }).sceneId === 'UnlockScene')).toHaveLength(7 + 3);
   });
 
+  it('엔딩을 보기 전에 껐어도 다시 들어오면 엔딩이 나오고, 다 깬 뒤 다시 끝내도 엔딩으로 마무리한다', () => {
+    const progress = new ProgressStore(null);
+    progress.markPrologue();
+    for (const route of ROUTES) route.fights.forEach((_, fight) => progress.recordWin(route.id, fight));
+    const { context, scenes, id, watch } = world(progress);
+    const showing = () => (scenes.at(-1) as unknown as { script: StoryScript }).script;
+    openArcade(context);
+    expect(showing()).toBe(TRUE_ENDING);
+    watch('ArcadeSelectScene');
+    expect(progress.endingSeen).toBe(true);
+    openArcade(context);
+    expect(id()).toBe('ArcadeSelectScene');
+    progress.recordWin('wit', 0); progress.recordWin('wit', 1); progress.recordWin('wit', 2);
+    startRoute(context, 'wit');
+    watch('VsScene');
+    winFight(context);
+    watch('ArcadeSelectScene');
+    expect((scenes.at(-2) as unknown as { script: StoryScript }).script).toBe(TRUE_ENDING);
+  });
+
   it('하던 판부터 잇고, 같은 이야기를 다시 할 때 자기 자신은 세기에 넣지 않는다', () => {
     const { context } = world();
     context.progress.recordWin('guard', 0);
@@ -254,7 +274,7 @@ describe('아케이드 처음부터', () => {
   });
 });
 
-describe('1인 대전 잠금', () => {
+describe('대전 잠금', () => {
   const pick = (mode: 'cpu' | 'versus', unlockAll: boolean) => {
     const { context, pressed, tick, scenes } = world();
     context.session.mode = mode;
@@ -264,10 +284,11 @@ describe('1인 대전 잠금', () => {
     pressed.add('confirm'); tick();
     return (scenes[0] as unknown as { picks: { locked: boolean }[] }).picks[0].locked;
   };
-  it('안 연 공룡은 1인 대전에서만 막히고, 모두 열기를 켜면 풀린다', () => {
+  it('안 연 공룡은 1인·2인 대전에서 막히고, 모두 열기를 켜면 풀린다', () => {
     expect(pick('cpu', false)).toBe(false);
     expect(pick('cpu', true)).toBe(true);
-    expect(pick('versus', false)).toBe(true);
+    expect(pick('versus', false)).toBe(false);
+    expect(pick('versus', true)).toBe(true);
   });
   it('컴퓨터도 열린 공룡 가운데서만 고른다', () => {
     for (let round = 0; round < 12; round++) {
@@ -279,9 +300,9 @@ describe('1인 대전 잠금', () => {
       expect(STARTERS).toContain(context.session.characters[1]);
     }
   });
-  it('안 연 경기장은 고를 수 없다', () => {
+  it.each(['cpu', 'versus'] as const)('안 연 경기장은 고를 수 없다(%s)', (mode) => {
     const { context, pressed, tick, id, scenes } = world();
-    context.session.mode = 'cpu';
+    context.session.mode = mode;
     context.setScene(new StageSelectScene());
     (scenes[0] as unknown as { cursor: number }).cursor = 1;
     pressed.add('confirm'); tick();
