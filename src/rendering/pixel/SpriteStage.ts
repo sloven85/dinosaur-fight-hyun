@@ -22,8 +22,6 @@ const ROOT = 'dev-art/species/';
 // Reserve the entire reaction before impact. Following individual flail cells
 // would bounce the camera during hitstop and again on wake-up.
 const rearReach = new WeakMap<SpriteAssets, number>();
-// The thrown fighter stays airborne after the holder has recovered and turned.
-const hornFlight = new WeakSet<Fighter>();
 function reactionReach(assets: SpriteAssets): number {
   const cached = rearReach.get(assets);
   if (cached !== undefined) return cached;
@@ -240,23 +238,18 @@ export class SpriteStage {
       const { frames, clips } = assets.manifest;
       const p = { assets, frame: frames[sample.frame], x: f.x, y: f.y, dir:f.facing };
       const other = match.fighters[1 - f.player];
-      if (f.heldBy?.attack?.script?.hornLift) hornFlight.add(f);
-      else if (f.onGround || f.state!=='hit') hornFlight.delete(f);
       if (f.state === 'hit' && f.onGround) {
         const age = clock.read(f).tick;
         // Take the impact in place before the head snaps back out of reach.
         const followUp = other.attack?.move.script?.hits?.some(h => h.from > other.attack!.frame);
         if (f.hitstopFrames > 0 || age === 0 || followUp) p.frame = frames[clips.idle.frames[0]];
         else p.frame = frames[clips.hit.frames[age <= 5 ? 0 : 1]];
-      } else if (f.heldBy?.attack?.script?.hornLift && f.heldBy.attack.frame<34) {
-        p.frame = frames[clips.idle.frames[0]];
-      } else if ((f.state === 'hit' && !f.onGround && f.y < -48) || f.heldBy?.attack?.script?.hornLift) {
+      } else if (f.state === 'hit' && !f.onGround && f.y < -48) {
         // Some flail cells already contain a jump offset. Use the compact
         // tumble at altitude, with the trajectory coming from physics only.
         const compact = clips.flail.frames.map(i => frames[i]).reduce((a,b) => a.h < b.h ? a : b);
         p.frame = compact;
         p.y += (compact.anchor.y - compact.h) * PIXEL_ART_SCALE;
-        if (hornFlight.has(f)) p.y = Math.max(p.y, (compact.anchor.y - 202) * PIXEL_ART_SCALE);
       } else if (isCrouched(f)) {
         p.frame = frames[crouchFrame(f.data.id, clock.crouchTick)];
         if (f.state === 'guard') p.x -= f.facing * Math.ceil(f.guardFrames / 3) * PIXEL_ART_SCALE;
@@ -265,10 +258,6 @@ export class SpriteStage {
       } else if (f.heldBy?.data.id === 'tyrannosaurus') {
         // Fixed grip on the chest instead of cycling through unrelated airborne silhouettes.
         p.frame = frames[clips.flail.frames[0]];
-      } else if (f.heldBy?.data.id === 'triceratops') {
-        // The first flail drawing extends above the next cell. Keep the horn lift
-        // inside the fixed 245-row floor / 39-row HUD, including shake clearance.
-        p.y = Math.max(p.y, (p.frame.anchor.y - 202) * PIXEL_ART_SCALE);
       }
       this.poses.set(f, p);
     }

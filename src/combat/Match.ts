@@ -436,7 +436,7 @@ export class Match {
     const settled = (f: Fighter): boolean => {
       if (!f.duel || !f.onGround || f.hitstopFrames > 0) return false;
       if (f.state !== 'attack') return f.state !== 'walk' && f.state !== 'jump' && f.dashFrames <= 0;
-      if (!f.attack?.script || f.attack.script.hornLift) return false;
+      if (!f.attack?.script) return false;
       const windows = contactWindows(f.attack.move);
       return windows.length > 0 && f.attack.frame > Math.max(...windows.map((w) => w.to));
     };
@@ -572,20 +572,6 @@ export class Match {
         continue;
       }
       const hold = holder.holdOffset();
-      const lift = holder.attack?.script?.hornLift;
-      if (lift) {
-        const t = (holder.attack!.frame - 30) / 22;
-        const ease = (v: number) => v*v*(3-2*v);
-        // Both calls per tick sample the same curve, never accumulate deltas.
-        holder.x = lift.from + (lift.to - lift.from) * ease(t);
-        target.x = lift.x + (lift.landing - lift.x) * ease(t*t*(1.6-.6*t));
-        target.y = t < .65 ? lift.y + (-396 - lift.y)*ease(Math.min(1,t/.53))
-          : -396 + (396 + hold.y)*ease((t-.65)/.35);
-        target.vy = 0;
-        target.onGround = target.y >= 0;
-        target.facing = (t < .62 ? -holder.facing : holder.facing) as 1|-1;
-        continue;
-      }
       // 전신 도트는 파츠처럼 턱이 따로 늘어나지 않는다. 물고 흔드는 폭만 제한한다.
       const offset = holder.attack?.move.id === 'grab'
         ? (holder.hurtFront + target.hurtFront * .72) * (holder.attack.script?.grabForward ? Math.max(0.6, hold.x < 0 ? -hold.x : hold.x) : hold.x)
@@ -689,13 +675,6 @@ export class Match {
           defender.heldBy = attacker;
           attacker.holding = defender;
           run.grabForward = attack.move.id === 'grab' && !roomBehind(attacker, defender);
-          if (attacker.duel && attack.move.id === 'triceratops_heavy') {
-            // Reserve room for separation *and* the facing change before the throw.
-            const dir = attacker.facing, gap = (this.pushWidth(attacker)+this.pushWidth(defender))/2;
-            const wall = defender.arenaX(-dir*Infinity,dir);
-            const to = attacker.arenaX(attacker.arenaX(dir*Math.max(dir*attacker.x,dir*wall+gap),dir),-dir);
-            run.hornLift = { from: attacker.x, to, x: defender.x, y: defender.y, landing: to-dir*gap };
-          }
           if (grab.success !== undefined) attack.frame = grab.success;
           // 붙잡은 동안의 타격이 따로 없으면 붙잡은 순간이 연속기의 첫 타다.
           if (attack.combo && !script.hits?.length) {
@@ -783,9 +762,6 @@ export class Match {
             attacker.releaseHold();
             const grabbed = attack.move.id === 'grab', behind = event.behind && !run.grabForward;
             target.thrown = grabbed;
-            if (!run.hornLift && !grabbed && event.behind) {
-              target.x = attacker.x - attacker.facing * (attacker.bodyWidth * 0.5);
-            }
             const dir = behind ? -attacker.facing : attacker.facing;
             target.health = Math.max(0, target.health - Math.round(event.damage * attacker.data.damageScale));
             target.launch(dir * event.vx, event.vy, event.knockdown);

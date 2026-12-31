@@ -1026,8 +1026,8 @@
     {
       "id": "triceratops_heavy",
       "kind": "heavy",
-      "name": "뿔로 퍼올리기",
-      "startupFrames": 14,
+      "name": "뿔로 받아 날리기",
+      "startupFrames": 15,
       "activeFrames": 6,
       "recoveryFrames": 24,
       "damage": 18,
@@ -1046,191 +1046,70 @@
         }
       ],
       "script": {
-        "frames": 104,
+        "frames": 52,
         "reach": 140,
-        "clipSpans": [
-          {
-            "from": 30,
-            "to": 70
-          },
-          {
-            "from": 71,
-            "to": 104
-          }
-        ],
         "keys": [
           {
             "f": 0,
-            "x": 0,
-            "rot": 0,
-            "sx": 1,
-            "sy": 1
+            "x": 0
           },
           {
-            "f": 0,
+            "f": 10,
             "ease": "out",
-            "parts": {
-              "head": 0,
-              "jaw": 0,
-              "nearleg_back": 0
-            }
-          },
-          {
-            "f": 11,
-            "ease": "out",
-            "parts": {
-              "head": -22,
-              "jaw": 0,
-              "nearleg_back": -10
-            }
-          },
-          {
-            "f": 12,
-            "ease": "out",
-            "x": -20,
-            "rot": 0.18,
-            "sx": 0.94,
-            "sy": 0.92
+            "x": -24
           },
           {
             "f": 15,
-            "ease": "out",
-            "parts": {
-              "head": 26,
-              "jaw": 0,
-              "nearleg_back": 18
-            }
-          },
-          {
-            "f": 17,
-            "ease": "out",
-            "x": 70,
-            "rot": 0.2,
-            "sx": 1.1,
-            "sy": 0.9,
-            "ghost": 0.6
-          },
-          {
-            "f": 20,
-            "ease": "out",
-            "parts": {
-              "head": 15.6,
-              "jaw": 0,
-              "nearleg_back": 10.8
-            }
-          },
-          {
-            "f": 22,
-            "ghost": 0
-          },
-          {
-            "f": 30,
-            "x": 50,
-            "rot": 0.16,
-            "hold": {
-              "x": -40,
-              "y": -40,
-              "rot": 0
-            }
-          },
-          {
-            "f": 31,
-            "ease": "out",
-            "parts": {
-              "head": 0,
-              "jaw": 0,
-              "nearleg_back": 0
-            }
-          },
-          {
-            "f": 44,
             "ease": "in",
-            "x": 40,
-            "rot": -0.32,
-            "sx": 0.96,
-            "sy": 1.1,
-            "hold": {
-              "x": -150,
-              "y": -386.40000000000003,
-              "rot": -1.4
-            }
+            "x": 90
           },
           {
-            "f": 52,
+            "f": 19,
             "ease": "out",
-            "x": 30,
-            "rot": -0.4,
-            "sy": 1.12,
-            "hold": {
-              "x": -482,
-              "y": -331.2,
-              "rot": -2.6
-            }
+            "x": 120
           },
           {
-            "f": 70,
-            "x": 0,
-            "rot": 0,
-            "sx": 1,
-            "sy": 1
-          },
-          {
-            "f": 71,
-            "ease": "step",
-            "x": 70,
-            "rot": 0.2,
-            "sx": 1,
-            "sy": 1
-          },
-          {
-            "f": 102,
-            "x": 0,
-            "rot": 0,
-            "sx": 1,
-            "sy": 1
+            "f": 51,
+            "x": 120
           }
         ],
-        "grab": {
-          "from": 15,
-          "to": 22,
-          "box": {
-            "x": -50,
-            "y": -258,
-            "w": 170,
-            "h": 258,
-            "anchor": "front"
-          },
-          "success": 30,
-          "miss": 71
-        },
-        "hits": [],
+        "hits": [
+          {
+            "from": 15,
+            "to": 19,
+            "box": {
+              "x": -80,
+              "y": -300,
+              "w": 180,
+              "h": 300,
+              "anchor": "front"
+            },
+            "damage": 18,
+            "knockback": 80,
+            "hitstun": 20,
+            "hitstop": 7,
+            "launch": {
+              "vx": 760,
+              "vy": -620
+            },
+            "knockdown": 44,
+            "fx": "heavy"
+          }
+        ],
         "events": [
           {
-            "f": 52,
-            "type": "throw",
-            "vx": 300,
-            "vy": -500,
-            "damage": 18,
-            "knockdown": 50,
-            "behind": true
-          },
-          {
-            "f": 52,
-            "type": "fx",
-            "fx": "shake",
-            "strength": 1
-          },
-          {
-            "f": 66,
+            "f": 11,
             "type": "fx",
             "fx": "dust",
             "strength": 1.2,
-            "x": -724,
+            "x": 0,
             "y": 0
           },
           {
-            "f": 70,
-            "type": "end"
+            "f": 15,
+            "type": "fx",
+            "fx": "shake",
+            "strength": 0.8
           }
         ]
       }
