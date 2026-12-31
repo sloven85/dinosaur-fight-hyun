@@ -51,8 +51,8 @@ export interface Beat {
   snow?: boolean;
   /** 지도 장면: 온기가 퍼짐(warm), 세 조각이 날아가 떨어짐(fly), 모든 섬이 얼어붙음(cold). */
   map?: 'warm' | 'fly' | 'cold';
-  /** 지도 위를 걸어 다른 곳으로 가는 장면. piece는 그곳에서 반짝이는 조각. */
-  trip?: { who: string; path: MapSpot[]; piece?: 0 | 1 | 2 };
+  /** 지도 위를 걸어 다른 곳으로 가는 장면. piece는 그곳에서 반짝이는 조각, mate는 뒤따라가는 친구. */
+  trip?: { who: string; path: MapSpot[]; piece?: 0 | 1 | 2; mate?: string };
   /** 같은 경기장의 다른 자리. 배경을 좌우로 뒤집어 그린다. */
   mirror?: boolean;
 }
@@ -85,7 +85,7 @@ const tell = (text: string, more: Beat = {}): Beat => ({ text, ...more });
 const act = (hold: number, more: Beat): Beat => ({ hold, ...more });
 
 /** 지도 위를 걸어간다. */
-const trip = (who: string, path: MapSpot[], text: string, more: Beat = {}, piece?: 0 | 1 | 2): Beat => tell(text, { trip: { who, path, piece }, time: 2.2, sound: 'leaves_rustle', ...more });
+const trip = (who: string, path: MapSpot[], text: string, more: Beat = {}, piece?: 0 | 1 | 2, mate?: string): Beat => tell(text, { trip: { who, path, piece, mate }, time: 2.2, sound: 'leaves_rustle', ...more });
 
 const LEFT = 180, RIGHT = 460;
 /** 싸우기 전 마주 선 둘. */
@@ -100,6 +100,7 @@ const riseUp = (rival: string): Beat => act(0.9, { pose: { [rival]: 'lie' }, emo
  * - 태양의 돌은 여섯 섬이 모인 공룡 나라의 난로다. 온전할 때만 모든 섬을 데운다.
  * - 깨지면 난로가 꺼져 모든 섬에 눈이 온다. 화산은 뜨겁고 동굴은 땅속이라 눈이 없다.
  * - 조각 하나는 손난로만큼만 따뜻하다. 떨어진 곳이 더워지지 않는다.
+ * - 벨로는 둘이 미는 바람에 밀렸을 뿐 잘못이 없다. 무서워서 아프다고 말하지 못한 것이 벨로의 이야기다.
  * - 돌이 있던 자리는 배경을 뒤집어(mirror) 정글의 다른 곳과 구별한다.
  */
 export const PROLOGUE: StoryScript = {
@@ -148,7 +149,7 @@ const POWER: StoryRoute = {
           tell('티라노의 이야기예요.'),
           say(T, '너희가 밀어서 깨졌잖아!', { pose: { [T]: 'roar' }, sound: 'trex_roar' }),
           say(R, '네가 먼저 밀었잖아!', { pose: { [T]: 'stand', [R]: 'roar' } }),
-          say(V, '나, 난 안 그랬어!', { pose: { [R]: 'stand' }, emote: { [V]: 'sweat' } }),
+          say(V, '나도 밀려서 아팠는데…', { pose: { [R]: 'stand', [V]: 'sad' }, emote: { [V]: '...' } }),
           say(T, '흥! 빨간 조각은 나 혼자 찾을 거야!', { pose: { [T]: 'roar' } }),
           act(1.1, { pose: { [T]: 'stand' }, to: { [T]: 780 }, time: 1 }),
           trip(T, ['jungle', 'jungleEnd'], '빨간 별똥별이 떨어진 곳을 찾아\n정글 섬 끝까지 한참 걸어갔어요.', {
@@ -297,32 +298,38 @@ const GUARD: StoryRoute = {
         beats: [
           riseUp(THERI),
           say(THERI, '졌다… 알들아, 추워서 어떡해.', { pose: { [THERI]: 'sad' } }),
-          say(R, '울지 마. 알을 따뜻한 데로 옮겨 줄게!', { emote: { [R]: '...' } }),
+          say(R, '울지 마. 알을 따뜻한 데로 데려가자!'),
           say(THERI, '고마워! 정글 섬 브라키오 할머니 품이 제일 따뜻해!', { pose: { [THERI]: 'stand' }, hop: [THERI] }),
+          say(THERI, '알은 엄마인 내가 꼭 안고 갈게. 그런데 눈이 길을 막았어!'),
+          say(R, '걱정 마! 눈은 내가 다 치울게!', { hop: [R] }),
         ],
       },
     },
     {
       stage: 'jungle', rival: BRACHIO,
       before: {
-        stage: 'jungle', snow: true, cast: { [R]: { x: -120, face: 1 }, [BRACHIO]: { x: 480, face: -1 } }, props: { eggs: { kind: 'eggs', x: -10, y: 14 } },
+        stage: 'jungle', snow: true, cast: { [THERI]: { x: -120, face: 1 }, [R]: { x: -280, face: 1 }, [BRACHIO]: { x: 520, face: -1 } }, props: { eggs: { kind: 'eggs', x: -20, y: 14 } },
         beats: [
-          trip(R, ['snow', 'volcano', 'jungle'], '트리케라가 혼자 무거운 알을 들고\n정글 섬으로 가요. 낑낑!'),
-          act(1, { to: { [R]: LEFT }, time: 0.9, props: { eggs: { kind: 'eggs', x: 320, y: 0 } } }),
-          say(BRACHIO, '알이 무거웠지? 왜 혼자 들고 왔니?'),
+          trip(R, ['snow', 'volcano', 'jungle'], '트리케라가 앞에서 혼자 눈을 치워요. 낑낑!\n테리지노는 알을 꼭 안고 따라가요.', {}, undefined, THERI),
+          act(1, { to: { [R]: 85, [THERI]: 250 }, time: 0.9, props: { eggs: { kind: 'eggs', x: 350, y: 0 } } }),
+          say(THERI, '할머니, 알이 추워해요. 품어 주세요!'),
+          say(BRACHIO, '그래, 이리 오렴. 눈길이 힘들었지?'),
+          say(THERI, '트리케라가 혼자 눈을 다 치웠어요!', { emote: { [THERI]: '!' } }),
           say(R, '하나도 안 힘들어요! 나 힘세요!', { emote: { [R]: 'sweat' } }),
           say(BRACHIO, '그래? 그럼 나를 밀어 보렴!', { pose: { [BRACHIO]: 'roar' }, sound: 'brachio_trumpet' }),
         ],
       },
       after: {
-        stage: 'jungle', snow: true, cast: beaten(R, BRACHIO), props: { eggs: { kind: 'eggs', x: 320 } },
+        stage: 'jungle', snow: true, cast: { [THERI]: { x: 250, face: 1 }, [R]: { x: 85, face: 1 }, [BRACHIO]: { x: 520, face: -1, pose: 'lie' } }, props: { eggs: { kind: 'eggs', x: 350 } },
         beats: [
           riseUp(BRACHIO),
           say(BRACHIO, '힘이 세구나. 그런데 다리가 덜덜 떨리네?', { pose: { [BRACHIO]: 'stand', [R]: 'shiver' } }),
           say(R, '사실은 힘들어요. 도와주세요.', { pose: { [R]: 'sad' } }),
           say(BRACHIO, '그래, 힘들 때는 도와 달라고 하는 거야.', { emote: { [BRACHIO]: 'heart' } }),
-          say(BRACHIO, '알은 내가 품어 줄게. 조각은 네가 가져가렴.', { props: { piece: { kind: 'piece1', x: 262, y: 0, arc: 50 } } }),
-          say(R, '고맙습니다! 친구한테도 도와 달라고 할래요!', { pose: { [R]: 'stand' }, hop: [R] }),
+          say(THERI, '맞아! 돌아가는 길은 같이 치우자!', { face: { [THERI]: -1 } }),
+          say(BRACHIO, '알은 내가 따뜻하게 품어 줄게.'),
+          say(THERI, '이제 알이 안 춥겠다! 조각은 네가 가져가.', { hop: [THERI], props: { piece: { kind: 'piece1', x: 170, y: 0, arc: 40 } } }),
+          say(R, '고마워! 이제 친구한테도 도와 달라고 할래!', { pose: { [R]: 'stand' }, hop: [R] }),
         ],
       },
     },
@@ -358,7 +365,7 @@ const GUARD: StoryRoute = {
 };
 
 const WIT: StoryRoute = {
-  id: 'wit', hero: V, title: '파란 조각', note: '벨로야, 거짓말하면 안 돼!', unlocks: [PTERA, DILO, SPINO],
+  id: 'wit', hero: V, title: '파란 조각', note: '벨로야, 싫으면 싫다고 말해 봐!', unlocks: [PTERA, DILO, SPINO],
   fights: [
     {
       stage: 'lagoon', rival: PTERA,
@@ -367,20 +374,21 @@ const WIT: StoryRoute = {
         beats: [
           trip(V, ['jungle', 'volcano', 'snow', 'lagoon'], '벨로의 이야기예요. 파란 조각을 찾아\n바닷가 섬으로 가요.', {}, 2),
           enter(V),
-          say(V, '사실 돌은 내가 떨어뜨렸는데… 비밀로 해야지.', { emote: { [V]: 'sweat' } }),
-          say(PTERA, '너도 내 반짝이 뺏으러 왔지!', { pose: { [PTERA]: 'roar' }, sound: 'ptera_screech' }),
-          say(V, '아니야! 나는 어… 조개 박사야!', { pose: { [PTERA]: 'stand' }, emote: { [V]: 'sweat' } }),
-          say(PTERA, '거짓말! 혼내 줄 거야!', { hop: [PTERA] }),
+          say(V, '아까 밀려서 아팠는데… 무서워서 말 못 했어.', { pose: { [V]: 'sad' }, emote: { [V]: '...' } }),
+          say(PTERA, '너도 내 반짝이 뺏으러 왔지!', { pose: { [PTERA]: 'roar', [V]: 'stand' }, sound: 'ptera_screech' }),
+          say(V, '저, 저기… 그게… 조각…', { pose: { [PTERA]: 'stand', [V]: 'shiver' }, emote: { [V]: 'sweat' } }),
+          say(PTERA, '뭐라고? 안 들려! 너 도둑이지!', { hop: [PTERA] }),
         ],
       },
       after: {
         stage: 'lagoon', snow: true, cast: beaten(V, PTERA),
         beats: [
           riseUp(PTERA),
-          say(PTERA, '딜로포가 나를 속였어. 반짝이 돌을 가져가고 조개를 줬어.', { pose: { [PTERA]: 'sad' }, props: { shell: { kind: 'shell', x: 380 } } }),
-          say(V, '거짓말하다니, 나쁘다!'),
-          say(V, '어… 나도 거짓말했는데. 미안해.', { pose: { [V]: 'sad' }, emote: { [V]: '...' } }),
-          say(PTERA, '괜찮아! 딜로포는 깜깜한 늪 섬에 살아.', { pose: { [PTERA]: 'stand', [V]: 'stand' } }),
+          say(PTERA, '도둑 아니었어? 크게 말해야 알지!', { pose: { [PTERA]: 'stand' } }),
+          say(V, '응… 나는 돌 조각을 찾으러 왔어.'),
+          say(PTERA, '딜로포가 조개랑 바꾸자고 했어. 싫은데 싫다고 못 했어.', { pose: { [PTERA]: 'sad' }, props: { shell: { kind: 'shell', x: 380 } } }),
+          say(V, '너도? 나도 싫다고 말하는 게 무서워.', { emote: { [V]: '!' } }),
+          say(PTERA, '딜로포는 깜깜한 늪 섬에 살아. 우리 크게 말해 보자!', { pose: { [PTERA]: 'stand' }, hop: [PTERA] }),
         ],
       },
     },
@@ -392,19 +400,21 @@ const WIT: StoryRoute = {
           trip(V, ['lagoon', 'swamp'], '딜로포를 찾아서\n깜깜한 늪 섬으로 가요.'),
           enter(V),
           say(DILO, '돌? 없어! 아니, 있어! 아니, 없어!'),
-          say(V, '있어, 없어?', { pose: { [V]: 'roar' }, emote: { [V]: '?' } }),
-          say(DILO, '나를 이기면 알려 주지! 히히!', { pose: { [V]: 'stand', [DILO]: 'roar' }, sound: 'dilo_shriek' }),
+          say(V, '있어, 없어?', { emote: { [V]: '?' } }),
+          say(DILO, '안 알려 주지! 메롱! 메롱!', { hop: [DILO] }),
+          say(V, '하, 하지 마…', { pose: { [V]: 'shiver' }, emote: { [V]: 'sweat' } }),
+          say(DILO, '뭐? 하나도 안 들려! 히히!', { pose: { [V]: 'stand', [DILO]: 'roar' }, sound: 'dilo_shriek' }),
         ],
       },
       after: {
         stage: 'swamp', snow: true, cast: beaten(V, DILO),
         beats: [
           riseUp(DILO),
-          say(DILO, '스피노한테 줬어. 뜨거운 화산 섬에 있어.', { pose: { [DILO]: 'stand' } }),
-          say(V, '이번엔 진짜야?', { emote: { [V]: '?' } }),
-          say(DILO, '진짜야. 거짓말해서 미안해.', { pose: { [DILO]: 'sad' }, emote: { [DILO]: '...' } }),
-          say(V, '좋아! 이제 거짓말 안 하기, 약속!', { hop: [V] }),
-          say(DILO, '응! 약속!', { pose: { [DILO]: 'stand' }, emote: { [DILO]: 'heart' } }),
+          say(V, '놀리지 마! 나 싫어!', { pose: { [V]: 'roar', [DILO]: 'stand' }, sound: 'velo_screech' }),
+          say(DILO, '싫었어? 재밌어하는 줄 알았어. 미안해.', { pose: { [V]: 'stand', [DILO]: 'sad' }, emote: { [DILO]: '!' } }),
+          say(V, '괜찮아! 이제 놀리지 마.'),
+          say(DILO, '응, 약속! 조각은 화산 섬 스피노한테 줬어.', { pose: { [DILO]: 'stand' } }),
+          say(V, '우아, 크게 말하니까 되네!', { hop: [V] }),
         ],
       },
     },
@@ -419,18 +429,18 @@ const WIT: StoryRoute = {
           say(SPINO, '앗, 뜨거! 발바닥 뜨거워!', { pose: { [SPINO]: 'reel' }, hop: [SPINO], emote: { [SPINO]: 'sweat' } }),
           say(V, '뜨거운 화산에서 뭐 해?', { pose: { [SPINO]: 'stand' }, emote: { [V]: '!' } }),
           say(SPINO, '다른 섬은 다 춥잖아! 이 조각을 불에 넣으면 더 따뜻해질 거야!'),
-          say(V, '안 돼! 조각이 다 녹아 버려!', { pose: { [V]: 'roar' } }),
+          say(V, '안 돼! 하지 마! 조각이 녹아 버려!', { pose: { [V]: 'roar' } }),
         ],
       },
       after: {
         stage: 'volcano', cast: beaten(V, SPINO), props: { piece: { kind: 'piece2', x: 560, y: 0 } },
         beats: [
           riseUp(SPINO),
-          say(SPINO, '추운 건 싫은데… 누가 돌을 깼어?', { pose: { [SPINO]: 'sad' } }),
-          say(V, '내가 그랬어. 내가 돌을 떨어뜨렸어.', { pose: { [V]: 'sad' }, emote: { [V]: '...' } }),
-          say(V, '조각을 다 붙이면 다시 따뜻해져! 내가 고칠게!', { pose: { [V]: 'stand' } }),
-          say(SPINO, '솔직하게 말해 줘서 고마워! 자, 받아!', { pose: { [SPINO]: 'stand' }, props: { piece: { kind: 'piece2', x: 250, y: 0, arc: 110 } } }),
-          say(V, '티라노한테도 말해야지. 으, 떨려!', { pose: { [V]: 'shiver' } }),
+          say(SPINO, '추운 건 싫은데…', { pose: { [SPINO]: 'sad' } }),
+          say(V, '조각을 다 붙이면 모든 섬이 따뜻해져!'),
+          say(SPINO, '정말? 불에 넣었으면 큰일 날 뻔했네!', { pose: { [SPINO]: 'stand' }, emote: { [SPINO]: '!' } }),
+          say(SPINO, '너는 작은데 목소리는 진짜 크구나! 자, 받아!', { props: { piece: { kind: 'piece2', x: 250, y: 0, arc: 110 } } }),
+          say(V, '이제 티라노한테도 말할 수 있어!', { hop: [V] }),
         ],
       },
     },
@@ -441,11 +451,11 @@ const WIT: StoryRoute = {
         beats: [
           trip(V, ['volcano', 'jungle'], '파란 조각을 꼭 안고\n정글 섬으로 돌아왔어요.'),
           enter(V),
-          say(V, '티라노, 있잖아… 돌은 내가 떨어뜨렸어.', { pose: { [V]: 'sad' } }),
-          say(T, '뭐? 너는 안 그랬다고 했잖아!', { pose: { [T]: 'roar' }, sound: 'trex_roar', shake: true }),
-          say(V, '혼날까 봐 무서워서 거짓말했어.', { pose: { [T]: 'stand' }, emote: { [V]: 'sweat' } }),
-          say(T, '나 진짜 화났어! 덤벼!', { pose: { [T]: 'roar' } }),
-          say(V, '좋아! 이번엔 도망 안 갈 거야!', { pose: { [V]: 'stand', [T]: 'stand' }, hop: [V] }),
+          say(V, '티라노! 너희가 밀어서 나 아팠어!', { emote: { [V]: '!' } }),
+          say(T, '뭐? 나는 너 안 밀었어!', { pose: { [T]: 'roar' }, sound: 'trex_roar', shake: true }),
+          say(V, '둘이 밀다가 나까지 쿵 밀렸잖아!', { pose: { [T]: 'stand', [V]: 'roar' } }),
+          say(T, '몰라! 덤벼!', { pose: { [T]: 'roar', [V]: 'stand' } }),
+          say(V, '좋아! 이번엔 도망 안 갈 거야!', { pose: { [T]: 'stand' }, hop: [V] }),
         ],
       },
       after: {
@@ -453,10 +463,11 @@ const WIT: StoryRoute = {
         beats: [
           riseUp(T),
           say(T, '우아, 진짜 도망 안 갔네!', { pose: { [T]: 'stand' } }),
-          say(V, '거짓말해서 미안해. 이제 안 그럴게.', { pose: { [V]: 'sad' } }),
-          say(T, '괜찮아! 나도 소리 질러서 미안해.', { pose: { [T]: 'sad' } }),
+          say(V, '나 그때 진짜 아팠어. 이제 밀지 마!'),
+          say(T, '아팠구나. 몰랐어. 밀어서 미안해.', { pose: { [T]: 'sad' } }),
+          say(V, '괜찮아! 말하니까 기분 좋다!', { pose: { [T]: 'stand' }, hop: [V] }),
           act(0.9, { pose: { [T]: 'stand', [V]: 'stand' }, emote: { [T]: 'heart', [V]: 'heart' }, props: { piece: { kind: 'piece2', x: 320, y: 30, glow: true } }, flash: true, sound: 'star_twinkle' }),
-          tell('솔직하게 말하니까,\n「파란 조각」이 반짝반짝 빛나요!'),
+          tell('싫은 걸 씩씩하게 말하니까,\n「파란 조각」이 반짝반짝 빛나요!'),
         ],
       },
     },
