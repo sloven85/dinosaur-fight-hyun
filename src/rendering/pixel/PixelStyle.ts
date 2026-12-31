@@ -268,9 +268,10 @@ export function textLines(
 
 // --- 아티스트 UI 보드 ---
 
-export type UiBoard = 'menu' | 'stage';
+export type UiBoard = 'title' | 'menu' | 'stage';
 
 const BOARD_PATH: Record<UiBoard, string> = {
+  title: 'dev-art/ui/title_640x360.png',
   menu: 'dev-art/ui/menu_640x360.png',
   stage: 'dev-art/ui/stage_640x360.png',
 };

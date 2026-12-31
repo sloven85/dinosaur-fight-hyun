@@ -109,35 +109,42 @@ export interface TitleView {
   p2: string;
   sound: string;
   time?: number;
-  background?: ResultBackdrop;
 }
 
-/** 화산 앞에서 두 공룡이 맞선다. */
-export function drawTitleScreen(g: CanvasRenderingContext2D, view: TitleView): void {
-  const sprites = dotSprites(view.loader), time = view.time ?? 0;
-  inDotGrid(g, DOT_K_UI, (c) => {
-    if (!view.background?.renderArt(c, 'volcano', W / 2, W)) box(c, 0, 0, W, H, '#3a1a24');
-    slab(c, -160, 0, 480, 300, 'rgba(160, 24, 32, 0.34)', 0.3);
-    slab(c, 320, 0, 500, 300, 'rgba(24, 60, 150, 0.40)', 0.3);
-    // 들어올 때 양쪽에서 미끄러져 와 마주 선다.
-    const away = Math.round(260 * Math.max(0, 1 - time / 0.45) ** 2);
-    bigDino(c, sprites, 'tyrannosaurus', 'idle', breath(time), 158 - away, 290, 1, 5);
-    bigDino(c, sprites, 'spinosaurus', 'idle', breath(time) + 2, 482 + away, 290, -1, 5);
-    // 솟아오르는 불티.
-    for (let i = 0; i < 26; i++) {
-      const life = (time * (0.16 + (i % 5) * 0.05) + i * 0.137) % 1, size = 1 + (i % 3);
-      box(c, (i * 97) % W + Math.sin(life * 7 + i) * 9, 292 - life * 250, size, size, i % 2 ? DOT.gold : '#ff7a2e');
-    }
-    title(c, '다이노 파이터즈', W / 2, 44, 60, DOT.white, { align: 'center', two: DOT.gold, rim: 4, drop: 4 });
-    slab(c, 244, 80, 146, 17, DOT.p1);
-    title(c, 'DINO FIGHTERS', W / 2, 88.5, 14, DOT.white, { align: 'center', rim: 0 });
+/** 제목이 떨어져 찍히는 순간(초). */
+const LOGO_LANDS = 0.55;
 
-    box(c, 0, 292, W, H - 292, DOT.ink);
-    box(c, 0, 292, W / 2, 3, DOT.p1);
-    box(c, W / 2, 292, W / 2, 3, DOT.p2);
-    tabRow(c, view.options.map((label) => ({ label })), view.index, W / 2, 303, 32);
-    text(c, `1P ${view.p1}  ·  2P ${view.p2}  ·  ${view.sound}`, 12, 345, { size: 9, color: DOT.dim });
-    text(c, clipText(view.padHint, 9, 330), W - 12, 345, { size: 9, color: DOT.dim, align: 'right' });
+/** 세 주인공이 태양의 돌 앞에 선 그림. 그림 위에서는 불티와 돌의 반짝임만 움직인다. */
+export function drawTitleScreen(g: CanvasRenderingContext2D, view: TitleView): void {
+  const time = view.time ?? 9;
+  inDotGrid(g, DOT_K_UI, (c) => {
+    // 제목이 찍힐 때 땅이 잠깐 울린다.
+    const since = time - LOGO_LANDS, jolt = since > 0 && since < 0.24 ? (Math.floor(since * 25) % 2 ? 2 : -2) : 0;
+    box(c, 0, 0, W, H, '#140b1c');
+    c.save();
+    c.translate(0, jolt);
+    const art = uiBoard(view.loader, 'title');
+    if (art) drawUiBoard(c, art);
+    // 태양의 돌에서 햇살 알갱이가 퍼져 나간다.
+    for (let i = 0; i < 30; i++) {
+      const life = (time * (0.1 + (i % 4) * 0.03) + i * 0.137) % 1, angle = Math.PI * (1.02 + 0.96 * ((i * 0.618) % 1));
+      const far = 128 + life * 190, size = life > 0.7 ? 1 : 1 + (i % 3 === 0 ? 1 : 0);
+      box(c, Math.round(319 + Math.cos(angle) * far), Math.round(128 + Math.sin(angle) * far), size, size, i % 2 ? DOT.gold : DOT.white);
+    }
+    // 화산에서 튀는 불티.
+    for (let i = 0; i < 9; i++) {
+      const life = (time * 0.45 + i / 9) % 1;
+      box(c, Math.round(562 + (i - 4) * 5 * life), Math.round(94 - Math.sin(life * 2.6) * (18 + (i % 3) * 7)), 2, 2, i % 2 ? '#ff7a2e' : DOT.gold);
+    }
+    c.restore();
+
+    // 아래 어두운 자리: 제목과 메뉴.
+    const fall = Math.min(1, Math.max(0, (time - 0.25) / (LOGO_LANDS - 0.25)));
+    if (fall > 0) title(c, '다이노 파이터즈', W / 2, Math.round(287 - 330 * (1 - fall * fall)), 54, DOT.white, { align: 'center', two: DOT.gold, rim: 4, drop: 4 });
+    if (since > 0 && since < 0.08) box(c, 0, 0, W, H, 'rgba(255, 246, 220, 0.5)');
+    tabRow(c, view.options.map((label) => ({ label })), view.index, W / 2, 318, 24);
+    text(c, `1P ${view.p1}  ·  2P ${view.p2}  ·  ${view.sound}`, 12, 346, { size: 9, color: DOT.dim });
+    text(c, clipText(view.padHint, 9, 330), W - 12, 346, { size: 9, color: DOT.dim, align: 'right' });
   });
 }
 
