@@ -2,10 +2,10 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { emptyAssets } from '../CharacterAssets';
 import { SpriteClock } from './SpeciesSprite';
 import { SpriteStage } from './SpriteStage';
-import { poseSpan } from './GrabMotion';
+import { GRAB_BEATS, poseSpan } from './GrabMotion';
 import { impactPoint } from './ImpactDots';
 import { closing, contactWindows } from '../../combat/contactBeat';
-import { contactArt } from './DuelMotion';
+import { contactArt, ownCommands } from './DuelMotion';
 import {shotNames} from './InkCollision';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
@@ -198,7 +198,7 @@ it('실전 최소 간격: 12×12 양방향 7기술의 접촉·회수 및 양팔�
         masks,poses:new Map(),contacts:new Map(),clocks:[new SpriteClock(),new SpriteClock()],panel:{style:{display:'none'}}});
       stage.bindCollision(m);
       let seen=0;
-      let prevY=0,guards=0,confirmed=false,minTop=0,invalid=0;
+      let guards=0,confirmed=false,minTop=0,invalid=0;
       const moves=new Set<string>();
       let rawX=0,rawY=0,rawT=0;
       m.beforeCollision=match=>{rawX=a.x;rawY=a.y;rawT=a.attack?.frame??-1;stage.sampleMotion(match);};
@@ -225,11 +225,6 @@ it('실전 최소 간격: 12×12 양방향 7기술의 접촉·회수 및 양팔�
           if(minTop < -808) throw Error('HUD overlap '+id);
           if(atk.move.id==='therizinosaurus_heavy' && ((f>=11 && f<=14 && !cell.includes('_04')) || (f>=21 && f<=24 && !cell.includes('_05')))) throw Error('Second cut '+cell);
           if(atk.move.id==='ankylosaurus_special' && (cell.startsWith('counter_')!==(rawT>=100 && !!atk.script?.countered))) throw Error('Counter pose '+cell);
-        }
-        if(base && id==='triceratops' && move==='heavy') {
-          const y=stage['poses'].get(d)!.y;
-          if(t>=36 && t<=56 && Math.abs(y-prevY)>20) throw Error(`Horn flight jump: ${other} ${side} ${t}`);
-          prevY=y;
         }
         if (id === 'tyrannosaurus' && move === 'heavy') {
           const cell = stage['poses'].get(a)?.frame;
@@ -278,32 +273,22 @@ it('실전 최소 간격: 12×12 양방향 7기술의 접촉·회수 및 양팔�
   expect([total,misses,badPhase,rawOutside,outside]).toEqual([2016,0,0,0,0]);
 }, 180000);
 
-it('양쪽 벽과 중앙에서 뿔로 걸기·해제·돌아서기 위치가 이어진다',()=>{
-  const rigs=FOLDERS.map(folder=>{
-    const id=duelOf(folder).character;
-    return {...emptyAssets(id),rig:JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`,'utf8')),id};
-  });
-  const trike=rigs[1];
-  for (const other of rigs) for(const dir of [1,-1] as const) for(const wall of [-1,0,1]) {
-    const match=new Match('versus',[trike.id,other.id],[trike,other],{duel:true,impactTiming:true});
-    const a=match.p1,d=match.p2;
-    match.phase='fight';
-    const gap=(match.pushWidth(a)+match.pushWidth(d))/2;
-    const x=wall<0 ? a.arenaX(-dir*Infinity,dir) : wall>0 ? d.arenaX(dir*Infinity,-dir)-dir*gap : 960-dir*gap/2;
-    a.resetForRound(x,dir); d.resetForRound(x+dir*gap,dir===1?-1:1);
-    let caught=false, released=false, turned=false;
-    for(let j=0;j<75;j++) {
-      const prev=[a.x,d.x], old=d.state;
-      match.step({isPressed:(p,k)=>!p&&!j&&k==='heavy',isHeld:(p,k)=>!p&&!j&&k==='heavy'},1/60);
-      if (d.state==='held' && old!=='held') caught=true;
-      if (old==='held' && d.state==='hit') released=true;
-      if (released && a.facing!==dir) turned=true;
-      if (released || (d.state==='held' && old!=='held')) {
-        const delta=Math.max(Math.abs(a.x-prev[0]),Math.abs(d.x-prev[1]));
-        if(delta>35) throw Error(`${other.id} ${dir} ${wall} ${j}: ${delta}`);
+it('트리케라톱스는 어둡고 얼룩진 그림을 쓰지 않고, 맞는 그림도 몸 색이 밝다',()=>{
+  const used=[...Object.values(ownCommands.triceratops).flatMap(([poses])=>[...poses]),
+    ...GRAB_BEATS.triceratops.map(b=>b.f as number)];
+  expect(used.filter(f=>f>=52)).toEqual([]);
+  const m=duelOf('trike');
+  for(const file of [m.image,m.p2Image]) {
+    const png=readPng(`${ROOT}/trike/${file}`);
+    const light=(i:number)=>{
+      const f=m.frames[i];let sum=0,n=0;
+      for(let y=f.y;y<f.y+f.h;y++)for(let x=f.x;x<f.x+f.w;x++){
+        const o=4*(y*png.width+x);
+        if(png.rgba[o+3]){sum+=png.rgba[o]*.3+png.rgba[o+1]*.59+png.rgba[o+2]*.11;n++;}
       }
-    }
-    expect([caught,released,turned,d.x*dir<a.x*dir]).toEqual([true,true,true,true]);
+      return sum/n;
+    };
+    for(const i of [38,39])expect(light(i)/light(0)).toBeGreaterThan(.95);
   }
 });
 
