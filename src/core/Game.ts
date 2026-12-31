@@ -10,7 +10,10 @@ import { TitleScene } from '../scenes/TitleScene';
 import { PauseMenu } from '../ui/pauseMenu';
 import { CharacterSelectScene } from '../scenes/CharacterSelectScene';
 import { guideKeys } from '../scenes/guideKeys';
-import { drawPauseScreen } from '../rendering/pixel/PixelScreens';
+import { STAGE_THUMBS, drawPauseScreen } from '../rendering/pixel/PixelScreens';
+import { warmBoards } from '../rendering/pixel/PixelStyle';
+import { dotSprites } from '../rendering/pixel/DotSprites';
+import { CHARACTERS } from '../data';
 import { drawMovesScreen } from '../rendering/pixel/MovesScreen';
 import { PAUSE_ITEMS } from '../ui/pauseMenu';
 
@@ -54,11 +57,25 @@ export class Game {
     this.assets = new AssetLoader();
     this.audio = new AudioManager(this.assets.resolve(''), undefined, new Set(AUDIO_FILES));
     this.audio.setVolume(this.settings.value.volume);
-    this.audio.preload();
-    this.audio.warmSfx();
+    // 그림을 먼저 받고 소리는 그다음에 받는다. 소리(3.6MB)가 앞서면 공룡 사진이 늦게 뜬다.
+    this.audio.preload(true);
     this.installAudioUnlock();
     this.scenes = new SceneManager(this.input, createSession(), this.assets, this.settings, this.audio);
     this.scenes.change(new TitleScene());
+    void this.warmUp();
+  }
+
+  /** 시작 화면이 떠 있는 동안 다음 화면들의 그림을 미리 받는다. */
+  private async warmUp(): Promise<void> {
+    const art = Promise.all([
+      warmBoards(this.assets),
+      this.assets.loadImage(STAGE_THUMBS),
+      dotSprites(this.assets).warm(CHARACTERS.map((character) => character.id)),
+    ]);
+    // 회선이 아주 느려도 소리가 끝없이 밀리지 않게 한다.
+    await Promise.race([art, new Promise((resolve) => setTimeout(resolve, 8000))]).catch(() => undefined);
+    this.audio.startLoading();
+    this.audio.warmSfx();
   }
 
   /**

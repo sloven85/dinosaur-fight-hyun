@@ -9,6 +9,7 @@ import { CHARACTERS, getStage } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
 import { drawKeyCard, drawKeyHint, type GuideKeys } from './KeyGuide';
 import { dotSprites, PORTRAIT_SIZE } from './DotSprites';
+import { drawVsActor, drawVsBackdrop, drawVsMark, vsShake } from './VsShow';
 import { renderDotBackdropArt } from './PixelStageFallback';
 import {
   DOT, DOT_K_UI, box, cursor, dither, dotTextWidth, drawUiBoard, inDotGrid, outline, panel, parchment,
@@ -320,9 +321,15 @@ export interface StageView {
 
 const STAGE_COLS_TOKENS = 4;
 
+/** 미니 사진 띠(scripts/build-stage-thumbs.py, 경기장 데이터 순서). */
+export const STAGE_THUMBS = 'dev-art/ui/stage_thumbs.png';
+const STAGE_THUMB_W = 56;
+const STAGE_THUMB_H = 34;
+
 export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): void {
   inDotGrid(g, DOT_K_UI, (c) => {
     board(c, view.loader, 'stage', DOT.shade);
+    if (!view.loader.image(STAGE_THUMBS)) void view.loader.loadImage(STAGE_THUMBS);
     textCenter(c, '경기장을 고르세요', W / 2, 24, { size: 12, color: DOT.ink });
 
     // 섬 그림이 이미 있으니 카드는 그 위에 얇게 얹는다(가림 최소).
@@ -342,15 +349,13 @@ export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): v
         fill: selected ? DOT.panelTop : DOT.panel, top: selected ? DOT.gold : DOT.stone,
         side: DOT.ink, border: selected ? DOT.gold : DOT.ink,
       });
-      // 섬 아이콘: 경기장 색으로 도트 섬(둥근·그라디언트 없음).
-      const islandX = x + 8;
-      const islandY = y + 12;
-      box(c, islandX + 4, islandY + 6, 22, 5, stage.tint);
-      box(c, islandX + 1, islandY + 11, 28, 5, DOT.shade);
-      box(c, islandX + 6, islandY + 2, 16, 4, DOT.moss);
-      box(c, islandX + 10, islandY, 8, 3, DOT.stoneLight);
+      // 실제 경기장 미니 사진. 아직 못 받았으면 경기장 색으로 채워 둔다.
+      box(c, x + 4, y + 4, STAGE_THUMB_W + 2, STAGE_THUMB_H + 2, DOT.ink);
+      const thumbs = view.loader.image(STAGE_THUMBS);
+      if (thumbs) c.drawImage(thumbs, i * STAGE_THUMB_W, 0, STAGE_THUMB_W, STAGE_THUMB_H, x + 5, y + 5, STAGE_THUMB_W, STAGE_THUMB_H);
+      else box(c, x + 5, y + 5, STAGE_THUMB_W, STAGE_THUMB_H, stage.tint);
       // 카드에는 경기장 이름만 쓴다. '도트 배경' 같은 제작 용어는 화면에 내보내지 않는다(정종길 11/4).
-      text(c, clipText(stage.name, 12, cardW - 44), x + 36, y + 16, { size: 12, color: selected ? DOT.gold : DOT.white });
+      text(c, clipText(stage.name, 12, cardW - 68), x + 67, y + 16, { size: 12, color: selected ? DOT.gold : DOT.white });
       if (selected) cursor(c, x + cardW - 10, y + 8, DOT.gold, 2);
     });
 
@@ -365,8 +370,11 @@ export interface VsView {
   p1: { id: string; name: string };
   p2: { id: string; name: string };
   stage: string;
+  stageId: string;
+  background?: ResultBackdrop;
   guides: readonly GuideKeys[];
-  progress: number;
+  /** 화면에 들어온 뒤 흐른 시간(초). */
+  time: number;
   status: string;
 }
 
@@ -374,41 +382,36 @@ export function drawVsScreen(g: CanvasRenderingContext2D, view: VsView): void {
   const sprites = dotSprites(view.loader);
   sprites.request(view.p1.id);
   sprites.request(view.p2.id);
+  const time = view.time;
+  const slide = Math.max(0, 1 - time / 0.4);
   inDotGrid(g, DOT_K_UI, (c) => {
-    // 도트 무대: 어두운 3단 띠 + 사선 줄(그라디언트 대신).
-    box(c, 0, 0, W, H, DOT.deep);
-    box(c, 0, 120, W, 120, DOT.shade);
-    box(c, 0, 300, W, 60, DOT.ink);
-    for (let i = -H; i < W; i += 44) {
-      for (let y = 0; y < H; y += 4) {
-        const x = i + Math.round(y * 0.6);
-        if (x >= 0 && x < W && y > 110 && y < 296) box(c, x, y, 2, 2, DOT.shade);
-      }
+    const shake = vsShake(time);
+    c.save();
+    c.translate(shake.x, shake.y);
+    // 고른 경기장 위에서 마주 선다. 아직 못 받았으면 어두운 도트 판으로 대신한다.
+    if (!view.background?.renderArt(c, view.stageId, 0, W)) {
+      box(c, -8, -8, W + 16, H + 16, DOT.deep);
+      box(c, -8, 120, W + 16, 180, DOT.shade);
     }
-    dither(c, 0, 0, W, 100, DOT.ink, 4);
+    drawVsBackdrop(c, time);
+    drawVsActor(c, sprites, view.p1.id, 0, time);
+    drawVsActor(c, sprites, view.p2.id, 1, time);
+    drawVsMark(c, time);
+    c.restore();
 
-    textCenter(c, '대결', W / 2, 18, { size: 12, color: DOT.dim });
+    box(c, 0, 0, W, 30, 'rgba(8, 14, 16, 0.72)');
+    textCenter(c, `대결  ·  ${view.stage}`, W / 2, 15, { size: 12, color: DOT.white });
     for (const keys of view.guides) drawKeyCard(c, keys, keys.player === 0 ? 8 : W - 316, 34, 308, 96);
-    textCenter(c, '막는 중에 잡기 → 밀쳐내기', W / 2, 141, { size: 11, color: DOT.gold });
 
-    // 스프라이터 1:1 (아트 px). 발을 지면선에 맞춘다.
-    sprites.drawState(c, view.p1.id, 'idle', 0, 150, 300, 1);
-    sprites.drawState(c, view.p2.id, 'idle', 0, W - 150, 300, -1);
-    box(c, 0, 300, W, 2, DOT.stone);
-
-    panel(c, 120, 304, 150, 24, { fill: DOT.panel, top: DOT.panelTop, side: DOT.ink, border: DOT.ink });
-    box(c, 120, 325, 150, 3, DOT.p1);
-    textCenter(c, view.p1.name, 195, 316, { size: 11, color: DOT.white });
-    panel(c, W - 270, 304, 150, 24, { fill: DOT.panel, top: DOT.panelTop, side: DOT.ink, border: DOT.ink });
-    box(c, W - 270, 325, 150, 3, DOT.p2);
-    textCenter(c, view.p2.name, W - 195, 316, { size: 11, color: DOT.white });
-
-    // VS 글자: 픽셀 블록 그림자 없이 1px 외곽선만.
-    textCenter(c, 'VS', W / 2 + 1, 168, { size: 34, color: DOT.ink });
-    textCenter(c, 'VS', W / 2, 166, { size: 34, color: DOT.gold });
-
-    textCenter(c, view.stage, W / 2, 336, { size: 11, color: DOT.white });
-    textCenter(c, clipText(view.status, 11, 460), W / 2, 350, { size: 11, color: DOT.dim });
+    box(c, 0, 302, W, 58, 'rgba(8, 14, 16, 0.78)');
+    const off = Math.round(slide * slide * 280);
+    for (const [who, x, color] of [[view.p1, 60 - off, DOT.p1], [view.p2, W - 260 + off, DOT.p2]] as const) {
+      panel(c, x, 304, 200, 26, { fill: DOT.panel, top: DOT.panelTop, side: DOT.ink, border: DOT.ink });
+      box(c, x, 327, 200, 3, color);
+      textCenter(c, clipText(who.name, 14, 190), x + 100, 316, { size: 14, color: DOT.white });
+    }
+    textCenter(c, '막는 중에 잡기 → 밀쳐내기', W / 2, 338, { size: 11, color: DOT.gold });
+    textCenter(c, clipText(view.status, 11, 460), W / 2, 351, { size: 11, color: DOT.dim });
   });
 }
 
