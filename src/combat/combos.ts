@@ -168,7 +168,7 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
     LL: { ...STEP.LL, name: '이마 콩콩', look: 'stab', poses: [52, 53, 53, 53, 56, 57, 58, 59], tip: [52, -37] },
     LH: { ...STEP.LH, name: '박치기', look: 'push', poses: CLAW, tip: [52, -37] },
     HH: { ...STEP.HH, name: '되받아 치기', look: 'stab', poses: LIGHT, tip: [62, -53], damage: 4 },
-    LLL: { ...STEP.LLL, name: '머리로 밀치기', look: 'push', poses: SWIPE, tip: [62, -53], push: 190 },
+    LLL: { ...STEP.LLL, name: '머리로 밀치기', look: 'push', poses: SWIPE, tip: [62, -53], push: 190, hit: { daze: true } },
     LLH: { ...STEP.LLH, name: '파고들어 박치기', look: 'dash', poses: [52, 53, 24, 24, 27, 27, 28, 29], tip: [58, -23], drive: 110, events: [dust(3)] },
     LHH: { ...STEP.LHH, name: '솟구쳐 박치기', look: 'rise', poses: [56, 57, 57, 56, 31, 36, 28, 29], tip: [42, -90], events: [dust(10)] },
     HHL: { ...STEP.HHL, name: '콩 찍고 빠지기', look: 'stab', poses: LIGHT, tip: [62, -53], keys: BACK, damage: 7, push: 130 },

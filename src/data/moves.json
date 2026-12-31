@@ -168,7 +168,7 @@
               "h": 163,
               "anchor": "front"
             },
-            "damage": 5,
+            "damage": 4,
             "knockback": 20,
             "hitstun": 14,
             "hitstop": 4,
@@ -184,9 +184,9 @@
               "h": 163,
               "anchor": "front"
             },
-            "damage": 6,
+            "damage": 9,
             "knockback": 80,
-            "hitstun": 14,
+            "hitstun": 18,
             "hitstop": 6,
             "fx": "light"
           }
@@ -2780,7 +2780,7 @@
               "anchor": "front"
             },
             "damage": 9,
-            "knockback": 220,
+            "knockback": 300,
             "hitstun": 14,
             "hitstop": 6,
             "fx": "light"

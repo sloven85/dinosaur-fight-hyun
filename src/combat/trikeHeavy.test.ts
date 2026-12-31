@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import type { CharacterAssets } from '../rendering/CharacterAssets';
 import type { RigData } from '../rendering/rig';
+import { getCharacter } from '../data';
 import { Match } from './Match';
 
 /**
@@ -30,7 +31,7 @@ function play(key: 'heavy' | 'grab', side: 1 | -1, x: number) {
 it.each([1, -1] as const)('강공격은 한 번 맞고 앞으로 날아가고, 잡기는 뒤로 넘긴다 (방향 %s)', (side) => {
   for (const x of [960 - side * 500, 960, 960 + side * 200]) {
     const heavy = play('heavy', side, x);
-    expect(heavy.hits).toEqual([19]);
+    expect(heavy.hits).toEqual([Math.round(18 * getCharacter('triceratops').damageScale)]);
     expect([heavy.held, heavy.fell, heavy.inFront]).toEqual([false, true, true]);
   }
   const grab = play('grab', side, 960);
