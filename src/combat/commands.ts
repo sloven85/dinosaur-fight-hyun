@@ -1,3 +1,4 @@
+import { GRAB_CATCH, GRAB_FRAMES, GRABS, grabEvents, grabKeys } from './grabs';
 import type { MoveData } from './types';
 
 // Relative numpad directions. Only a completed 236 prefix can borrow a jump.
@@ -38,7 +39,7 @@ export class RisingInput {
 export type Command = 'smash' | 'grab' | 'rush' | 'rise';
 const specs = {
   smash: { name: '강타', start: 11, drive: 48, reach: 110, damage: 15, push: 190, frames: 36 },
-  grab: { name: '잡기', start: 5, drive: 0, reach: 46, damage: 13, push: 0, frames: 43 },
+  grab: { name: '잡기', start: 5, drive: 0, reach: 46, damage: 13, push: 0, frames: GRAB_FRAMES },
   rush: { name: '대시 공격', start: 7, drive: 148, reach: 72, damage: 10, push: 130, frames: 32 },
   rise: { name: '띄우기', start: 9, drive: 36, reach: 84, damage: 12, push: 0, frames: 40 },
 };
@@ -46,16 +47,15 @@ const specs = {
 export function commandMove(id: Command, base: MoveData, front: number, body: number): MoveData {
   const { name, start, drive, reach, damage, push, frames } = specs[id];
   const rise = id === 'rise';
+  const grab = GRABS[base.id.split('_')[0]] ?? GRABS.tyrannosaurus;
   const box = { x: front - body - 130, y: rise ? -500 : -320, w: reach + 130, h: rise ? 490 : 292 };
   const window = { from: start, to: start + 2, box };
   return {
     ...base, id, name, startupFrames: start, activeFrames: 3, recoveryFrames: frames - start - 3,
     damage, knockback: push, hitstunFrames: 17, hitstopFrames: 8, hitboxes: [],
     script: id === 'grab' ? {
-      frames, reach, grab: { ...window, success: 8, miss: 24 },
-      keys: [{ f: 8, hold: { x: 190, y: 0 } }, { f: 15, hold: { x: 125, y: -116 } },
-        { f: 20, hold: { x: 235, y: -72 } }],
-      events: [{ f: 20, type: 'throw', damage, vx: 510, vy: -440, knockdown: 16 }],
+      frames, reach, grab: { ...window, success: GRAB_CATCH, miss: GRAB_FRAMES },
+      keys: grabKeys(grab), events: grabEvents(grab, damage),
     } : {
       frames, reach, keys: [{ f: 0, x: 0 }, { f: start, x: drive, ease: id === 'rush' ? 'out' : 'in' },
         { f: start + 4, x: drive + 12 }, { f: frames - 1, x: drive }],

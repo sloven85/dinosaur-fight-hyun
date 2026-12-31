@@ -17,8 +17,8 @@ export function bindingKeyFor(player: PlayerIndex, action: Action): string {
  * 키보드 배치(jk 요청·디렉터 확정 A안, 2026-10-01).
  * 두 사람이 키보드 하나를 나눠 쓸 때 각자 손이 놓인 쪽에서 모든 버튼을 누를 수 있게 한다.
  *
- * 1P(왼쪽): 이동 A D W S · 약/강/특수 F G H · 확인 F · 취소 G · 일시정지 1 / 2
- * 2P(오른쪽): 이동 ← → ↑ ↓ · 약/강/특수 J K L · 확인 J · 취소 K · 일시정지 9 / 0
+ * 1P(왼쪽): 이동 A D W S · 약/강/특수 F G H · 잡기 T · 확인 F · 취소 G · 일시정지 1 / 2
+ * 2P(오른쪽): 이동 ← → ↑ ↓ · 약/강/특수 L ; ' · 잡기 P · 확인 L · 취소 ; · 일시정지 9 / 0
  * Esc: 누구나 쓰는 공용 일시정지.
  *
  * 확인·취소가 약·강공격과 같은 키지만 메뉴 화면과 전투 화면이 나뉘어 있어 충돌하지 않는다.
@@ -34,6 +34,7 @@ export const KEYBOARD_BINDINGS: readonly [KeyboardBinding, KeyboardBinding] = [
     light: ['KeyF'],
     heavy: ['KeyG'],
     special: ['KeyH'],
+    grab: ['KeyT'],
     confirm: ['KeyF'],
     cancel: ['KeyG'],
     pause: ['Digit1', 'Digit2', 'Escape'],
@@ -43,11 +44,12 @@ export const KEYBOARD_BINDINGS: readonly [KeyboardBinding, KeyboardBinding] = [
     right: ['ArrowRight'],
     up: ['ArrowUp'],
     down: ['ArrowDown'],
-    light: ['KeyJ'],
-    heavy: ['KeyK'],
-    special: ['KeyL'],
-    confirm: ['KeyJ'],
-    cancel: ['KeyK'],
+    light: ['KeyL'],
+    heavy: ['Semicolon'],
+    special: ['Quote'],
+    grab: ['KeyP'],
+    confirm: ['KeyL'],
+    cancel: ['Semicolon'],
     pause: ['Digit9', 'Digit0'],
   },
 ];
@@ -57,10 +59,11 @@ export const ACTION_LABELS: Record<Action, string> = {
   left: '왼쪽',
   right: '오른쪽',
   up: '위(점프)',
-  down: '아래(웅크리기)',
+  down: '아래(앉기·막기)',
   light: '약공격',
   heavy: '강공격',
   special: '특수기',
+  grab: '잡기',
   confirm: '확인',
   cancel: '뒤로',
   pause: '일시정지',
@@ -96,6 +99,8 @@ export function keyCodeLabel(code: string): string {
     ArrowUp: '↑',
     ArrowDown: '↓',
     Space: 'Space',
+    Semicolon: ';',
+    Quote: "'",
   };
   if (special[code]) return special[code];
   if (code.startsWith('Key')) return code.slice(3);
@@ -110,6 +115,7 @@ export function keyCodeLabel(code: string): string {
  */
 export const GAMEPAD_BUTTONS: ActionBinding<number> = {
   confirm: 0, // 아래쪽 얼굴 버튼
+  grab: 0, // 아래쪽 얼굴 버튼 (전투에서 잡기)
   cancel: 1, // 오른쪽 얼굴 버튼
   special: 1, // 오른쪽 얼굴 버튼 (전투에서 특수기)
   light: 2, // 왼쪽 얼굴 버튼

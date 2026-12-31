@@ -207,6 +207,7 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
 };
 
 export const hasCombos = (id: string): boolean => id in specs;
+export const comboName = (id: string, route: ComboRoute): string => specs[id][route].name;
 export const isFinisher = (route: string | undefined): boolean => route?.length === 3;
 
 /** 그림 정보. 이동·판정은 comboMoves가 만든 스크립트를 따른다. */

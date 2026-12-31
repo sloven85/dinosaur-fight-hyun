@@ -52,6 +52,8 @@ let nextAttackId = 1;
 /** 몸통 판정 폭 비율(디자인 높이 대비). */
 const BODY_WIDTH_RATIO = 0.62;
 const CROUCH_HEIGHT_RATIO = 0.75;
+/** 잡기 단추를 미리 눌러 둘 수 있는 프레임. */
+const GRAB_BUFFER = 8;
 
 /** 일어난 뒤 잠깐 무적(넘어뜨리기 후 바로 다시 맞지 않게). */
 const GET_UP_INVULN_FRAMES = 30;
@@ -150,6 +152,8 @@ export class Fighter {
   fallenFrames = 0;
   /** 공중에서 떨어져 넘어졌는지(선 채로 넘어진 것과 그림이 다르다). 연출 전용. */
   fellFromAir = false;
+  /** 잡기로 던져져 날아가는 중(떨어질 때 크게 울린다). */
+  thrown = false;
   /** 띄워져 날아가는 동안의 경과 프레임(0 = 날아가는 중 아님). 연출 전용. */
   airTumble = 0;
   stunFrames = 0;
@@ -328,7 +332,7 @@ export class Fighter {
     this.hitstunFrames = this.hitstopFrames = this.invulnFrames = this.specialFlashFrames = 0;
     this.kbFrames = this.kbPerFrame = this.vx = this.vy = 0;
     this.pendingKnockdown = this.fallenFrames = this.airTumble = this.stunFrames = this.guardFrames = 0;
-    this.fellFromAir = false; this.dashFrames = this.leapFrames = this.leapPerFrame = 0;
+    this.fellFromAir = this.thrown = false; this.dashFrames = this.leapFrames = this.leapPerFrame = 0;
     this.bufferedAttack = null; this.bufferFrames = 0;
     this.inputLeft = this.inputRight = this.inputUp = this.inputUpHeld = this.inputDown = false;
     this.gliding = false;
@@ -468,6 +472,7 @@ export class Fighter {
   /** 도움 설정: 높이와 상관없이 막는다(Match가 1P에만 켠다). */
   guardAll = false;
   /** 막은 순간의 자세(반동 동안 유지). */
+  private grabBuffer = 0;
   private guardHeldKind: 'stand' | 'crouch' = 'stand';
 
   /**
@@ -543,6 +548,7 @@ export class Fighter {
     }
 
     if (this.duel && input.isPressed(this.player, 'up')) this.jumpBuffer = 5;
+    if (this.duel && input.isPressed(this.player, 'grab')) this.grabBuffer = GRAB_BUFFER;
     if (this.punishFrames > 0) this.punishFrames--;
     if (this.comboFrames > 0) this.comboFrames--;
     // 연속기는 공격이 나간 뒤 아무 때나 눌러 두면 맞는 순간 이어진다.
@@ -884,7 +890,7 @@ export class Fighter {
     this.vx = 0;
     this.pendingKnockdown = 0;
     this.fallenFrames = 0;
-    this.fellFromAir = false;
+    this.fellFromAir = this.thrown = false;
     this.airTumble = 0;
     this.stunFrames = 0;
     this.guardFrames = 0;
@@ -936,6 +942,16 @@ export class Fighter {
     if (motion.defer || motion.launch) { this.jumpBuffer = 0; this.inputUp = false; }
     if (motion.jump) this.inputUp = true;
     if (this.chord && !input.isHeld(this.player, this.chord.first)) this.chord = null;
+    // 잡기 단추: 아래+약+강과 같은 기술. 조금 일찍 눌러도 움직일 수 있게 되는 순간 나간다.
+    if (this.grabBuffer > 0) {
+      this.grabBuffer--;
+      if (free) {
+        this.grabBuffer = this.lastTapDir = 0;
+        this.bufferAttack('heavy');
+        this.command = 'grab';
+        return true;
+      }
+    }
     if (special || (!light && !heavy)) return false;
     if (invalid && light && heavy) return true;
     const a = this.attack, first = this.chord;

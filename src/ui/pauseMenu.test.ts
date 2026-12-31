@@ -17,6 +17,7 @@ describe('대전 일시정지 메뉴', () => {
 
   it('캐릭터 다시 고르기는 "예"를 골라야만 나간다', () => {
     const menu = new PauseMenu();
+    menu.update(press('down')); // 기술표
     menu.update(press('down'));
     expect(menu.update(press('confirm'))).toBeNull();
     expect(menu.confirming).toBe('characterSelect');
@@ -27,6 +28,21 @@ describe('대전 일시정지 메뉴', () => {
     menu.update(press('confirm'));
     menu.update(press('down')); // 예
     expect(menu.update(press('confirm'))).toBe('characterSelect');
+  });
+
+  it('기술표를 열고, 어느 단추로 닫아도 전투가 아니라 메뉴로 돌아온다', () => {
+    for (const key of ['confirm', 'cancel', 'pause'] as const) {
+      const menu = new PauseMenu();
+      menu.update(press('down'));
+      expect(menu.update(press('confirm'))).toBeNull();
+      expect(menu.showingMoves).toBe(true);
+      expect(menu.confirming).toBeNull();
+      expect(menu.update(press('down'))).toBeNull();
+      expect(menu.showingMoves).toBe(true);
+      expect(menu.update(press(key))).toBeNull();
+      expect(menu.showingMoves).toBe(false);
+      expect(menu.index).toBe(1);
+    }
   });
 
   it('메인 화면으로도 확인 후 나가고, 확인 중 취소하면 메뉴로 돌아온다', () => {

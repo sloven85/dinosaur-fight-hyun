@@ -59,7 +59,7 @@ export class TitleScene extends BaseScene {
                   : `패드 ${seen}개 보임 · 아래쪽 얼굴 버튼으로 참가`,
       p1: padLabel(this.context.input.padIndex(0)),
       p2: padLabel(this.context.input.padIndex(1)),
-      controls: '위아래·좌우 이동 · 확인 F(1P)/J(2P) · 일시정지 Esc',
+      controls: '위아래·좌우 이동 · 확인 F(1P)/L(2P) · 일시정지 Esc',
       sound: this.soundLabel(),
     });
   }
