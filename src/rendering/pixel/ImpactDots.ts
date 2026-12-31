@@ -5,7 +5,7 @@ const styles = {
   guard: [8, 14, '#28529b', '#4ae6ff'],
   perfect: [16, 40, '#1f6fb0', '#bff4ff'],
   shove: [16, 52, '#8a5a12', '#ffdf46'],
-  light: [8, 19, '#bb481e', '#ffdf46'],
+  light: [10, 26, '#bb481e', '#ffdf46'],
   heavy: [11, 29, '#ac233a', '#ff862e'],
   special: [14, 38, '#852591', '#ff60bd'],
 } as const;
@@ -54,7 +54,7 @@ export class ImpactDots {
           }
           continue;
         }
-        const count = b.style === 'light' ? 6 : b.style === 'heavy' ? 8 : 10;
+        const count = b.style === 'light' ? 8 : b.style === 'heavy' ? 8 : 10;
         for (let i = 0; i < count; i++) {
           const angle = (i + .5) * Math.PI * 2 / count;
           const dx = Math.cos(angle), dy = Math.sin(angle);
@@ -62,7 +62,7 @@ export class ImpactDots {
           const start = (b.style === 'light' ? 11 : 15) + t * len, end = len + t * 11;
           for (let r = start; r <= end; r++) {
             const f = (r - start) / (end - start + 1);
-            const size = 1 + Math.floor(3 * (1 - f) * (1 - t));
+            const size = 1 + Math.floor(4 * (1 - f) * (1 - t));
             dot(dx * r, dy * r, size + pad, rim ? edge : f < .45 ? core : color);
           }
           if (t < .85) dot(dx * (end + 5), dy * (end + 5), 2 + pad, rim ? edge : color);

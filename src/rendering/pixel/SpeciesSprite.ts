@@ -33,6 +33,8 @@ export interface SpriteFrame {
   anchor: { x: number; y: number };
   /** 원본 파일 이름(추적용). */
   source: string;
+  /** 몸 크기를 맞추며 바꾼 배율(scripts/even-out-sizes.py). 그림 위의 때리는 끝점에 곱한다. */
+  size?: number;
 }
 
 export interface SpriteClip {
@@ -131,6 +133,7 @@ export function parseSpriteManifest(raw: unknown): SpriteManifest {
       x: f.x, y: f.y, w: f.w, h: f.h,
       anchor: { x: f.anchor.x, y: f.anchor.y },
       source: typeof f.source === 'string' ? f.source : '',
+      ...(typeof f.size === 'number' && f.size > 0.5 && f.size < 2 ? { size: f.size } : {}),
     } satisfies SpriteFrame;
   });
   if (!isObject(raw.clips)) throw new Error('도트 manifest에 상태 클립이 없습니다.');

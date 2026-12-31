@@ -7,7 +7,7 @@ import { GRAB_BEATS, poseSpan } from './GrabMotion';
 import { impactPoint } from './ImpactDots';
 import { closing, contactWindows } from '../../combat/contactBeat';
 import { readPng, type Sheet } from './readPng.testutil';
-import { contactArt, ownCommands } from './DuelMotion';
+import { contactArt, onArt, ownCommands } from './DuelMotion';
 import {shotNames} from './InkCollision';
 import { describe, expect, it } from 'vitest';
 import { Match } from '../../combat/Match';
@@ -99,7 +99,7 @@ it('실전 최소 간격: 12×12 양방향 7기술의 접촉·회수 및 양팔�
     expect(m.frames.slice(52,60).filter(f=>f.source.startsWith('command_'))).toHaveLength(8);
     expect(m.clips.strong.frames.every(i=>i<52)).toBe(true);
     for (const [k,name] of (['light','strong','special'] as const).entries()) {
-      const f = m.frames[m.clips[name].frames[4]], [u,v] = contactArt[id][k];
+      const f = m.frames[m.clips[name].frames[4]], [u,v] = onArt(contactArt[id][k], f, { pixels: rgba, image: { width: sheet.width } } as unknown as SpriteAssets);
       expect(rgba[4*((f.y+f.anchor.y+v)*sheet.width+f.x+f.anchor.x+u)+3],id+name).toBeGreaterThan(0);
     }
     folders.set(id,folder);

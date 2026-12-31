@@ -60,7 +60,7 @@ describe('약공격 개성', () => {
   });
 
   it('카르노는 앞을 누르면 더 멀리서 닿는다', () => {
-    const at = (keys: Action[]) => { const s = duel('carnotaurus', 'tyrannosaurus', 200); s.step([...keys, 'light']); for (let t = 0; t < 20; t++) s.step(); return s.lost(); };
+    const at = (keys: Action[]) => { const s = duel('carnotaurus', 'tyrannosaurus', 250, 480); s.step([...keys, 'light']); for (let t = 0; t < 20; t++) s.step(); return s.lost(); };
     expect(at([])).toBe(0);
     expect(at(['right'])).toBeGreaterThan(0);
   });

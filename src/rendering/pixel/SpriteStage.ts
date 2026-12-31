@@ -9,7 +9,7 @@ import {
 } from './SpeciesSprite';
 import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
 import { contactOffsetArt } from './ContactAlign';
-import { ceiling, outline, strike, support, type Pose } from './DuelMotion';
+import { onArt, ceiling, outline, strike, support, type Pose } from './DuelMotion';
 import { drawKiAura } from './KiAura';
 import { DashTrail, bracePose, dashPose } from './DashMotion';
 import { diveDepth, divePose, drawFoam, drawPool } from './DiveMotion';
@@ -626,7 +626,7 @@ export class SpriteStage {
       drawFoam(g, fighter, drawX, groundY);
     }
     if (show) {
-      const [u, v] = uniqueTips.dilophosaurus_heavy[0];
+      const [u, v] = onArt(uniqueTips.dilophosaurus_heavy[0], frame);
       drawCrestFlare(g, fighter, drawX + u * scale * fighter.facing, feetY + v * scale);
     }
     if (this.mirror) {
