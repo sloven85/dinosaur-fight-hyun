@@ -9,9 +9,11 @@
  *  - 감정은 얼굴 아이콘 + 문구(활기·보통·지침)를 함께 쓴다.
  *  - 게이지가 꽉 차면 '특수기 준비' 문구를 게이지 옆에 쓴다.
  */
+import type { Action } from '../../input/actions';
 import type { Fighter } from '../../combat/Fighter';
 import { MAX_METER, ROUNDS_TO_WIN, SHOVE_COST } from '../../core/constants';
 import { EMOTION_LABELS, emotionFor, type Emotion } from '../../combat/emotion';
+import { drawKeyStrip, type GuideKeys } from './KeyGuide';
 import type { DotSpritesApi } from './DotSprites';
 import { DOT, DOT_K_BATTLE, box, dither, dotTextHeight, inDotGrid, outline, panel, text, textCenter } from './PixelStyle';
 
@@ -21,6 +23,8 @@ export interface HudView {
   trail?: readonly number[];
   versus?: boolean;
   remapped?: boolean;
+  /** 바닥에 보여 줄 키 안내. 지금 누르고 있는지도 알려 준다. */
+  guides?: ReadonlyArray<{ keys: GuideKeys; held: (action: Action) => boolean }>;
   p1: Fighter;
   p2: Fighter;
   timeLeft: number;
@@ -30,6 +34,7 @@ export interface HudView {
 }
 
 const VIEW_W = 480;
+const VIEW_H = 270;
 /** Upper limit, not a painted band. Messages share the meter row. */
 export const HUD_BAND_H = 24;
 
@@ -190,6 +195,16 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, height:
         box(c, edge(mirrored, 80, 64), 12, 64, 12, DOT.ink);
         text(c, label, anchor(mirrored, 112), 13, { size: 9, color: guard && !fighter.punishFrames ? '#89eaff' : DOT.gold, align: 'center' });
       }
+    }
+
+    for (const { keys, held } of view.guides ?? []) {
+      const f = keys.player === 0 ? p1 : p2;
+      const ready = f.isMeterFull();
+      drawKeyStrip(c, keys, VIEW_W, VIEW_H - 1, (action) => ({
+        down: held(action),
+        glow: action === 'special' ? ready : action === 'grab' && f.state === 'guard' && f.meter >= SHOVE_COST,
+        dim: action === 'special' && !ready,
+      }));
     }
 
     // Once the clock stops, reuse the gap between the two bars, not the playfield.

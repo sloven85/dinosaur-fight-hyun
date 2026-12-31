@@ -7,6 +7,7 @@
  */
 import { CHARACTERS, getStage } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
+import { drawKeyCard, drawKeyHint, type GuideKeys } from './KeyGuide';
 import { dotSprites, PORTRAIT_SIZE } from './DotSprites';
 import { renderDotBackdropArt } from './PixelStageFallback';
 import {
@@ -216,6 +217,7 @@ export interface SelectView {
   } | null;
   settings: string[];
   twoPlayer: boolean;
+  guides: readonly GuideKeys[];
 }
 
 /** 아티스트 선택 보드의 빈 슬롯 좌표(아트 px) — 6열 2행. */
@@ -295,7 +297,12 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
       text(c, `특수기 · ${clipText(view.hovered.special, 13, 130)}`, 384, 321, { size: 13, color: DOT.dim });
 
     }
-    text(c, "이동 방향키 · 확인 F/L · 취소 G/; · 기술표 H/' (패드 위쪽 단추)", 34, 339, { size: 11, color: DOT.stoneLight });
+    let hintX = 34;
+    // 패드만 쓰면 키보드 글자는 보여 주지 않는다.
+    if (view.guides.some((k) => !k.pad)) for (const [action, word] of [['confirm', '확인'], ['cancel', '취소'], ['special', '기술표']] as const) {
+      hintX += drawKeyHint(c, view.guides.filter((k) => !k.pad).map((k) => k.binding[action][0] ?? ''), word, hintX, 337) + 14;
+    }
+    if (view.guides.some((k) => k.pad)) text(c, '패드 위쪽: 기술표', hintX, 339, { size: 11, color: DOT.white });
     const p1State = `1P ${view.picks[0].locked ? '확정' : '고르는 중'}`;
     const p2State = `2P ${view.picks[1].locked ? '확정' : '고르는 중'}`;
     text(c, p2State, 606, 339, { size: 11, color: DOT.p2, align: 'right' });
@@ -358,6 +365,7 @@ export interface VsView {
   p1: { id: string; name: string };
   p2: { id: string; name: string };
   stage: string;
+  guides: readonly GuideKeys[];
   progress: number;
   status: string;
 }
@@ -379,7 +387,9 @@ export function drawVsScreen(g: CanvasRenderingContext2D, view: VsView): void {
     }
     dither(c, 0, 0, W, 100, DOT.ink, 4);
 
-    textCenter(c, '대결', W / 2, 28, { size: 12, color: DOT.dim });
+    textCenter(c, '대결', W / 2, 18, { size: 12, color: DOT.dim });
+    for (const keys of view.guides) drawKeyCard(c, keys, keys.player === 0 ? 8 : W - 316, 34, 308, 96);
+    textCenter(c, '막는 중에 잡기 → 밀쳐내기', W / 2, 141, { size: 11, color: DOT.gold });
 
     // 스프라이터 1:1 (아트 px). 발을 지면선에 맞춘다.
     sprites.drawState(c, view.p1.id, 'idle', 0, 150, 300, 1);
@@ -525,6 +535,7 @@ export interface PauseView {
   detail: string;
   confirming: string | null;
   confirmIndex: number;
+  guides: readonly GuideKeys[];
 }
 
 export function drawPauseScreen(g: CanvasRenderingContext2D, view: PauseView): void {
@@ -533,12 +544,10 @@ export function drawPauseScreen(g: CanvasRenderingContext2D, view: PauseView): v
     c.globalAlpha = 0.86;
     box(c, 0, 0, W, H, DOT.ink);
     c.globalAlpha = 1;
-    textCenter(c, "기본 키   1P  WASD · F G H T      2P  방향키 · L ; ' P", W / 2, 17, { size: 12, color: DOT.gold });
-    textCenter(c, '이동 · 위 점프 · 아래 앉기 · 뒤 또는 앉아서 막기    /    약 · 강 · 특수 · 잡기', W / 2, 39, { size: 11, color: DOT.white });
-    textCenter(c, '막는 중에 잡기  밀쳐내기(게이지 절반)   ·   맞기 직전에 막기  딱 막고 반격', W / 2, 58, { size: 10, color: DOT.dim });
+    for (const keys of view.guides) drawKeyCard(c, keys, view.guides.length === 1 ? 166 : keys.player === 0 ? 8 : W - 316, 1, 308, 78);
     panel(c, 65, 285, 510, 68, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.stone });
-    textCenter(c, '공통 기술표   ·   상대가 왼쪽이면 좌우 반대', W / 2, 291, { size: 11, color: DOT.gold });
-    textCenter(c, '약+강  강타      잡기 단추 (또는 ↓+약+강)  근접 잡기      ↓↘→↗↑+강  띄우기', W / 2, 312, { size: 11, color: DOT.white });
+    textCenter(c, '막는 중에 잡기  밀쳐내기(게이지 절반)   ·   맞기 직전에 막기  딱 막고 반격', W / 2, 294, { size: 11, color: DOT.gold });
+    textCenter(c, '약+강  강타      잡기 단추 (또는 ↓+약+강)  근접 잡기      ↓↘→↗↑+강  띄우기', W / 2, 314, { size: 11, color: DOT.white });
     textCenter(c, '→→  대시      대시 중 약·강  대시 공격      ←←  역대시      맞히면 연속기', W / 2, 332, { size: 11, color: DOT.white });
     panel(c, 150, 80, 340, 200, { fill: DOT.panel, top: DOT.panelTop, side: DOT.ink, border: DOT.ink });
     panel(c, 156, 86, 328, 188, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.stone });
