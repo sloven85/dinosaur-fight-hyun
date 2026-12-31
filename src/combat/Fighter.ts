@@ -31,6 +31,7 @@ import { FRONT, quickLight } from './duel';
 import { comboMoves, hasCombos, isFinisher, type ComboRoute, type ComboSet } from './combos';
 import { commandMove, RisingInput, type Command } from './commands';
 import { newReaction, stepReaction } from './reaction';
+import { DAZE_FRAMES, DAZE_REST, HEAVY_HOPS, isFirstLight, lunge } from './traits';
 import {
   hasChannel,
   sampleChannel,
@@ -229,6 +230,13 @@ export class Fighter {
   /** 딱 막혀 휘청이는 동안(잡기도 들어간다). */
   reelFrames = 0;
   punishFrames = 0;
+  /** 다시 어질어질해지지 않는 남은 시간과, 던져진 뒤 일어날 때 걸릴지. */
+  dazeRest = 0;
+  dazeOnRise = false;
+  /** 밀려나다 벽에 부딪칠 예정인지. */
+  splat = false;
+  /** 던져진 몸이 땅에 닿을 때 흔들리는 세기. */
+  quake = 0;
   /** 상대가 움직이지 못하는 동안 잇달아 맞힌 횟수와 화면에 남길 시간. */
   comboHits = 0;
   comboFrames = 0;
@@ -298,6 +306,10 @@ export class Fighter {
     this.comboQueue = this.frozenAttack = this.bufferedAttack = null;
     this.facing = opp.x >= this.x ? 1 : -1;
     opp.deferredFall = null;
+    // 크게 밀어내는 공격도, 이어 누르면 닿는 거리에 붙들어 둔다.
+    if (this.data.id === 'ankylosaurus' && a.combo === 'L') opp.kbPerFrame *= 0.5;
+    if (this.data.id === 'pachycephalosaurus' && a.combo === 'H') opp.kbPerFrame *= 0.45;
+    opp.splat = false;
     // 연속기 도중에 보호 무적이 끼어들어 다음 단이 헛나가지 않게 한다. 다음 첫 타에서 다시 걸린다.
     if (opp.invulnFrames > 0) {
       opp.invulnFrames = 0;
@@ -668,6 +680,7 @@ export class Fighter {
 
     if (this.invulnFrames > 0) this.invulnFrames -= 1;
     if (this.throwGrace > 0) this.throwGrace--;
+    if (this.dazeRest > 0) this.dazeRest--;
     if (this.specialFlashFrames > 0) this.specialFlashFrames -= 1;
 
     this.command = this.firstButton = undefined;
@@ -685,6 +698,10 @@ export class Fighter {
     if (this.kbFrames > 0) {
       this.x += this.kbPerFrame;
       this.kbFrames -= 1;
+      if (this.splat && !this.kbFrames) {
+        this.splat = false;
+        if (this.state === 'hit' && this.onGround) this.daze();
+      }
     }
 
     // 도약 돌진 전진분. 넉백과 별개로 적용한다.
@@ -720,7 +737,8 @@ export class Fighter {
         if (this.fallenFrames <= 0) {
           this.state = 'idle';
           this.landedThisStep = true;
-          if (this.duel) this.throwGrace = 13;
+          if (this.dazeOnRise) this.daze();
+          else if (this.duel) this.throwGrace = 13;
           else this.invulnFrames = Math.max(this.invulnFrames, GET_UP_INVULN_FRAMES);
         }
         break;
@@ -739,7 +757,7 @@ export class Fighter {
         break;
       case 'attack':
         if (this.attack?.combo) {
-          if (!this.tryCombo()) this.advanceAttack();
+          if (!this.tryCombo() && !this.slipAway()) this.advanceAttack();
         } else if (this.canChain && (this.bufferedAttack === 'heavy' ||
             (this.bufferedAttack === 'special' && this.isMeterFull()))) {
           this.endAttack();
@@ -904,6 +922,15 @@ export class Fighter {
     this.invulnFrames = Math.max(this.invulnFrames, SHOVE_FRAMES);
   }
 
+  /** 어질어질. 얼마 전에 걸렸으면 걸리지 않는다. */
+  daze(): boolean {
+    this.dazeOnRise = false;
+    if (this.dazeRest > 0) return false;
+    this.dazeRest = DAZE_REST;
+    this.stun(DAZE_FRAMES);
+    return true;
+  }
+
   stun(frames: number): void {
     this.state = 'stun';
     this.attack = null;
@@ -940,6 +967,8 @@ export class Fighter {
   }
 
   resetForRound(x: number, facing: 1 | -1): void {
+    this.dazeRest = this.quake = 0;
+    this.dazeOnRise = this.splat = false;
     this.throwGrace = this.reelFrames = this.shoveFrames = this.grabBuffer = 0;
     this.guardAge = Infinity;
     this.guardFresh = this.guardKeyHeld = this.shoveWanted = false;
@@ -995,6 +1024,41 @@ export class Fighter {
 
   resetRoundWins(): void {
     this.roundWins = 0;
+  }
+
+  /** 약공격을 맞힌 뒤 빠지기: 벨로는 뒤를 누르고 있으면 물러나고, 프테라는 저절로 떠오른다. */
+  private slipAway(): boolean {
+    const a = this.attack!, id = this.data.id;
+    if (a.confirmedAt === undefined) return false;
+    const hop = a.combo === 'H' ? HEAVY_HOPS[id] : undefined;
+    // 이어 누를 틈이 지나야 떠난다.
+    if (hop && a.frame - a.confirmedAt >= COMBO_FALL_DELAY - 1) {
+      this.hop(hop.vy, hop.frames, hop.perFrame);
+      return true;
+    }
+    if (!this.onGround || !isFirstLight(a.move, id)) return false;
+    const away = this.facing === 1 ? this.inputLeft : this.inputRight;
+    if (id === 'velociraptor' && away && a.frame >= Math.max(...a.move.script!.hits!.map((h) => h.to))) {
+      this.endAttack();
+      this.startDash(-this.facing as 1 | -1);
+      return true;
+    }
+    if (id === 'pteranodon' && a.frame - a.confirmedAt >= 8) {
+      this.hop(-640, 16, -5);
+      return true;
+    }
+    return false;
+  }
+
+  /** 공격을 끝내고 떠오른다. perFrame은 앞쪽(+)으로 틱마다 가는 거리. */
+  private hop(vy: number, frames: number, perFrame: number): void {
+    this.endAttack();
+    this.vy = vy;
+    this.onGround = false;
+    this.state = 'jump';
+    this.airAttackUsed = true;
+    this.leapFrames = frames;
+    this.leapPerFrame = this.facing * perFrame;
   }
 
   /** 계획서 3절: 준비 → 판정 → 회복. */
@@ -1131,13 +1195,16 @@ export class Fighter {
 
     let move = this.moves[kind];
     if (this.duel && kind === 'light') move = quickLight(move);
+    if (!command && kind === 'light' && this.data.id === 'carnotaurus' && this.duel && this.onGround && (this.facing === 1 ? this.inputRight : this.inputLeft)) move = lunge(move);
+    const feint = !command && kind === 'light' && this.data.id === 'dilophosaurus' && this.duel && this.onGround && this.inputDown;
     if (command) move = commandMove(command, move, this.hurtFront, this.bodyFront);
     if (command === 'grab') this.invulnFrames = 0;
     // 대시 중 공격: 대시는 끝내고 남은 기세는 기술 내딛기에 맡긴다.
     this.dashFrames = 0;
     this.startMove(move);
+    if (feint) this.attack!.feint = true;
     this.comboQueue = null;
-    if (!command && kind !== 'special' && this.onGround && this.comboFighter) this.attack!.combo = kind === 'light' ? 'L' : 'H';
+    if (!command && !feint && kind !== 'special' && this.onGround && this.comboFighter) this.attack!.combo = kind === 'light' ? 'L' : 'H';
     this.bufferedAttack = null;
     if (kind === 'special') this.meter -= move.meterCost;
     if (!this.onGround) this.airAttackUsed = true;
@@ -1191,7 +1258,7 @@ export class Fighter {
     this.attack.frame += 1;
     const back = this.attack.script?.pushback;
     if (back && back.frames-- > 0) this.attack.script!.startX += back.perFrame;
-    if (this.attack.frame >= moveTotalFrames(this.attack.move)) {
+    if (this.attack.frame >= (this.attack.feint ? this.attack.move.startupFrames + 6 : moveTotalFrames(this.attack.move))) {
       this.endAttack();
       return;
     }

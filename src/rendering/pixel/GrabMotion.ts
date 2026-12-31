@@ -1,5 +1,5 @@
 import type { Fighter } from '../../combat/Fighter';
-import { GRAB_CATCH, GRAB_THROW } from '../../combat/grabs';
+import { GRAB_CATCH, GRAB_THROW, GRABS, throwFrame } from '../../combat/grabs';
 import { GRAVITY } from '../../core/constants';
 import type { Pose } from './DuelMotion';
 import { PIXEL_ART_SCALE as S, PIXEL_VIEW_W } from './PixelBackground';
@@ -154,12 +154,16 @@ export function grabPose(a: Fighter, d: Fighter, p: Pose, target: Pose): { x: nu
     if (a.data.id === 'tyrannosaurus') { p.lean = p.sole = 0; jaw(a, p, [attack.frame < 2 ? 0 : attack.frame < 12 ? 1 : 6, 3]); }
     return;
   }
-  const beats = BEATS[a.data.id], u = attack.frame - GRAB_CATCH;
+  const beats = BEATS[a.data.id], quick = (GRAB_THROW - GRAB_CATCH) / (throwFrame(GRABS[a.data.id]) - GRAB_CATCH),
+    u = (attack.frame - GRAB_CATCH) * quick;
   const index = Math.max(0, beats.filter(b => u >= b.u).length - 1), beat = beats[index], before = beats[index - 1];
   p.lean = p.sole = 0;
   const up = smooth((u - beat.u) / 5);
   p.y = a.y - mix(before?.up ?? 0, beat.up ?? 0, up) * S;
-  if (typeof beat.f === 'number') p.frame = p.assets.manifest.frames[beat.f];
+  // 던지고 나서 마지막 그림으로 굳어 있지 않고 평소 자세로 돌아온다.
+  const rest = !beats[index + 1] && u >= beat.u + 11;
+  if (rest) p.frame = p.assets.manifest.frames[p.assets.manifest.clips.idle.frames[0]];
+  else if (typeof beat.f === 'number') p.frame = p.assets.manifest.frames[beat.f];
   else jaw(a, p, beat.f);
   if (a.holding !== d) return;
 
@@ -178,10 +182,13 @@ export function grabPose(a: Fighter, d: Fighter, p: Pose, target: Pose): { x: nu
     starts.set(run, from);
   }
   const prev = before ? centerOf(before) : from, next = centerOf(beat);
-  const span = Math.min(prev.lie ? 3 : 5, (beats[index + 1]?.u ?? GRAB_THROW) - beat.u), t = smooth((u - beat.u + 1) / span);
+  const span = Math.min(prev.lie ? 3 : 5, (beats[index + 1]?.u ?? GRAB_THROW) - beat.u), t = beat.lie && before && !before.lie ? smooth((u - beat.u + 4) / 6) : smooth((u - beat.u + 1) / span);
   // 눕힐 때는 뒤로 넘어가며 눕고, 일으킬 때는 누운 각도에서 들린다.
+  // 바닥에 찍을 때는 붙잡힌 몸이 머리보다 늦지 않게 조금 먼저 내려온다.
+  const then = beats[index + 1], dive = !next.lie && then?.lie ? smooth((u - then.u + 4) / 6) : 0;
+  const low = dive ? centerOf(then) : next;
   const c: Center = {
-    x: mix(prev.x, next.x, t), y: mix(prev.y, next.y, t),
+    x: mix(mix(prev.x, next.x, t), low.x, dive), y: mix(mix(prev.y, next.y, t), low.y, dive),
     rot: mix(prev.lie ? LYING : prev.rot, next.lie ? LYING : next.rot, t),
     lie: next.lie && (prev.lie || t > 0.8),
   };

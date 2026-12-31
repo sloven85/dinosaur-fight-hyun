@@ -68,6 +68,12 @@ export interface HitParams {
   knockdown?: number;
   /** 짧은 기절(머리 위 별) 프레임. */
   stun?: number;
+  /** 어질어질. 한 번 걸리면 한동안 다시 걸리지 않는다. */
+  daze?: boolean;
+  /** 막은 상대도 휘청이게 하는 막기 부수기(딱 막기에는 안 통한다). */
+  breaks?: boolean;
+  /** 밀려나다 벽에 부딪치면 어질어질하다. */
+  splat?: boolean;
   /** 가드 불가(잡기 계열). */
   unguardable?: boolean;
   /**
@@ -163,7 +169,17 @@ export type ScriptEvent =
       knockdown: number;
       /** true면 뒤로 넘긴다(위치 바꾸기). */
       behind?: boolean;
+      /** 던질 때 벽에 닿아 있으면 더하는 피해. */
+      wall?: number;
+      /** 일어나면서 어질어질하다. */
+      daze?: boolean;
+      /** 땅에 떨어질 때 흔들리는 세기. */
+      quake?: number;
     } & CounterGate)
+  /** 붙잡고 있는 상대에게 바로 들어가는 피해. */
+  | { f: number; type: 'crush'; damage: number }
+  /** 뒤로 순간이동(px). */
+  | { f: number; type: 'blink'; x: number }
   | { f: number; type: 'swap' }
   | ({
       f: number;

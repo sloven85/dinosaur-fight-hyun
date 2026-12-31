@@ -6,7 +6,7 @@ import { emptyAssets } from '../rendering/CharacterAssets';
 import { Match } from './Match';
 import { NULL_INPUT } from './Fighter';
 import { quickLight } from './duel';
-import { GRAB_CATCH, GRAB_THROW, GRABS } from './grabs';
+import { GRAB_CATCH, GRABS, throwFrame } from './grabs';
 
 const rigs = new Map(CHARACTERS.map(({ id }) => [id, { ...emptyAssets(id),
   rig: JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) }]));
@@ -64,11 +64,11 @@ it.each(CHARACTERS.map(c => c.id))('%s: 양쪽 플레이어·방향별 공통기
       }
       expect(a.attack?.move.id).toBe(move);
       let held = false, high = 0;
-      for (let i=0;i<110;i++) {
+      for (let i=0;i<170;i++) {
         tick(); held ||= d.heldBy === a; high = Math.min(high, d.y);
       }
       expect(held).toBe(move === 'grab');
-      expect(high < -180).toBe(move === 'rise');
+      expect(high < -180).toBe(move === 'rise' || move === 'grab' && id === 'pteranodon');
       expect(d.health, move).toBeLessThan(d.maxHealth);
       expect([a.state,d.state]).toEqual(['idle',move === 'grab' ? 'crouch' : 'idle']);
     }
@@ -95,24 +95,29 @@ it('잡기 단추: 혼자 눌러도 잡고, 조금 일찍 눌러도 움직일 �
   expect(m.p1.attack?.move.id).toBe('grab');
 });
 
-it.each(CHARACTERS.map(c => c.id))('%s 잡기: 0.5초 붙잡았다가 한 번 던지고, 등 뒤가 막히면 앞으로 던진다', id => {
+it.each(CHARACTERS.map(c => c.id))('%s 잡기: 정해진 만큼 붙잡았다가 한 번 던지고, 등 뒤가 막히면 앞으로 던진다', id => {
   for (const side of [1,-1]) for (const player of [0,1]) for (const wall of [false,true]) {
     const m = duel(id, 'carnotaurus', side), tick = controller(m, player);
     const a = m.fighters[player], d = m.fighters[1-player], dir = a.facing;
     if (wall) { const move = (dir === 1 ? 60 + a.bodyFront : 1860 - a.bodyFront) - a.x; a.x += move; d.x += move; }
     const health = d.maxHealth;
-    let held = 0, damage = 0, thuds = 0, last = d.health;
+    const style = GRABS[a.data.id];
+    let held = 0, damage = 0, crushed = 0, thuds = 0, last = d.health;
     tick('grab');
-    for (let i=0;i<110;i++) {
+    for (let i=0;i<170;i++) {
       tick(); if (d.heldBy === a) held++;
-      if (d.health < last) { damage++; expect(d.thrown).toBe(true); last = d.health; }
+      if (d.health < last) { if (d.heldBy === a) crushed++; else { damage++; expect(d.thrown).toBe(true); } last = d.health; }
       thuds += m.consumeEvents().filter(e => e.fx === 'shake').length;
     }
-    expect(held).toBe(GRAB_THROW - GRAB_CATCH);
-    expect(damage).toBe(1);
+    // 붙잡은 동안 찌르는 공룡은 한 번에 2틱씩 멈칫한다.
+    const crush = style.crush?.length ?? 0;
+    expect(held).toBe(throwFrame(style) - GRAB_CATCH + crush * 2);
+    expect([damage, crushed]).toEqual([1, crush]);
     expect(d.health).toBeLessThan(health);
-    expect(thuds).toBe(GRABS[a.data.id].thuds.length);
-    expect(Math.sign(d.x - a.x) === dir).toBe(!GRABS[a.data.id].over || wall);
+    // 밀고 가는 카르노는 덩치 큰 상대면 가운데에서도 벽에 닿을 수 있다.
+    const shakes = style.thuds.length + (style.quake ? 1 : 0);
+    expect(style.wall ? [shakes, shakes + 1] : [shakes]).toContain(thuds);
+    expect(Math.sign(d.x - a.x) === dir, `${side} ${player} ${wall}`).toBe(!style.over || wall);
     expect([a.state, d.state, a.y, d.y]).toEqual(['idle','idle',0,0]);
   }
 });

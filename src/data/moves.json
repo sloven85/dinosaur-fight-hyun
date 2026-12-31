@@ -168,7 +168,7 @@
               "h": 163,
               "anchor": "front"
             },
-            "damage": 5,
+            "damage": 4,
             "knockback": 20,
             "hitstun": 14,
             "hitstop": 4,
@@ -184,9 +184,9 @@
               "h": 163,
               "anchor": "front"
             },
-            "damage": 6,
+            "damage": 9,
             "knockback": 80,
-            "hitstun": 14,
+            "hitstun": 18,
             "hitstop": 6,
             "fx": "light"
           }
@@ -2780,7 +2780,7 @@
               "anchor": "front"
             },
             "damage": 9,
-            "knockback": 220,
+            "knockback": 300,
             "hitstun": 14,
             "hitstop": 6,
             "fx": "light"
@@ -2919,14 +2919,11 @@
               "anchor": "front"
             },
             "damage": 18,
-            "knockback": 60,
+            "knockback": 150,
             "hitstun": 20,
             "hitstop": 8,
-            "launch": {
-              "vx": 520,
-              "vy": -760
-            },
-            "knockdown": 40,
+            "breaks": true,
+            "knockdown": 50,
             "fx": "heavy"
           }
         ],
@@ -4792,7 +4789,8 @@
               "anchor": "front"
             },
             "damage": 18,
-            "knockback": 200,
+            "knockback": 400,
+            "splat": true,
             "hitstun": 24,
             "hitstop": 7,
             "fx": "heavy",
