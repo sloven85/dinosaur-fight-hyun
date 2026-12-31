@@ -295,7 +295,7 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
       text(c, `특수기 · ${clipText(view.hovered.special, 13, 130)}`, 384, 321, { size: 13, color: DOT.dim });
 
     }
-    text(c, '이동 방향키 · 확인 F/J · 취소 G/K', 34, 339, { size: 11, color: DOT.stoneLight });
+    text(c, '이동 방향키 · 확인 F/J · 취소 G/K · 기술표 H/L', 34, 339, { size: 11, color: DOT.stoneLight });
     const p1State = `1P ${view.picks[0].locked ? '확정' : '고르는 중'}`;
     const p2State = `2P ${view.picks[1].locked ? '확정' : '고르는 중'}`;
     text(c, p2State, 606, 339, { size: 11, color: DOT.p2, align: 'right' });
@@ -534,7 +534,7 @@ export function drawPauseScreen(g: CanvasRenderingContext2D, view: PauseView): v
     c.globalAlpha = 1;
     textCenter(c, '기본 키   1P  WASD · F G H      2P  방향키 · J K L', W / 2, 17, { size: 12, color: DOT.gold });
     textCenter(c, '이동 · 위 점프 · 뒤 또는 아래 가드    /    약 · 강 · 특수 순서', W / 2, 39, { size: 11, color: DOT.white });
-    textCenter(c, '약공격 명중 후 강공격으로 연계   ·   헛잡기 뒤에는 반격 기회', W / 2, 58, { size: 10, color: DOT.dim });
+    textCenter(c, '맞히면 세 번까지 연속기 (기술표 보기)   ·   헛잡기 뒤에는 반격 기회', W / 2, 58, { size: 10, color: DOT.dim });
     panel(c, 65, 285, 510, 68, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.stone });
     textCenter(c, '공통 기술표   ·   상대가 왼쪽이면 좌우 반대', W / 2, 291, { size: 11, color: DOT.gold });
     textCenter(c, '약+강  강타      ↓+약+강  근접 잡기      ↓↘→↗↑+강  띄우기', W / 2, 312, { size: 11, color: DOT.white });

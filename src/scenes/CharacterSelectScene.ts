@@ -1,9 +1,11 @@
 import { CHARACTERS, getMove, type CharacterData } from '../data';
+import type { Action } from '../input/actions';
 import { PLAYERS } from '../input/InputManager';
 import { BaseScene } from './BaseScene';
 import { ModeScene } from './ModeScene';
 import { StageSelectScene } from './StageSelectScene';
 import { moveGridIndex } from '../ui/menu';
+import { drawMovesScreen } from '../rendering/pixel/MovesScreen';
 import { drawSelectScreen } from '../rendering/pixel/PixelScreens';
 
 /** 아티스트 도트 보드의 빈 슬롯 배치(6열 2행)와 같은 격자. */
@@ -24,10 +26,31 @@ export class CharacterSelectScene extends BaseScene {
   ];
   private cpuTimer = 0;
   private cpuPicked = false;
+  /** 특수 단추로 펼치는 기술표. 펼친 동안에는 고르기가 멈춘다. */
+  private showingMoves = false;
   protected tick(dt: number): void {
     const input = this.context.input;
     const session = this.context.session;
     const anyLocked = this.picks[0].locked || this.picks[1].locked;
+
+    if (this.showingMoves) {
+      if (['confirm', 'cancel', 'special', 'pause'].some((key) => input.anyPressed(key as Action))) {
+        this.showingMoves = false;
+        return;
+      }
+      // 표를 펼친 채 좌우로 다른 공룡을 넘겨 본다.
+      for (const player of PLAYERS) {
+        const pick = this.picks[player];
+        if (pick.locked || (session.mode === 'cpu' && player === 1)) continue;
+        const step = Number(input.isPressed(player, 'right')) - Number(input.isPressed(player, 'left'));
+        pick.cursor = (pick.cursor + step + CHARACTERS.length) % CHARACTERS.length;
+      }
+      return;
+    }
+    if (input.anyPressed('special')) {
+      this.showingMoves = true;
+      return;
+    }
 
     // 난이도·도움 설정은 이 화면에서 보여만 주고, 바꾸기는 제목 화면의 '어른 설정'에서 한다.
     // (확인·취소가 F·G로 바뀌어 예전의 약·강공격 버튼 단축키와 겹치기 때문.)
@@ -104,6 +127,15 @@ export class CharacterSelectScene extends BaseScene {
       ],
       twoPlayer: !cpuMode,
     });
+    if (this.showingMoves) {
+      const players = cpuMode ? [0 as const] : [0 as const, 1 as const];
+      drawMovesScreen(g, {
+        loader: this.context.assets,
+        cards: players.map((player) => ({ player, id: CHARACTERS[this.picks[player].cursor].id })),
+        keys: this.context.input.currentKeyMapping,
+        footer: '좌우로 다른 공룡 보기 · 확인 또는 취소로 닫기',
+      });
+    }
   }
 
   private resetPicks(): void {
