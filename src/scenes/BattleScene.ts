@@ -7,6 +7,7 @@ import { EffectSystem } from '../rendering/effects';
 import type { CharacterAssets } from '../rendering/CharacterAssets';
 import { SPECIES_VOICE, bgmForStage, sfxIdForEvent } from '../audio/tracks';
 import { BaseScene } from './BaseScene';
+import { guideKeys } from './guideKeys';
 import { ResultScene } from './ResultScene';
 import { drawText, fillRoundRect } from '../ui/draw';
 import { COLORS, FONTS } from '../ui/theme';
@@ -534,6 +535,9 @@ export class BattleScene extends BaseScene {
       timeLeft: this.match.timeLeftSeconds,
       trail: this.trail,
       versus: this.context.session.mode === 'versus',
+      guides: this.context.settings.value.keyGuide ? guideKeys(this.context).map((keys) => ({
+        keys, held: (action) => this.context.input.isHeld(keys.player, action),
+      })) : [],
       remapped: Object.keys(this.context.input.currentKeyMapping).length > 0,
       difficulty: this.match.difficulty,
       assist: this.match.assistActive,
