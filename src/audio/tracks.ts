@@ -109,7 +109,7 @@ export function trackById(id: string): AudioTrack | undefined {
 /** 전투 이벤트를 효과음 id로 바꾼다(음원이 없으면 재생되지 않을 뿐이다). */
 export function sfxIdForEvent(event: MatchEvent): string {
   if (event.type === 'ko') return 'ko';
-  if (event.type === 'guard') return 'guard';
+  if (event.type === 'guard') return event.perfect ? 'counter' : 'guard';
   if (event.type === 'stun') return 'star_twinkle';
   if (event.kind === 'special') return 'special';
   if (event.kind === 'heavy') return 'heavy';

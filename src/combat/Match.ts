@@ -12,6 +12,8 @@ import {
   MAX_ROUNDS,
   METER_ON_HIT,
   METER_ON_HIT_TAKEN,
+  METER_ON_GUARD,
+  METER_ON_PERFECT_GUARD,
   ROUND_INTRO_FRAMES,
   ROUND_OVER_FRAMES,
   ROUND_SECONDS,
@@ -32,7 +34,7 @@ import { roomBehind } from './grabs';
 import { closing, contactWindows, overlapPoint } from './contactBeat';
 import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
-import { Fighter, NULL_INPUT, type FighterInput } from './Fighter';
+import { Fighter, NULL_INPUT, SHOVE_FRAMES, type FighterInput } from './Fighter';
 import { rectsOverlap, type AttackKind, type MoveData, type Rect } from './types';
 import { impactStop } from './impactTiming';
 
@@ -43,6 +45,14 @@ const FOLLOW_RATIO = 0.33;
 
 /** 막았을 때 반동 프레임(파란 방패 불꽃 + '팅'). */
 const GUARD_RECOIL_FRAMES = 10;
+/** 딱 막기: 둘이 멈칫하는 프레임, 막은 쪽 반동, 공격한 쪽이 밀리는 거리. */
+const PERFECT_STOP = 10;
+const PERFECT_RECOIL_FRAMES = 2;
+const PERFECT_PUSH = 40;
+/** 밀쳐내기: 닿는 거리(두 몸 사이), 밀리는 거리, 밀린 쪽이 비틀거리는 프레임. */
+export const SHOVE_REACH = 260;
+const SHOVE_PUSH = 420;
+const SHOVE_STUN = 20;
 /** 겹친 두 몸을 천천히 벌릴 때 한쪽이 프레임마다 움직이는 거리(px). */
 const EASE_APART_STEP = 9;
 const COMBO_APART_STEP = 20;
@@ -82,10 +92,12 @@ export interface MatchEvent {
   boxAtContact?: Rect;
   grip?: 'catch' | 'release';
   dot?: { x: number; y: number; projectile: boolean; move: AttackKind };
+  /** 맞기 직전에 막았다. */
+  perfect?: boolean;
   /** 잡기로 던진 순간. 불꽃을 그려진 몸 위치에 터뜨린다. */
   thrown?: boolean;
-  /** fx = 기술 스크립트가 낸 화면 연출(흔들림·먼지·충격파·물보라·번쩍). stun = 기절 시작. */
-  type: 'hit' | 'guard' | 'ko' | 'fx' | 'stun' | 'special';
+  /** shove = 막던 쪽(player)이 밀쳐냈다. fx = 기술 스크립트가 낸 화면 연출(흔들림·먼지·충격파·물보라·번쩍). stun = 기절 시작. */
+  type: 'hit' | 'guard' | 'ko' | 'fx' | 'stun' | 'special' | 'shove';
   fx?: 'shake' | 'dust' | 'shockwave' | 'splash' | 'flash' | 'slash' | 'feathers';
   strength?: number;
   /** 사건이 일어난 위치(화면 x, 지면 기준 y). */
@@ -273,6 +285,7 @@ export class Match {
             this.events.push({ type: 'special', x: fighter.x, y: 0, direction: fighter.facing, kind: 'special', player: fighter.player, attackerId: fighter.data.id });
           }
         }
+        this.resolveShove();
         this.updateHeld();
         this.updateFacing();
         this.separate();
@@ -501,6 +514,35 @@ export class Match {
     this.pushFx(defender, 'flash', 1.5);
     this.events.push({ type: 'guard', x: (attacker.x + defender.x) / 2, y: defender.y - defender.bodyHeight * 0.55, direction: defender.facing, kind: 'special', player: defender.player });
     return true;
+  }
+
+  /** 막던 쪽이 밀쳐내기를 눌렀으면 공격을 끊고 밀어낸다. 닿지 않으면 게이지를 쓰지 않는다. */
+  private resolveShove(): void {
+    for (const f of this.fighters) {
+      if (!f.shoveWanted) continue;
+      const foe = this.opponentOf(f);
+      const gap = Math.abs(foe.x - f.x) - f.hurtFront - foe.hurtFront;
+      if (gap > SHOVE_REACH || foe.isIntangible() || !(foe.canAct() || foe.state === 'attack')) continue;
+      const dir: 1 | -1 = foe.x >= f.x ? 1 : -1;
+      f.shove();
+      f.facing = dir;
+      const room = Math.abs(foe.arenaX(foe.x + dir * SHOVE_PUSH, foe.facing) - foe.x);
+      foe.stagger(dir, room, SHOVE_STUN);
+      // 상대가 벽에 막히면 모자란 만큼 내가 물러난다.
+      if (SHOVE_PUSH - room > 1) {
+        f.kbPerFrame = (-dir * (SHOVE_PUSH - room)) / SHOVE_FRAMES;
+        f.kbFrames = SHOVE_FRAMES;
+      }
+      f.hitstopFrames = foe.hitstopFrames = 6;
+      this.events.push({ type: 'shove', x: f.x + dir * f.hurtFront, y: -f.bodyHeight * 0.55, direction: dir, kind: 'heavy', player: f.player, attackerId: f.data.id });
+    }
+  }
+
+  /** 막은 쪽 게이지. 한 공격에 한 번만 준다. */
+  private rewardGuard(defender: Fighter, attackId: number, perfect: boolean): void {
+    if (!defender.duel || (attackId === defender.lastGuardedAttackId && !perfect)) return;
+    defender.lastGuardedAttackId = attackId;
+    defender.meter = Math.min(MAX_METER, defender.meter + (perfect ? METER_ON_PERFECT_GUARD : METER_ON_GUARD));
   }
 
   private applyHit({ attacker, defender, move, guarded }: HitEvent): void {
@@ -871,7 +913,7 @@ export class Match {
     ink?: {x:number;y:number},
   ): void {
     if (!held && this.counterHit(attacker, defender)) return;
-    if (defender.duel) defender.dashFrames = 0;
+    if (defender.duel) defender.dashFrames = defender.reelFrames = 0;
     // 방금 날린 것이 코앞에서 맞으면 직접 맞힌 것처럼 이어진다.
     const near = atX === undefined || (sourceAttackId === attacker.attack?.attackId
       && Math.abs(defender.x - attacker.x) - attacker.hurtFront - defender.hurtFront < COMBO_SHOT_GAP);
@@ -920,6 +962,21 @@ export class Match {
       attacker.hitstopFrames = hit.hitstop;
       defender.hitstopFrames = hit.hitstop;
       this.pushHitEvent(attacker, defender, hit.fx ?? moveKind, false, direction, atX, dot, false, hurt, box);
+      return;
+    }
+    if (guarded) this.rewardGuard(defender, sourceAttackId ?? attacker.attack?.attackId ?? -1, defender.perfectGuard);
+    if (guarded && defender.perfectGuard) {
+      // 딱 막기: 피해도 밀림도 없고, 붙어서 때린 쪽은 휘청여 반격당한다. 멀리서 날린 것은 막기만 한다.
+      defender.guardRecoil(PERFECT_RECOIL_FRAMES);
+      defender.hitstopFrames = PERFECT_STOP;
+      this.pushHitEvent(attacker, defender, hit.fx ?? moveKind, true, direction, atX, dot, false, hurt, box);
+      this.events[this.events.length - 1].perfect = true;
+      if (near) {
+        attacker.stagger(direction === 1 ? -1 : 1, PERFECT_PUSH);
+        attacker.reelFrames = attacker.hitstunFrames;
+        attacker.hitstopFrames = PERFECT_STOP;
+        defender.punishFrames = 32;
+      }
       return;
     }
     if (guarded) {
