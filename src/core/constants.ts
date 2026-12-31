@@ -41,6 +41,11 @@ export const START_METER = 50;
 export const METER_PER_SECOND = 4;
 export const METER_ON_HIT = 8;
 export const METER_ON_HIT_TAKEN = 4;
+/** 막은 공격 1회마다 막은 쪽이 얻는 게이지. 딱 막으면 더 얻는다. */
+export const METER_ON_GUARD = 6;
+export const METER_ON_PERFECT_GUARD = 12;
+/** 밀쳐내기에 드는 게이지. */
+export const SHOVE_COST = 50;
 /** 게이지 부족으로 특수기가 나가지 않을 때 아이콘 깜빡임 프레임. */
 export const SPECIAL_FLASH_FRAMES = 30;
 

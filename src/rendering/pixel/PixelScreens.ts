@@ -535,11 +535,11 @@ export function drawPauseScreen(g: CanvasRenderingContext2D, view: PauseView): v
     c.globalAlpha = 1;
     textCenter(c, "기본 키   1P  WASD · F G H T      2P  방향키 · L ; ' P", W / 2, 17, { size: 12, color: DOT.gold });
     textCenter(c, '이동 · 위 점프 · 아래 앉기 · 뒤 또는 앉아서 막기    /    약 · 강 · 특수 · 잡기', W / 2, 39, { size: 11, color: DOT.white });
-    textCenter(c, '맞히면 세 번까지 연속기 (기술표 보기)   ·   헛잡기 뒤에는 반격 기회', W / 2, 58, { size: 10, color: DOT.dim });
+    textCenter(c, '막는 중에 잡기  밀쳐내기(게이지 절반)   ·   맞기 직전에 막기  딱 막고 반격', W / 2, 58, { size: 10, color: DOT.dim });
     panel(c, 65, 285, 510, 68, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.stone });
     textCenter(c, '공통 기술표   ·   상대가 왼쪽이면 좌우 반대', W / 2, 291, { size: 11, color: DOT.gold });
     textCenter(c, '약+강  강타      잡기 단추 (또는 ↓+약+강)  근접 잡기      ↓↘→↗↑+강  띄우기', W / 2, 312, { size: 11, color: DOT.white });
-    textCenter(c, '→→  대시      대시 중 약 또는 강  대시 공격      ←←  역대시', W / 2, 332, { size: 11, color: DOT.white });
+    textCenter(c, '→→  대시      대시 중 약·강  대시 공격      ←←  역대시      맞히면 연속기', W / 2, 332, { size: 11, color: DOT.white });
     panel(c, 150, 80, 340, 200, { fill: DOT.panel, top: DOT.panelTop, side: DOT.ink, border: DOT.ink });
     panel(c, 156, 86, 328, 188, { fill: DOT.deep, top: DOT.shade, side: DOT.ink, border: DOT.stone });
     textCenter(c, view.title, W / 2, 96, { size: 16, color: DOT.gold });
