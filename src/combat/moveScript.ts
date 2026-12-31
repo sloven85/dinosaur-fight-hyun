@@ -227,6 +227,8 @@ export interface ScriptRuntime {
   /** 이미 맞힌 판정 인덱스. */
   landed: Set<number>;
   grabbed: boolean;
+  /** 등 뒤에 자리가 없어 넘기지 않고 앞으로 던진다. */
+  grabForward?: boolean;
   grabResolved: boolean;
 }
 

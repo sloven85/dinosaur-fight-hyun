@@ -328,6 +328,11 @@ export class BattleScene extends BaseScene {
       }
       if (!fighter.landedThisStep) continue;
       fighter.landedThisStep = false;
+      if (fighter.thrown) {
+        fighter.thrown = false;
+        this.effects.spawnDust(fighter.x, groundY, 9, 1.3);
+        if (this.context.settings.value.screenShake) this.triggerShake(SHAKE_HEAVY);
+      }
       this.effects.spawnDust(fighter.x, groundY, 5, 0.8);
     }
   }

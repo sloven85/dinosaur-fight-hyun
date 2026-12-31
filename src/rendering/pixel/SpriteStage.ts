@@ -5,11 +5,12 @@ import { renderPlaceholder, renderShadow } from './FighterBase';
 import { LAYER_PARALLAX, PIXEL_ART_SCALE, PIXEL_VIEW_H, PIXEL_VIEW_W, PixelBackground, pixelScaleFor } from './PixelBackground';
 import {
   ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, drawSpriteFrame, fallenFrame, sampleFighter, attackBaseline,
-  parseSpriteManifest, type SpriteAssets, type SpriteState,
+  crouchFrame, isCrouched, parseSpriteManifest, type SpriteAssets, type SpriteState,
 } from './SpeciesSprite';
 import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
 import { contactOffsetArt } from './ContactAlign';
 import { ceiling, outline, strike, support, type Pose } from './DuelMotion';
+import { flightPose, grabPose } from './GrabMotion';
 import { drawCrestFlare, showFor } from './Showcase';
 import { uniqueTips } from './UniqueTips';
 import { inkAt, projectileInk, shotNames, type Mask } from './InkCollision';
@@ -256,6 +257,9 @@ export class SpriteStage {
         p.frame = compact;
         p.y += (compact.anchor.y - compact.h) * PIXEL_ART_SCALE;
         if (hornFlight.has(f)) p.y = Math.max(p.y, (compact.anchor.y - 202) * PIXEL_ART_SCALE);
+      } else if (isCrouched(f)) {
+        p.frame = frames[crouchFrame(f.data.id, clock.crouchTick)];
+        if (f.state === 'guard') p.x -= f.facing * Math.ceil(f.guardFrames / 3) * PIXEL_ART_SCALE;
       } else if (f.state === 'guard') {
         p.x -= f.facing * Math.ceil(f.guardFrames / 3) * PIXEL_ART_SCALE;
       } else if (f.heldBy?.data.id === 'tyrannosaurus') {
@@ -285,6 +289,12 @@ export class SpriteStage {
       if (point) this.contacts.set(d.player, point);
     }
     for (const pose of this.poses.values()) ceiling(pose);
+    for (const f of match.fighters) {
+      const d = match.fighters[1 - f.player], p = this.poses.get(f), target = this.poses.get(d);
+      if (!p || !target) continue;
+      const at = grabPose(f, d, p, target) ?? flightPose(d, target);
+      if (at) this.contacts.set(d.player, at);
+    }
   }
   private readonly panel = document.createElement('section');
   private readonly status = document.createElement('p');

@@ -19,7 +19,7 @@ export class ImpactDots {
   }
   add(e: MatchEvent, ground: number, socket?: { x: number; y: number }) {
     if ((e.grip === 'release' && !e.dot) || (e.grip !== 'catch' && e.type !== 'guard' && e.type !== 'hit')) return;
-    const pt = impactPoint(e, e.grip === 'release' ? undefined : socket);
+    const pt = impactPoint(e, e.grip === 'release' && !e.thrown ? undefined : socket);
     this.live.set(e.player, { x: Math.round(pt.x / S) * S, y: Math.round((ground + pt.y) / S) * S,
       dir: e.direction, style: e.type === 'guard' ? 'guard' : e.dot?.move ?? e.kind, age: 0 });
   }

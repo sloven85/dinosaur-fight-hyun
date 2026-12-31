@@ -10,6 +10,7 @@ import { TitleScene } from '../scenes/TitleScene';
 import { PauseMenu } from '../ui/pauseMenu';
 import { CharacterSelectScene } from '../scenes/CharacterSelectScene';
 import { drawPauseScreen } from '../rendering/pixel/PixelScreens';
+import { drawMovesScreen } from '../rendering/pixel/MovesScreen';
 import { PAUSE_ITEMS } from '../ui/pauseMenu';
 
 /**
@@ -93,7 +94,15 @@ export class Game {
     }
 
     this.scenes.render(this.ctx, DESIGN_WIDTH, DESIGN_HEIGHT);
-    if (this.input.isPaused) {
+    if (this.input.isPaused && this.scenes.pausable && this.pauseMenu.showingMoves) {
+      const [p1, p2] = this.scenes.context.session.characters;
+      drawMovesScreen(this.ctx, {
+        loader: this.assets,
+        cards: [{ player: 0, id: p1 }, { player: 1, id: p2 }],
+        keys: this.input.currentKeyMapping,
+        footer: '확인 또는 취소로 돌아가기',
+      });
+    } else if (this.input.isPaused) {
       // 일시정지도 같은 격자·같은 팔레트로 그린다.
       const confirming = this.pauseMenu.confirming
         ? PAUSE_ITEMS.find((item) => item.choice === this.pauseMenu.confirming)?.label ?? null
@@ -119,7 +128,7 @@ export class Game {
 
     if (this.input.isPaused) {
       if (this.scenes.pausable) {
-        // 대전 중: 계속하기 / 캐릭터 다시 고르기 / 메인 화면으로(나가기는 한 번 더 확인).
+        // 대전 중: 계속하기 / 기술표 / 캐릭터 다시 고르기 / 메인 화면으로(나가기는 한 번 더 확인).
         this.handlePauseMenu();
       } else if (this.input.anyPressed('confirm') || this.input.anyPressed('pause')) {
         // 메뉴 화면: 연결 해제·포커스 이탈은 확인 버튼으로 재개한다(계획서 1절).
