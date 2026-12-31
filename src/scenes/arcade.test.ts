@@ -14,6 +14,7 @@ import type { Scene } from './Scene';
 import { currentStrength, openArcade, startRoute, winFight } from './arcadeFlow';
 import { BattleScene } from './BattleScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
+import { SettingsScene } from './SettingsScene';
 import { StageSelectScene } from './StageSelectScene';
 import { StoryScene } from './StoryScene';
 
@@ -220,6 +221,36 @@ describe('아케이드 흐름', () => {
     pressed.clear(); held.add('cancel'); tick(30); expect(done).not.toHaveBeenCalled();
     held.clear(); tick(); held.add('cancel'); tick(60);
     expect(done).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('아케이드 처음부터', () => {
+  const open = (storage = memory()) => {
+    const progress = new ProgressStore(storage);
+    progress.markPrologue();
+    ROUTES[0].fights.forEach((_, fight) => progress.recordWin('power', fight));
+    progress.recordWin('guard', 0);
+    const all = world(progress);
+    const press = (...keys: string[]) => keys.forEach((key) => { all.pressed.add(key); all.tick(); all.pressed.clear(); });
+    all.context.setScene(new SettingsScene());
+    // 맨 아래 '돌아가기' 바로 위.
+    press('up', 'up', 'confirm');
+    return { ...all, progress, storage, press };
+  };
+  it('네를 골라야만 지우고, 지운 기록은 다시 켜도 처음 상태다', () => {
+    const { progress, storage, context, press } = open();
+    context.settings.update({ volume: 0.3 });
+    press('confirm');
+    expect(progress.isCleared('power')).toBe(true);
+    press('confirm', 'down', 'cancel');
+    expect(progress.isCleared('power')).toBe(true);
+    press('confirm', 'right', 'confirm');
+    expect(progress.untouched).toBe(true);
+    expect(context.settings.value.volume).toBe(0.3);
+    const again = new ProgressStore(storage);
+    expect(again.untouched).toBe(true);
+    expect([...again.characters()]).toEqual([...STARTERS]);
+    expect([...again.stages()]).toEqual(['jungle']);
   });
 });
 
