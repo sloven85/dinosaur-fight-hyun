@@ -35,7 +35,7 @@ export class StoryScene extends BaseScene {
   enter(context: GameContext): void {
     super.enter(context);
     for (const id of Object.keys(this.script.cast)) dotSprites(context.assets).request(id);
-    if (this.script.beats.some((beat) => beat.map)) uiBoard(context.assets, 'stage');
+    if (this.script.beats.some((beat) => beat.map || beat.trip)) uiBoard(context.assets, 'stage');
     void preloadPixelStage(context.assets, this.script.stage).catch(() => undefined).then(() => { this.stageReady = true; });
     context.audio.playBgm(bgmForStage(this.script.stage));
   }

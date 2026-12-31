@@ -78,6 +78,27 @@ describe('아케이드 대본', () => {
     });
   });
 
+  it('판마다 지도를 걸어 그 경기장에 닿고, 앞 판이 끝난 곳에서 출발한다', () => {
+    const STAGE_OF: Record<string, string> = { jungleEnd: 'jungle' };
+    for (const route of ROUTES) {
+      let here = 'jungle';
+      for (const fight of route.fights) {
+        const path = fight.before.beats.flatMap((beat) => (beat.trip ? [beat.trip.path] : []))[0];
+        expect(path, `${route.id} ${fight.rival}`).toBeDefined();
+        expect(path[0], `${route.id} ${fight.rival}`).toBe(here);
+        here = path[path.length - 1];
+        expect(STAGE_OF[here] ?? here).toBe(fight.stage);
+      }
+    }
+  });
+
+  it('티라노는 돌이 깨진 자리가 아니라 멀리 떨어진 곳에서 조각을 만난다', () => {
+    const script = ROUTES[0].fights[0].before, trip = script.beats.findIndex((beat) => beat.trip);
+    const piece = script.beats.findIndex((beat) => Object.values(beat.props ?? {}).some((prop) => prop?.kind === 'piece0'));
+    expect(piece).toBeGreaterThan(trip);
+    expect([stateAfter(script, trip).mirror, stateAfter(script, trip + 1).mirror]).toEqual([PROLOGUE.mirror, false]);
+  });
+
   it('모든 장면이 정수 도트 격자에 그려진다', () => {
     const bad: string[] = [];
     let label = '';
