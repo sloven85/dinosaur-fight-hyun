@@ -2,6 +2,7 @@ import type { GameMode } from '../core/session';
 import { BaseScene } from './BaseScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
 import { TitleScene } from './TitleScene';
+import { guideKeys } from './guideKeys';
 import { openArcade } from './arcadeFlow';
 import { moveListIndex } from '../ui/menu';
 import { drawModeScreen } from '../rendering/pixel/PixelScreens';
@@ -23,7 +24,10 @@ export class ModeScene extends BaseScene {
   readonly sceneId = 'ModeScene';
   private index = 0;
 
-  protected tick(_dt: number): void {
+  private time = 0;
+
+  protected tick(dt: number): void {
+    this.time += dt;
     const input = this.context.input;
 
     if (input.anyPressed('cancel')) {
@@ -50,6 +54,8 @@ export class ModeScene extends BaseScene {
       options: OPTIONS.map((option) => option.label),
       index: this.index,
       hint: OPTIONS[this.index].hint,
+      time: this.time,
+      guide: guideKeys(this.context)[0],
     });
   }
 }

@@ -1,10 +1,10 @@
 import { comboLook, isFinisher, type ComboLook } from '../../combat/combos';
 import type { MatchEvent } from '../../combat/Match';
 import { PIXEL_ART_SCALE as S } from './PixelBackground';
-import { DOT, text } from './PixelStyle';
+import { DOT, DOT_K_BATTLE, DOT_K_UI, dotTextWidth, inDotGrid, inDotScale, slab, title } from './PixelStyle';
 
 /**
- * 연속기가 눈에 보이게 하는 연출: 때린 자리의 연타 숫자, 화면 가운데 기술 이름, 기술마다 다른 궤적.
+ * 연속기가 눈에 보이게 하는 연출: 때린 쪽 옆의 연타 숫자와 기술 이름, 때린 자리의 기술별 궤적.
  * 화면에만 쓴다 — 판정과 피해는 건드리지 않는다.
  */
 const INK = '#120a1c';
@@ -23,20 +23,21 @@ const INKS: Record<string, readonly [string, string, string]> = {
   brachiosaurus: ['#ffffff', '#a8f0ff', '#4a90b8'],
   pteranodon: ['#ffffff', '#c8b0ff', '#6a4ae0'],
 };
-const COUNT_INKS = [DOT.white, '#ffdf46', '#ff862e', '#ff60bd'];
+/** 연타 숫자의 위·아래 색. 이을수록 뜨거워진다. */
+const COUNT_INKS = [[DOT.white, '#ffd98a'], [DOT.gold, '#ff9a1e'], [DOT.gold, '#ff5a1e'], ['#ffd0f0', '#ff40a8']] as const;
 export const TRAIL_LIFE = 20;
 const COUNT_LIFE = 48;
-const COUNT_TOP = 345;
+const TAG_TOP = 345;
 export const BANNER_LIFE = 56;
 
 interface Trail { x: number; y: number; dir: 1 | -1; look: ComboLook; size: number; inks: readonly string[]; ground: number; age: number }
-interface Count { x: number; y: number; n: number; age: number }
+interface Count { n: number; age: number }
 /** 막던 쪽이 뒤집은 순간 머리 위에 뜨는 말. */
 interface Tag { x: number; y: number; word: string; ink: string; age: number }
-interface Banner { name: string; ink: string; big: boolean; fromLeft: boolean; age: number }
+interface Banner { name: string; big: boolean; fromLeft: boolean; age: number }
 
 /** 연타 숫자의 글자 크기(아트 px). 많이 이을수록 커진다. */
-export const countSize = (n: number): number => Math.min(30, 14 + (n - 2) * 5);
+export const countSize = (n: number): number => Math.min(74, 50 + (n - 2) * 8);
 
 export class ComboShow {
   private trails: Trail[] = [];
@@ -71,70 +72,58 @@ export class ComboShow {
   add(e: MatchEvent, ground: number, contact?: { x: number; y: number }): void {
     if (e.perfect || e.type === 'shove') {
       // 막은 쪽 몸 위에 띄운다.
-      this.tags.set(e.player, { x: e.x + (e.perfect ? e.direction : -e.direction) * 90, y: Math.max(COUNT_TOP, ground + Math.min(-300, e.y * 1.8)),
+      this.tags.set(e.player, { x: e.x + (e.perfect ? e.direction : -e.direction) * 90, y: Math.max(TAG_TOP, ground + Math.min(-300, e.y * 1.8)),
         word: e.perfect ? '딱 막기!' : '밀쳐내기!', ink: e.perfect ? '#89eaff' : '#ffdf46', age: 0 });
       return;
     }
     if (e.type !== 'hit') return;
     const x = contact?.x ?? e.dot?.x ?? e.x, y = ground + (contact?.y ?? e.dot?.y ?? e.y);
-    if ((e.streak ?? 0) > 1) {
-      const top = ground + Math.min(-300, (e.hurtAtContact?.top ?? e.y) - 40);
-      // 키 큰 상대라도 화면 위쪽의 기술 이름 아래에 뜬다.
-      this.counts.set(1 - e.player, { x, y: Math.max(COUNT_TOP, top), n: e.streak!, age: 0 });
-    }
+    if ((e.streak ?? 0) > 1) this.counts.set(1 - e.player, { n: e.streak!, age: 0 });
     const look = comboLook(e.moveId);
     if (!look || !e.combo) return;
     const inks = INKS[e.attackerId ?? ''] ?? INKS.velociraptor;
     const last = isFinisher(e.combo);
     // 멈춘 화면에서도 궤적이 이미 펼쳐져 있도록 조금 진행된 상태로 시작한다.
     this.trails.push({ x, y, dir: e.direction, look, inks, ground, size: e.combo === 'HHH' ? 1.7 : last ? 1.3 : 0.8, age: 4 });
-    if (last) this.banner = { name: `${e.moveName}!`, ink: inks[1], big: e.combo === 'HHH', fromLeft: e.player === 1, age: 0 };
+    if (last) this.banner = { name: e.moveName ?? '', big: e.combo === 'HHH', fromLeft: e.player === 1, age: 0 };
   }
 
   /** 캐릭터 앞, 무대 좌표. */
   renderWorld(g: CanvasRenderingContext2D): void {
     for (const t of this.trails) drawTrail(g, t);
-    for (const c of this.counts.values()) {
-      const pop = c.age < 4 ? 4 - c.age : 0;
-      const rise = Math.min(10, c.age / 3);
-      g.save();
-      g.translate(Math.round(c.x / S) * S, Math.round(c.y / S) * S);
-      g.scale(S, S);
-      g.globalAlpha = Math.min(1, (COUNT_LIFE - c.age) / 8);
-      const size = countSize(c.n) + pop * 2;
-      rimText(g, `${c.n}연타!`, 0, -Math.round(rise) - size, size, COUNT_INKS[Math.min(COUNT_INKS.length - 1, c.n - 2)]);
-      g.restore();
-    }
-    for (const t of this.tags.values()) {
-      const pop = t.age < 4 ? 4 - t.age : 0;
-      g.save();
-      g.translate(Math.round(t.x / S) * S, Math.round(t.y / S) * S);
-      g.scale(S, S);
-      g.globalAlpha = Math.min(1, (COUNT_LIFE - t.age) / 8);
-      rimText(g, t.word, 0, -Math.round(Math.min(10, t.age / 3)) - 17, 17 + pop * 2, t.ink);
-      g.restore();
-    }
+    if (this.tags.size) inDotScale(g, DOT_K_BATTLE, () => {
+      for (const t of this.tags.values()) {
+        g.globalAlpha = Math.min(1, (COUNT_LIFE - t.age) / 8);
+        title(g, t.word, Math.round(t.x / S), Math.round(t.y / S - Math.min(10, t.age / 3)) - 9, 20 + Math.max(0, 4 - t.age) * 2, t.ink, { align: 'center' });
+      }
+    });
   }
 
-  /** 화면 고정. 기술 이름은 때린 쪽에서 미끄러져 들어와 가운데 잠깐 머문다. */
+  /** 화면 고정. 연타 수와 기술 이름은 때린 쪽 가장자리에 모아 공룡을 가리지 않는다. */
   renderScreen(g: CanvasRenderingContext2D, width: number): void {
-    const b = this.banner;
-    if (!b) return;
-    const slide = b.age < 6 ? (1 - b.age / 6) ** 2 * 120 : 0;
-    const size = b.big ? 30 : 23;
-    g.save();
-    g.scale(S, S);
-    g.globalAlpha = Math.min(1, (BANNER_LIFE - b.age) / 10);
-    rimText(g, b.name, Math.round(width / S / 2 + (b.fromLeft ? -slide : slide)), 38, size, b.ink);
-    g.restore();
+    if (!this.counts.size && !this.banner) return;
+    inDotGrid(g, DOT_K_UI, (c) => {
+      const W = width / DOT_K_UI;
+      for (const [attacker, { n, age }] of this.counts) {
+        const left = attacker === 0, size = countSize(n) + Math.max(0, 4 - age) * 7;
+        const [top, low] = COUNT_INKS[Math.min(COUNT_INKS.length - 1, n - 2)];
+        const digits = `${n}`, digitsW = dotTextWidth(digits, countSize(n)), wordW = dotTextWidth('연타', 28);
+        c.globalAlpha = Math.min(1, (COUNT_LIFE - age) / 8);
+        const x = left ? 20 : W - 20 - wordW - 10 - digitsW;
+        title(c, digits, x + digitsW / 2, 112, size, top, { align: 'center', two: low, rim: 3 });
+        title(c, '연타', x + digitsW + 10, 125, 28, DOT.white);
+      }
+      const b = this.banner;
+      if (!b) return;
+      const slide = b.age < 6 ? Math.round((1 - b.age / 6) ** 2 * 160) : 0;
+      const size = b.big ? 24 : 19, h = b.big ? 32 : 26, w = dotTextWidth(b.name, size) + 46;
+      const x = b.fromLeft ? 10 - slide : W - 10 - w + slide, color = b.fromLeft ? DOT.p1 : DOT.p2;
+      c.globalAlpha = Math.min(1, (BANNER_LIFE - b.age) / 10);
+      slab(c, x, 154, w, h, DOT.ink);
+      slab(c, b.fromLeft ? x : x + w - 7, 154, 7, h, color);
+      title(c, b.name, x + w / 2 + h * 0.18, 154 + h / 2, size, b.big ? DOT.gold : DOT.white, { align: 'center', rim: 0 });
+    });
   }
-}
-
-function rimText(g: CanvasRenderingContext2D, value: string, x: number, y: number, size: number, color: string): void {
-  for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
-    if (Math.abs(dx) + Math.abs(dy) === 3 || (Math.abs(dx) + Math.abs(dy) === 2 && dx * dy === 0)) text(g, value, x + dx, y + dy, { size, align: 'center', color: INK });
-  }
-  text(g, value, x, y, { size, align: 'center', color });
 }
 
 type Stroke = { at: (t: number) => [number, number]; width: number; delay?: number };

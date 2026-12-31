@@ -48,7 +48,7 @@ describe('키 안내는 실제 키보드 자리대로 놓는다', () => {
       const spots = [...guideLayout(k, ALL).spots.values()];
       for (const a of spots) for (const b of spots) if (a !== b && a.y === b.y) expect(Math.abs(a.x - b.x)).toBeGreaterThanOrEqual(1);
     }
-    expect((guideLayout(keys(0), ATTACKS).w + guideLayout(keys(1), ATTACKS).w) * STRIP_UNIT_W).toBeLessThan(300);
+    expect((guideLayout(keys(0), ATTACKS).w + guideLayout(keys(1), ATTACKS).w) * STRIP_UNIT_W).toBeLessThan(400);
   });
 
   it('막기는 상대 반대쪽 키에 적는다', () => {

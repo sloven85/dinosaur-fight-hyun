@@ -38,7 +38,7 @@ export function vsShake(time: number): { x: number; y: number } {
 
 /** 양쪽 색을 입히고 가운데를 비스듬한 빛줄기로 가른다. */
 export function drawVsBackdrop(c: CanvasRenderingContext2D, time: number): void {
-  box(c, -8, -8, W + 16, 376, 'rgba(8, 14, 16, 0.34)');
+  box(c, -8, -8, W + 16, 376, 'rgba(18, 13, 28, 0.34)');
   for (let y = -8; y < 368; y += 4) {
     const x = splitX(y);
     box(c, -8, y, x + 8, 4, 'rgba(224, 83, 63, 0.22)');
@@ -122,8 +122,8 @@ export function drawVsMark(c: CanvasRenderingContext2D, time: number): void {
       }
     }
   }
-  for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [3, 4]]) textCenter(c, 'VS', W / 2 + dx, y + dy, { size, color: DOT.ink, weight: 2 });
-  textCenter(c, 'VS', W / 2, y, { size, color: since >= 0 && since < 0.08 ? DOT.white : DOT.gold, weight: 2 });
+  for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [3, 4]]) textCenter(c, 'VS', W / 2 + dx, y + dy, { size, color: DOT.ink });
+  textCenter(c, 'VS', W / 2, y, { size, color: since >= 0 && since < 0.08 ? DOT.white : DOT.gold });
   if (since >= 0 && since < 0.1) {
     c.save();
     c.globalAlpha = 0.55 * (1 - since / 0.1);

@@ -3,6 +3,7 @@ import { BaseScene } from './BaseScene';
 import { ModeScene } from './ModeScene';
 import { SettingsScene } from './SettingsScene';
 import { moveListIndex } from '../ui/menu';
+import { PixelBackground } from '../rendering/pixel/PixelBackground';
 import { drawTitleScreen } from '../rendering/pixel/PixelScreens';
 
 interface TitleOption {
@@ -15,6 +16,8 @@ export class TitleScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'TitleScene';
   private index = 0;
+  private time = 0;
+  private backdrop?: PixelBackground;
 
   enter(context: GameContext): void {
     super.enter(context);
@@ -36,7 +39,8 @@ export class TitleScene extends BaseScene {
     return items;
   }
 
-  protected tick(_dt: number): void {
+  protected tick(dt: number): void {
+    this.time += dt;
     const input = this.context.input;
     const options = this.options;
     if (this.index >= options.length) this.index = 0;
@@ -47,7 +51,6 @@ export class TitleScene extends BaseScene {
   }
 
   render(g: CanvasRenderingContext2D): void {
-    // 아티스트 보드 위에 도트 글자·탭만 얹는다.
     const seen = this.context.input.connectedPadCount;
     drawTitleScreen(g, {
       loader: this.context.assets,
@@ -59,8 +62,9 @@ export class TitleScene extends BaseScene {
                   : `패드 ${seen}개 보임 · 아래쪽 얼굴 버튼으로 참가`,
       p1: padLabel(this.context.input.padIndex(0)),
       p2: padLabel(this.context.input.padIndex(1)),
-      controls: '위아래·좌우 이동 · 확인 F(1P)/L(2P) · 일시정지 Esc',
       sound: this.soundLabel(),
+      time: this.time,
+      background: this.backdrop ??= new PixelBackground(this.context.assets),
     });
   }
 
@@ -73,5 +77,5 @@ export class TitleScene extends BaseScene {
 }
 
 function padLabel(index: number | null): string {
-  return index === null ? '미참가' : `참가 (index ${index})`;
+  return index === null ? '키보드' : '패드';
 }

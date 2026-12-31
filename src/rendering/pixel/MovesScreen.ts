@@ -59,14 +59,14 @@ export interface MovesView {
 
 function chip(g: CanvasRenderingContext2D, button: Button, x: number, y: number): void {
   const look = BUTTONS[button];
-  panel(g, x, y, 22, 20, { fill: look.fill, top: look.top, side: DOT.ink, border: DOT.ink });
+  panel(g, x, y, 22, 20, { fill: look.fill, top: look.top });
   textCenter(g, look.label, x + 11, y + 10, { size: 11, color: DOT.white });
 }
 
 function card(g: CanvasRenderingContext2D, view: MovesView, player: 0 | 1, id: string, x: number): void {
   const color = player === 0 ? DOT.p1 : DOT.p2;
-  panel(g, x, 38, CARD_W, 288, { fill: DOT.deep, top: color, side: DOT.ink, border: DOT.stone });
-  panel(g, x + 8, 46, PORTRAIT_SIZE + 4, PORTRAIT_SIZE + 4, { fill: DOT.panel, top: DOT.stone, side: DOT.ink, border: DOT.ink });
+  panel(g, x, 38, CARD_W, 288, { fill: DOT.deep, top: color });
+  panel(g, x + 8, 46, PORTRAIT_SIZE + 4, PORTRAIT_SIZE + 4, { fill: DOT.panel, top: DOT.stone });
   dotSprites(view.loader).drawPortrait(g, id, x + 10, 48, PORTRAIT_SIZE);
 
   const left = x + 88;
@@ -101,7 +101,7 @@ function card(g: CanvasRenderingContext2D, view: MovesView, player: 0 | 1, id: s
 
 export function drawMovesScreen(g: CanvasRenderingContext2D, view: MovesView): void {
   inDotGrid(g, DOT_K_UI, (c) => {
-    c.globalAlpha = 0.92;
+    c.globalAlpha = 0.97;
     box(c, 0, 0, W, H, DOT.ink);
     c.globalAlpha = 1;
     textCenter(c, '기술표', 60, 20, { size: 14, color: DOT.gold });
