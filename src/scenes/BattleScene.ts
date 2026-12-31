@@ -234,7 +234,7 @@ export class BattleScene extends BaseScene {
         } else if (event.fx === 'shockwave') {
           this.effects.spawnShockwave(event.x, y, event.direction);
         } else if (event.fx === 'splash') {
-          this.effects.spawnDust(event.x, y, Math.round(8 * strength), strength * 1.2);
+          this.effects.spawnSplash(event.x, y, strength);
         } else if (event.fx === 'slash') {
           this.effects.spawnSlash(event.x, y, event.direction === 1 ? 0.9 : Math.PI - 0.9, 110 * strength);
         } else if (event.fx === 'feathers') {

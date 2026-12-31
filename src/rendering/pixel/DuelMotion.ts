@@ -75,7 +75,7 @@ export const ownCommands:Record<string,Record<string,readonly [readonly number[]
   grab:[[22,23,24,25,25,25,24,22],[74,-48]],rise:[[22,24,25,25,26,27,29,22],[74,-87]],
 }};
 const jawHeights=[43,51,60,68,76,85,93,102];
-const paths=new WeakMap<NonNullable<Fighter['attack']>,{x:number;y:number;frame:number;row:number;lean:number;px:number;py:number}>();
+const paths=new WeakMap<NonNullable<Fighter['attack']>,{x:number;y:number;frame:number;row:number;lean:number;px:number;py:number;dive?:number}>();
 const supports=new WeakMap<SpriteFrame,Map<number,number>>();
 export function support(p:Pose,angle:number){
   if(!angle)return 0;
@@ -197,6 +197,12 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
     const rate=spin?56:kind===0||cmd?60:44;
     path.x+=clamp(xGoal-path.x,-rate,rate);path.y+=clamp(yGoal-path.y,-32,32);
     const speed=id==='velociraptor_special'?120:id==='carnotaurus_special'||id==='carnotaurus_heavy'?112:64;
+    if(id==='spinosaurus_special'&&t<h.from){
+      // 잠긴 채로는 들어간 자리에서 솟구칠 자리까지 곧장 헤엄친다.
+      const swim=unit((t-18)/(h.from-1-18)),from=t<=18?a.x:path.dive??a.x;
+      path.dive=from;
+      path.x=from+(root+clamp(thrust,-span,span)-from)*swim*swim*(3-2*swim)-a.x;
+    }
     let px=a.x+grid(path.x);
     if(travel && t>=h.from-5) {
       const sign=px<d.x?1:-1;

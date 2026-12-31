@@ -128,14 +128,17 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
   });
 
   it('VS', () => {
-    const { ctx, calls } = recorder();
-    drawVsScreen(ctx, {
-      loader,
-      p1: { id: CHARACTERS[0].id, name: CHARACTERS[0].name },
-      p2: { id: CHARACTERS[1].id, name: CHARACTERS[1].name },
-      guides: GUIDES, stage: '정글', progress: 0.5, status: '확인 버튼으로 바로 시작',
-    });
-    assertDotOnly(calls, 'VS');
+    // 달려올 때 · VS가 박힐 때 · 각자 포효할 때 · 마주 노려볼 때.
+    for (const time of [0.2, 0.55, 0.65, 1.3, 2.1, 4]) {
+      const { ctx, calls } = recorder();
+      drawVsScreen(ctx, {
+        loader,
+        p1: { id: CHARACTERS[0].id, name: CHARACTERS[0].name },
+        p2: { id: CHARACTERS[1].id, name: CHARACTERS[1].name },
+        guides: GUIDES, stage: '정글', stageId: 'jungle', time, status: '확인 버튼으로 바로 시작',
+      });
+      assertDotOnly(calls, `VS ${time}초`);
+    }
   });
 
   it('결과', () => {
