@@ -81,6 +81,14 @@ export class ProgressStore {
   markPrologue(): void { this.data.prologue = true; this.persist(); }
   markEnding(): void { this.data.ending = true; this.persist(); }
 
+  /** 아무것도 하지 않은 처음 상태인지. */
+  get untouched(): boolean {
+    return !this.data.prologue && !this.data.ending && !this.data.cleared.length && !Object.keys(this.data.at).length;
+  }
+
+  /** 이야기 기록과 열린 공룡·경기장을 처음으로 되돌린다. */
+  reset(): void { this.data = sanitize(null); this.persist(); }
+
   private persist(): void {
     try { this.storage?.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(this.data)); }
     catch (error) { console.warn('[progress] 진행을 저장하지 못했습니다.', error); }

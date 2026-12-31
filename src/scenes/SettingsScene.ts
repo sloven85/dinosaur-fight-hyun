@@ -6,7 +6,7 @@ import { TitleScene } from './TitleScene';
 import { moveListIndex } from '../ui/menu';
 import { drawSettingsScreen } from '../rendering/pixel/PixelScreens';
 
-type Mode = 'main' | 'keys';
+type Mode = 'main' | 'keys' | 'resetArcade';
 
 type RowKind =
   | 'difficulty'
@@ -20,6 +20,7 @@ type RowKind =
   | 'keys1'
   | 'keys2'
   | 'resetKeys'
+  | 'resetArcade'
   | 'back';
 
 interface Row {
@@ -39,6 +40,7 @@ const ROWS: Row[] = [
   { kind: 'keys1', label: '1P 키 재지정' },
   { kind: 'keys2', label: '2P 키 재지정' },
   { kind: 'resetKeys', label: '키 재지정 초기화' },
+  { kind: 'resetArcade', label: '아케이드 처음부터' },
   { kind: 'back', label: '돌아가기' },
 ];
 
@@ -55,6 +57,8 @@ export class SettingsScene extends BaseScene {
   private index = 0;
   private keyPlayer: PlayerIndex = 0;
   private keyIndex = 0;
+  /** 아케이드 지우기를 되묻는 화면에서 '네'를 골랐는지. */
+  private resetYes = false;
   private capturing: Action | null = null;
 
   protected tick(_dt: number): void {
@@ -63,6 +67,14 @@ export class SettingsScene extends BaseScene {
 
     if (this.mode === 'keys') {
       this.tickKeys();
+      return;
+    }
+
+    if (this.mode === 'resetArcade') {
+      if ((['up', 'down', 'left', 'right'] as const).some((key) => input.anyPressed(key))) this.resetYes = !this.resetYes;
+      const chosen = input.anyPressed('confirm');
+      if (chosen && this.resetYes) this.context.progress.reset();
+      if (chosen || input.anyPressed('cancel')) this.mode = 'main';
       return;
     }
 
@@ -140,6 +152,11 @@ export class SettingsScene extends BaseScene {
         this.context.settings.resetKeyMapping();
         this.context.input.setKeyMapping({});
         break;
+      case 'resetArcade':
+        if (this.context.progress.untouched) break;
+        this.mode = 'resetArcade';
+        this.resetYes = false;
+        break;
       case 'back':
         this.context.setScene(new TitleScene());
         break;
@@ -200,6 +217,16 @@ export class SettingsScene extends BaseScene {
   render(g: CanvasRenderingContext2D): void {
     if (this.mode === 'keys') {
       this.renderDotKeys(g);
+    } else if (this.mode === 'resetArcade') {
+      drawSettingsScreen(g, {
+        loader: this.context.assets,
+        title: '아케이드 처음부터',
+        hint: '이야기 기록과 연 공룡·경기장을 지웁니다',
+        rows: ['아니오', '네, 지울게요'],
+        values: ['', ''],
+        index: this.resetYes ? 1 : 0,
+        footer: '정말 지울까요? 지우면 되돌릴 수 없어요',
+      });
     } else {
       drawSettingsScreen(g, {
         loader: this.context.assets,
@@ -255,6 +282,8 @@ export class SettingsScene extends BaseScene {
         return '확인 ›';
       case 'resetKeys':
         return '확인 ›';
+      case 'resetArcade':
+        return this.context.progress.untouched ? '처음 상태' : '확인 ›';
       default:
         return '';
     }
