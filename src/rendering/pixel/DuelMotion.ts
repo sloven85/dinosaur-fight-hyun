@@ -70,9 +70,19 @@ const passes:Record<string,readonly (readonly [number,readonly [number,number]])
 const cycles:Record<string,readonly (readonly [number,number,number,readonly number[]])[]>={
   triceratops_special:[[42,74,4,[36,31,32,33,34]]],
   stegosaurus_special:[[22,74,5,[34,35,36,31]]],
-  ankylosaurus_special:[[8,72,9,[31,32,33,32]]],
   pteranodon_special:[[35,120,5,[32,28,43,28]]],
 };
+/**
+ * 안킬로 철벽 반격의 버티기와 땅 치기. 원래 그림(30~37번)은 도트가 굵어 다른 공룡처럼 보여서
+ * 약·강공격과 뜀뛰기 그림으로 다시 짰다. 반격에 성공한 그림(68~75번)은 여기서 쓰지 않는다.
+ */
+function brace(t:number){
+  if(t<5)return 22;
+  if(t<68)return [23,23,23,16][Math.floor((t-5)/8)%4];
+  if(t<73)return 15;
+  if(t<80)return 11;
+  return t<89?16:t<93?23:22;
+}
 function cycled(id:string,t:number){
   const c=cycles[id]?.find(([from,to])=>t>=from&&t<to);
   return c&&c[3][Math.floor((t-c[0])/c[2])%c[3].length];
@@ -93,7 +103,8 @@ export function jawBeat(m:MoveData,t:number,held:boolean,blocked:boolean,stop:nu
 const commands:Record<string,number[]>={smash:[52,53,54,55,56,57,58,59],rush:[2,4,62,63,64,65,66,67],
   grab:[60,61,62,63,64,65,66,67],rise:[60,62,56,57,56,64,58,67]};
 /** 머리가 둘로 보이거나 꼬리가 손처럼 보이는 그림은 같은 공룡의 다른 자세로 대신한다. */
-const swaps:Record<string,Record<number,number>>={pachycephalosaurus:{54:31,55:24},stegosaurus:{56:18,57:19}};
+const swaps:Record<string,Record<number,number>>={pachycephalosaurus:{54:31,55:24},stegosaurus:{56:18,57:19},
+  ankylosaurus:{60:14,61:15,62:16,63:17,64:18,65:18,66:20,67:21}};
 /** 잡을 때 꼬리로 찌르지 않고 머리를 내밀게 한다. */
 const grabSwaps:Record<string,Record<number,number>>={stegosaurus:{64:63,65:63},ankylosaurus:{60:14,61:15,62:16,63:17,64:18,65:18,66:20,67:21}};
 /** 트리케라톱스 52~67번은 몸이 얼룩지고 어두운 그림이라, 네 기술 모두 밝은 그림으로 짠다. [그림 8장, 때리는 끝점]. */
@@ -173,6 +184,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   p.frame=frames[cmd?cmd[k]:counter?68+k:clips[kind===0?'light':kind===1?'strong':'special'].frames[k]];
   if(art?.windup&&t<h.from)p.frame=frames[art.windup[Math.min(art.windup.length-1,Math.floor(t*art.windup.length/h.from))]];
   if(pass&&active)p.frame=frames[pass[0]];
+  if(id==='ankylosaurus_special'&&!counter)p.frame=frames[brace(t)];
   const loop=cycled(id,t);
   if(loop!==undefined&&!counter&&(id!=='pteranodon_special'||a.holding||r?.grabbed))p.frame=frames[loop];
   if(settled)p.frame=frames[clips.idle.frames[0]];
