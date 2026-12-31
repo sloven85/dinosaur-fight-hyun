@@ -80,6 +80,12 @@ export interface StageData {
   musicId: string;
   /** 에셋 준비 전 임시 배경색. */
   placeholderColor: string;
+  /** 다른 경기장의 그림을 같이 쓸 때 그 id. */
+  art?: string;
+  /** 눈이 내리는 경기장. */
+  snow?: boolean;
+  /** 아케이드 엔딩을 봐야 열리는 경기장. */
+  hidden?: boolean;
 }
 
 export const CHARACTERS = charactersJson.characters as CharacterData[];

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMBO_ROUTES, comboLook, isFinisher } from '../../combat/combos';
-import { CHARACTERS } from '../../data';
+import { CHARACTERS, MOVES } from '../../data';
 import type { MatchEvent } from '../../combat/Match';
 import { BANNER_LIFE, ComboShow, countSize, strokes } from './ComboShow';
 
@@ -34,5 +34,25 @@ describe('연속기 연출', () => {
     expect(show.title).toBeUndefined();
     expect(countSize(3)).toBeGreaterThan(countSize(2));
     expect(strokes('slam', 60).length).toBeGreaterThan(1);
+  });
+});
+
+describe('첫 약공격의 궤적', () => {
+  const fighter = (frame: number, attackId = 1) => ({ player: 0, facing: 1, data: { id: 'velociraptor' },
+    attack: { attackId, frame, move: MOVES.find((m) => m.id === 'velociraptor_light')! } });
+  const trails = (show: ComboShow) => (show as unknown as { trails: unknown[] }).trails.length;
+
+  it('빗나가도 휘두를 때마다 하나씩 나오고, 멈춘 동안 거듭 나오지 않는다', () => {
+    const show = new ComboShow(), at = () => ({ x: 500, y: -200 });
+    const step = (frame: number, id = 1) => show.swings({ fighters: [fighter(frame, id)] } as never, at, 900);
+    step(2);
+    expect(trails(show)).toBe(0);
+    for (const frame of [5, 5, 6, 7]) step(frame);
+    expect(trails(show)).toBe(1);
+    step(12);
+    step(19);
+    expect(trails(show)).toBe(3);
+    step(5, 2);
+    expect(trails(show)).toBe(4);
   });
 });

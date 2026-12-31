@@ -3,6 +3,7 @@ import type { GameContext } from '../core/GameContext';
 import type { StoryScript } from '../data/story';
 import { dotSprites } from '../rendering/pixel/DotSprites';
 import { PixelBackground, preloadPixelStage } from '../rendering/pixel/PixelBackground';
+import { uiBoard } from '../rendering/pixel/PixelStyle';
 import { drawStoryScreen, typingSeconds } from '../rendering/pixel/StoryShow';
 import { BaseScene } from './BaseScene';
 import { guideKeys } from './guideKeys';
@@ -34,6 +35,7 @@ export class StoryScene extends BaseScene {
   enter(context: GameContext): void {
     super.enter(context);
     for (const id of Object.keys(this.script.cast)) dotSprites(context.assets).request(id);
+    if (this.script.beats.some((beat) => beat.map)) uiBoard(context.assets, 'stage');
     void preloadPixelStage(context.assets, this.script.stage).catch(() => undefined).then(() => { this.stageReady = true; });
     context.audio.playBgm(bgmForStage(this.script.stage));
   }

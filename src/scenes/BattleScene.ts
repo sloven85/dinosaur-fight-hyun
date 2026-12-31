@@ -8,7 +8,7 @@ import type { CharacterAssets } from '../rendering/CharacterAssets';
 import { SPECIES_VOICE, bgmForStage, sfxIdForEvent } from '../audio/tracks';
 import { BaseScene } from './BaseScene';
 import { guideKeys } from './guideKeys';
-import { currentStrength, winFight } from './arcadeFlow';
+import { currentStrength, fightSnow, winFight } from './arcadeFlow';
 import { ResultScene } from './ResultScene';
 import { drawText } from '../ui/draw';
 import { COLORS, FONTS } from '../ui/theme';
@@ -77,6 +77,7 @@ export class BattleScene extends BaseScene {
     void import('../rendering/pixel/SpriteStage').then(async ({ SpriteStage }) => {
       if (this.disposed) return;
       const stage = new SpriteStage(context.assets);
+      stage.snow = fightSnow(context);
       try { await stage.prime(this.match); }
       catch (error) { stage.dispose(); throw error; }
       if (this.disposed) stage.dispose();
@@ -181,6 +182,7 @@ export class BattleScene extends BaseScene {
     }
     this.dots.tick();
     this.combo.tick();
+    this.combo.swings(this.match, (player) => this.spriteStage?.contact(player), stage.groundY);
     this.consumeMatchEvents(stage.groundY, settings.screenShake, settings.vibration);
     if (this.effectsOn) this.spawnLandingDust(stage.groundY);
     this.effects.update(dt);

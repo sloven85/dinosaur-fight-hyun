@@ -1,3 +1,4 @@
+import { STAGES } from '../data';
 import { ROUTES, routeById, type RouteId } from '../data/story';
 import { safeLocalStorage, type SettingsStorage } from './settings';
 
@@ -61,6 +62,7 @@ export class ProgressStore {
       const won = this.isCleared(route.id) ? route.fights.length : this.fightIndex(route.id);
       for (const fight of route.fights.slice(0, won)) open.add(fight.stage);
     }
+    if (this.data.ending) for (const stage of STAGES) if (stage.hidden) open.add(stage.id);
     return open;
   }
 
@@ -79,7 +81,14 @@ export class ProgressStore {
   }
 
   markPrologue(): void { this.data.prologue = true; this.persist(); }
-  markEnding(): void { this.data.ending = true; this.persist(); }
+
+  /** 엔딩을 봤다고 적고, 처음 봤으면 새로 열린 숨은 경기장을 돌려준다. */
+  markEnding(): string[] {
+    const before = this.stages();
+    this.data.ending = true;
+    this.persist();
+    return [...this.stages()].filter((one) => !before.has(one));
+  }
 
   /** 아무것도 하지 않은 처음 상태인지. */
   get untouched(): boolean {

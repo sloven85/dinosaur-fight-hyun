@@ -46,6 +46,7 @@ export class StageSelectScene extends BaseScene {
         name: stage.name,
         tint: stage.placeholderColor,
         locked: this.isLocked(stage.id),
+        hidden: stage.hidden,
       })),
       index: this.cursor,
       background: this.backdrop ??= new PixelBackground(this.context.assets),

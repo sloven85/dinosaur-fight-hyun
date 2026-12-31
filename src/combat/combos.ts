@@ -147,11 +147,11 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
   stegosaurus: {
     LL: { ...STEP.LL, name: '앞몸 찍기', look: 'slam', poses: [52, 53, 53, 34, 35, 35, 36, 37], tip: [74, -32] },
     LH: { ...STEP.LH, name: '앞몸 내리찍기', look: 'slam', poses: [52, 53, 53, 33, 34, 35, 36, 37], tip: [74, -32] },
-    HH: { ...STEP.HH, name: '가시 휘두르기', look: 'claw', poses: LIGHT, tip: [82, -37], damage: 4 },
+    HH: { ...STEP.HH, name: '가시 휘두르기', look: 'claw', poses: LIGHT, tip: [82, -48], damage: 4 },
     LLL: { ...STEP.LLL, name: '몸으로 밀기', look: 'push', poses: [22, 23, 25, 25, 26, 27, 28, 29], tip: [84, -38], push: 230, events: [dust(6)] },
-    LLH: { ...STEP.LLH, name: '가시 꼬리 쓸기', look: 'sweep', poses: CLAW, tip: [82, -37], events: [dust(9)] },
-    LHH: { ...STEP.LHH, name: '꼬리 걸어 올리기', look: 'rise', poses: [31, 33, 34, 33, 18, 19, 20, 21], tip: [82, -37], hit: { launch: { vx: 90, vy: -1000 }, knockdown: 34 }, events: [dust(11)] },
-    HHL: { ...STEP.HHL, name: '가시 할퀴기', look: 'claw', poses: SWIPE, tip: [82, -37], events: [slash(7)] },
+    LLH: { ...STEP.LLH, name: '가시 꼬리 쓸기', look: 'sweep', poses: [52, 53, 54, 17, 56, 57, 58, 59], tip: [82, -48], events: [dust(9)] },
+    LHH: { ...STEP.LHH, name: '꼬리 걸어 올리기', look: 'rise', poses: [31, 33, 16, 17, 18, 19, 20, 21], tip: [82, -48], hit: { launch: { vx: 90, vy: -1000 }, knockdown: 34 }, events: [dust(11)] },
+    HHL: { ...STEP.HHL, name: '가시 할퀴기', look: 'claw', poses: [60, 61, 62, 17, 64, 65, 66, 67], tip: [82, -48], events: [slash(7)] },
     HHH: { ...STEP.HHH, name: '일어서서 내려찍기', look: 'slam', poses: [52, 53, 53, 33, 34, 35, 36, 37], tip: [74, -32], damage: 14, windup: [53, 54, 54, 58, 54, 58, 54, 55], events: [dust(24, 1.6), shake(24, 1)] },
   },
   carnotaurus: {
