@@ -278,6 +278,20 @@ export function fallenStep(tick: number, remaining: number, fromAir: boolean): n
   return tick < 3 ? 0 : tick < 7 ? 1 : tick < 12 ? 2 : 3;
 }
 
+/** 종별 앉은 그림: [내려가는 중(없으면 바로), 다 앉은 자세]. 스테고 68번은 scripts/add-stego-crouch.py 가 만든다. */
+export const CROUCH_FRAMES: Record<string, readonly [number, number]> = {
+  tyrannosaurus: [13, 13], triceratops: [12, 13], velociraptor: [12, 13], spinosaurus: [13, 13],
+  ankylosaurus: [70, 71], stegosaurus: [13, 68], carnotaurus: [13, 13], pachycephalosaurus: [13, 13],
+  therizinosaurus: [12, 13], dilophosaurus: [12, 13], brachiosaurus: [31, 34], pteranodon: [15, 56],
+};
+const CROUCH_DOWN_TICKS = 3;
+
+/** 아래를 눌러 앉아 있거나, 앉은 채 막은 반동 중인지. */
+export const isCrouched = (fighter: Fighter): boolean =>
+  fighter.onGround && (fighter.state === 'crouch' || (fighter.state === 'guard' && fighter.guardCrouching));
+
+export const crouchFrame = (id: string, tick: number): number => CROUCH_FRAMES[id][tick < CROUCH_DOWN_TICKS ? 0 : 1];
+
 /** 캐릭터 하나의 재생 시계. 상태·공격이 바뀌면 처음부터. 피격은 HP가 줄 때 다시 시작. */
 export class SpriteClock {
   private key = '';
@@ -286,7 +300,9 @@ export class SpriteClock {
   private air = 0;
   /** 넘어진 뒤 흐른 틱. 넘어지지 않았으면 -1. */
   fallenTick = -1;
-  reset(): void { this.key = ''; this.age = 0; this.health = null; this.air = 0; this.fallenTick = -1; }
+  /** 앉은 뒤 흐른 틱. 앉지 않았으면 -1. */
+  crouchTick = -1;
+  reset(): void { this.crouchTick = -1; this.key = ''; this.age = 0; this.health = null; this.air = 0; this.fallenTick = -1; }
 
   step(fighter: Fighter, frozen: boolean): void {
     const state = spriteStateFor(fighter);
@@ -298,6 +314,8 @@ export class SpriteClock {
     if (this.fallenTick >= 0 && fighter.state === 'down') this.age = Math.max(this.age, FALLEN_ON_BACK_TICK);
     if (fighter.state !== 'fallen') this.fallenTick = -1;
     else if (this.fallenTick < 0 || !frozen) this.fallenTick++;
+    if (!isCrouched(fighter)) this.crouchTick = -1;
+    else if (this.crouchTick < 0 || !frozen) this.crouchTick++;
     if (!frozen) this.air = fighter.onGround ? 0 : this.air + 1;
     if (fighter.onGround) this.air = 0;
     this.health = fighter.health;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KEYBOARD_BINDINGS, bindingKeyFor, buildKeyboardBindings, keyCodeLabel } from './bindings';
+import { GAMEPAD_BUTTONS, KEYBOARD_BINDINGS, bindingKeyFor, buildKeyboardBindings, keyCodeLabel } from './bindings';
 
 describe('키 재지정 매핑 (프롬프트 6)', () => {
   it('저장 키는 플레이어 번호와 동작을 합쳐 만든다', () => {
@@ -40,5 +40,19 @@ describe('키 이름 표시', () => {
     expect(keyCodeLabel('ArrowLeft')).toBe('←');
     expect(keyCodeLabel('NumpadEnter')).toBe('Num Enter');
     expect(keyCodeLabel('Escape')).toBe('Esc');
+  });
+});
+
+describe('전투 단추 네 개', () => {
+  it('약·강·특수·잡기가 두 플레이어 모두 서로 다른 키이고 화면 이름이 있다', () => {
+    const keys = KEYBOARD_BINDINGS.flatMap((b) => [b.light, b.heavy, b.special, b.grab, b.left, b.right, b.up, b.down].flat());
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(KEYBOARD_BINDINGS.map((b) => [b.light, b.heavy, b.special, b.grab].map(([code]) => keyCodeLabel(code)).join('')))
+      .toEqual(['FGHT', "L;'P"]);
+  });
+
+  it('패드의 얼굴 버튼 네 개에 하나씩 놓인다', () => {
+    const pad = [GAMEPAD_BUTTONS.light, GAMEPAD_BUTTONS.heavy, GAMEPAD_BUTTONS.special, GAMEPAD_BUTTONS.grab];
+    expect([...pad].sort()).toEqual([0, 1, 2, 3]);
   });
 });

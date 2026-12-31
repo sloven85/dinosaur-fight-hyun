@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
-  ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, fallenFrame, fallenStep, clipTicks, parseSpriteManifest,
+  ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, crouchFrame, fallenFrame, fallenStep, clipTicks, parseSpriteManifest,
   sampleFighter, sampleSpriteClip, spriteStateFor,
 } from './SpeciesSprite';
 import type { Fighter } from '../../combat/Fighter';
@@ -82,6 +83,22 @@ describe('상태 → 클립 매핑', () => {
     });
     expect(SPRITE_STATES).toHaveLength(10);
     expect(Object.keys(STATE_LABELS).sort()).toEqual([...SPRITE_STATES].sort());
+  });
+
+  it('아래를 누르면 12종 모두 서 있을 때보다 낮은 그림으로 앉고, 떼면 바로 선다', () => {
+    const folders = JSON.parse(readFileSync('dev-art/species/index.json', 'utf8')).species as Record<string, { character: string }>;
+    for (const [folder, { character }] of Object.entries(folders)) {
+      const { frames } = JSON.parse(readFileSync(`dev-art/species/${folder}/duel.json`, 'utf8')) as { frames: Array<{ h: number; anchor: { y: number } }> };
+      const down = frames[crouchFrame(character, 9)];
+      expect(down.h / frames[0].h, folder).toBeLessThan(0.95);
+      for (const tick of [0, 9]) expect(frames[crouchFrame(character, tick)].anchor.y).toBe(frames[crouchFrame(character, tick)].h);
+    }
+    const clock = new SpriteClock();
+    const at = (state: string) => fighter({ state, onGround: true } as never);
+    for (let i = 0; i < 5; i++) clock.step(at('crouch'), false);
+    expect(clock.crouchTick).toBe(4);
+    clock.step(at('idle'), false);
+    expect(clock.crouchTick).toBe(-1);
   });
 
   it('전투 상태가 계약대로 클립에 대응한다', () => {

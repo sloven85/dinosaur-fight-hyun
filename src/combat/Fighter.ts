@@ -52,6 +52,8 @@ let nextAttackId = 1;
 /** 몸통 판정 폭 비율(디자인 높이 대비). */
 const BODY_WIDTH_RATIO = 0.62;
 const CROUCH_HEIGHT_RATIO = 0.75;
+/** 잡기 단추를 미리 눌러 둘 수 있는 프레임. */
+const GRAB_BUFFER = 8;
 
 /** 일어난 뒤 잠깐 무적(넘어뜨리기 후 바로 다시 맞지 않게). */
 const GET_UP_INVULN_FRAMES = 30;
@@ -468,6 +470,7 @@ export class Fighter {
   /** 도움 설정: 높이와 상관없이 막는다(Match가 1P에만 켠다). */
   guardAll = false;
   /** 막은 순간의 자세(반동 동안 유지). */
+  private grabBuffer = 0;
   private guardHeldKind: 'stand' | 'crouch' = 'stand';
 
   /**
@@ -543,6 +546,7 @@ export class Fighter {
     }
 
     if (this.duel && input.isPressed(this.player, 'up')) this.jumpBuffer = 5;
+    if (this.duel && input.isPressed(this.player, 'grab')) this.grabBuffer = GRAB_BUFFER;
     if (this.punishFrames > 0) this.punishFrames--;
     if (this.comboFrames > 0) this.comboFrames--;
     // 연속기는 공격이 나간 뒤 아무 때나 눌러 두면 맞는 순간 이어진다.
@@ -936,6 +940,16 @@ export class Fighter {
     if (motion.defer || motion.launch) { this.jumpBuffer = 0; this.inputUp = false; }
     if (motion.jump) this.inputUp = true;
     if (this.chord && !input.isHeld(this.player, this.chord.first)) this.chord = null;
+    // 잡기 단추: 아래+약+강과 같은 기술. 조금 일찍 눌러도 움직일 수 있게 되는 순간 나간다.
+    if (this.grabBuffer > 0) {
+      this.grabBuffer--;
+      if (free) {
+        this.grabBuffer = this.lastTapDir = 0;
+        this.bufferAttack('heavy');
+        this.command = 'grab';
+        return true;
+      }
+    }
     if (special || (!light && !heavy)) return false;
     if (invalid && light && heavy) return true;
     const a = this.attack, first = this.chord;

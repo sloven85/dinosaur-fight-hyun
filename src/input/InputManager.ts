@@ -27,6 +27,7 @@ const PREVENT_DEFAULT_CODES = new Set([
   'ArrowRight',
   'Space',
   'Tab',
+  'Quote', // 파이어폭스의 빠른 찾기
   'F3',
 ]);
 

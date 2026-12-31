@@ -74,6 +74,26 @@ it.each(CHARACTERS.map(c => c.id))('%s: 양쪽 플레이어·방향별 공통기
   }
 });
 
+it('잡기 단추: 혼자 눌러도 잡고, 조금 일찍 눌러도 움직일 수 있을 때 나간다', () => {
+  for (const player of [0,1]) {
+    const m = duel(), tick = controller(m, player);
+    tick('grab');
+    expect(m.fighters[player].attack?.move.id).toBe('grab');
+    let held = false;
+    for (let i=0;i<60;i++) { tick('grab'); held ||= m.fighters[1-player].heldBy === m.fighters[player]; }
+    expect(held).toBe(true);
+    expect(m.fighters[1-player].health).toBeLessThan(m.fighters[1-player].maxHealth);
+  }
+  const m = duel(undefined, undefined, 1, 400), tick = controller(m);
+  tick('light');
+  const total = m.p1.attack!.move.script!.frames;
+  while (m.p1.attack!.frame < total - 5) tick();
+  tick('grab');
+  expect(m.p1.attack?.move.id).not.toBe('grab');
+  for (let i=0;i<8;i++) tick();
+  expect(m.p1.attack?.move.id).toBe('grab');
+});
+
 it('헛잡기와 버튼 유지: 다른 공격으로 바뀌거나 재발동하지 않는다', () => {
   const m = duel(undefined, undefined, 1, 200), tick = controller(m);
   for (let i=0;i<65;i++) {

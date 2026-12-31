@@ -4,7 +4,7 @@ import {contactWindows} from '../../combat/contactBeat';
 import {sampleChannel,sampleFace} from '../../combat/moveScript';
 import type {MoveData} from '../../combat/types';
 import {PIXEL_ART_SCALE as S} from './PixelBackground';
-import type {SpriteAssets,SpriteFrame} from './SpeciesSprite';
+import {isCrouched,type SpriteAssets,type SpriteFrame} from './SpeciesSprite';
 import {uniqueTips} from './UniqueTips';
 
 export interface Pose {assets:SpriteAssets;frame:SpriteFrame;x:number;y:number;dir?:1|-1;lean?:number;sole?:number;u?:number;v?:number}
@@ -126,7 +126,8 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   if(art?.windup&&t<h.from)p.frame=frames[art.windup[Math.min(art.windup.length-1,Math.floor(t*art.windup.length/h.from))]];
   const jaw=a.data.id==='tyrannosaurus'&&kind!==2&&!cmd&&!art&&p.assets.bite;
   const hurt=d.hurtbox();
-  const near=target.assets.manifest.frames[target.assets.manifest.clips.idle.frames[0]];
+  // 앉은 상대는 앉은 그림의 키에 맞춰 겨눈다. 서 있는 키로 겨누면 머리 위로 지나간다.
+  const near=isCrouched(d)?target.frame:target.assets.manifest.frames[target.assets.manifest.clips.idle.frames[0]];
   const low=d.recovering&&d.attack?.move.id==='grab';
   const desired=clamp(Math.min((a.y-hurt.top)/S-7,near.anchor.y-14,low?48:75),42,101);
   if(jaw){

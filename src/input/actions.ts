@@ -7,6 +7,7 @@ export const ACTIONS = [
   'light',
   'heavy',
   'special',
+  'grab',
   'confirm',
   'cancel',
   'pause',

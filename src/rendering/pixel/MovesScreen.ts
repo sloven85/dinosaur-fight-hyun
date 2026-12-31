@@ -13,11 +13,12 @@ const W = 640;
 const H = 360;
 const CARD_W = 300;
 
-type Button = 'light' | 'heavy' | 'special';
+type Button = 'light' | 'heavy' | 'special' | 'grab';
 const BUTTONS: Record<Button, { label: string; fill: string; top: string }> = {
   light: { label: '약', fill: '#2f78b8', top: '#7cc4f0' },
   heavy: { label: '강', fill: '#c8482f', top: '#f59a6a' },
   special: { label: '특', fill: '#7a4ab8', top: '#c49af0' },
+  grab: { label: '잡', fill: '#3f8a4a', top: '#9ad88a' },
 };
 
 /** 표에 싣는 3단 연속기(쉬운 것부터). */
@@ -39,6 +40,7 @@ export function moveRows(id: string): MoveRow[] {
       name: comboName(id, route),
     })),
     { buttons: ['special'], name: getMove(getCharacter(id).moves.special).name },
+    { buttons: ['grab'], name: '붙잡아 던지기' },
   ];
 }
 
@@ -72,13 +74,13 @@ function card(g: CanvasRenderingContext2D, view: MovesView, player: 0 | 1, id: s
     chip(g, button, keyX, 90);
     const label = keyCodeLabel(binding[button][0] ?? '');
     text(g, label, keyX + 26, 95, { size: 11, color: DOT.white });
-    keyX += Math.max(56, 26 + dotTextWidth(label, 11) + 10);
+    keyX += Math.max(48, 26 + dotTextWidth(label, 11) + 10);
   }
 
   box(g, x + 10, 124, CARD_W - 20, 1, DOT.stone);
   moveRows(id).forEach((row, i) => {
-    const y = 131 + i * 28;
-    if (i % 2 === 0) box(g, x + 6, y - 3, CARD_W - 12, 26, DOT.shade);
+    const y = 130 + i * 25;
+    if (i % 2 === 0) box(g, x + 6, y - 3, CARD_W - 12, 25, DOT.shade);
     row.buttons.forEach((button, k) => chip(g, button, x + 12 + k * 26, y));
     text(g, row.name, x + 100, y + 3, { size: 14, color: i === 4 ? DOT.gold : DOT.white });
   });
