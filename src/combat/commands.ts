@@ -13,14 +13,16 @@ export class RisingInput {
   read(side: number, dir: number, heavy: boolean, cancel: boolean) {
     const sequence = [2, 3, 6, 9, 8];
     const pending = this.index >= 4;
-    if (cancel || side !== this.side || ++this.age > 28 || ++this.dwell > (pending ? 5 : 10)) {
+    if (cancel || side !== this.side || ++this.age > 48 || ++this.dwell > (pending ? 8 : 16)) {
       this.reset();
       this.side = side;
       if (pending || cancel) return { jump: pending && !cancel };
     }
-    if (dir === sequence[this.index]) {
+    // 대각선(3, 9)은 건너뛰어도 된다.
+    const skip = (this.index === 1 && dir === 6) || (this.index === 3 && dir === 8) ? 1 : 0;
+    if (dir === sequence[this.index + skip]) {
       if (!this.index) this.age = 0;
-      this.index++;
+      this.index += 1 + skip;
       this.dwell = 0;
     } else if (dir !== sequence[this.index - 1] && !(this.index === 5 && dir === 5)) {
       this.reset();

@@ -7,8 +7,12 @@ import {
   GLIDE_MAX_FRAMES,
   GRAVITY,
   HITBOX_OVERSHOOT,
+  ATTACK_BUFFER_FRAMES,
+  CHORD_FRAMES,
   COMBO_FALL_DELAY,
   COMBO_RELEASE_STUN,
+  COMBO_WINDOW,
+  DUEL_BUFFER_FRAMES,
   COMBO_SPECIAL_SCALE,
   CONSECUTIVE_HIT_LIMIT,
   INPUT_BUFFER_FRAMES,
@@ -55,7 +59,9 @@ let nextAttackId = 1;
 const BODY_WIDTH_RATIO = 0.62;
 const CROUCH_HEIGHT_RATIO = 0.75;
 /** 잡기 단추를 미리 눌러 둘 수 있는 프레임. */
-const GRAB_BUFFER = 8;
+const GRAB_BUFFER = 12;
+/** 다음 단이 닿을 때까지 상대를 맞은 자세로 붙드는 시간. */
+const COMBO_HOLD = 14;
 /** 막기를 새로 누른 뒤 이 프레임 안에 맞으면 '딱 막기'. 도움 설정이면 더 넉넉하다. */
 const PERFECT_WINDOW = 6;
 const PERFECT_WINDOW_ASSIST = 10;
@@ -242,7 +248,7 @@ export class Fighter {
   comboFrames = 0;
   /** 연속기 첫 강공격의 넘어뜨리기·띄우기. 다음 단으로 이어지지 않을 때만 터진다. */
   deferredFall: { launch?: { vx: number; vy: number }; knockdown: number; frames: number } | null = null;
-  private comboQueue: AttackKind | null = null;
+  private comboQueue: AttackKind[] = [];
   private combos: ComboSet | null = null;
   private jumpBuffer = 0;
   private readonly rising = new RisingInput();
@@ -280,7 +286,7 @@ export class Fighter {
     const a = this.attack;
     if (!a?.combo || this.state !== 'attack' || a.confirmedAt === undefined || isFinisher(a.combo)) return [];
     // 첫 강공격은 상대가 넘어지기 전에만 이어진다.
-    if (a.frame - a.confirmedAt >= (a.combo === 'H' ? COMBO_FALL_DELAY - 1 : 8)) return [];
+    if (a.frame - a.confirmedAt >= this.comboWindow(a.combo)) return [];
     const set = this.comboSet();
     const next: AttackKind[] = [];
     if (`${a.combo}L` in set) next.push('light');
@@ -289,26 +295,42 @@ export class Fighter {
     return next;
   }
 
+  private comboWindow(combo: string): number {
+    if (combo === 'H') return COMBO_FALL_DELAY - 1;
+    // 프테라는 맞힌 뒤 곧 날아오르므로 조금 짧다.
+    return combo === 'L' && this.data.id === 'pteranodon' ? 12 : COMBO_WINDOW;
+  }
+
   private comboSet(): ComboSet {
     return this.combos ??= comboMoves(this.data.id, this.moves, this.hurtFront, this.bodyFront);
   }
 
   /** 기억해 둔 단추로 다음 단을 시작한다. */
   private tryCombo(): boolean {
-    const a = this.attack, kind = this.comboQueue, opp = this.opponent;
-    if (!a?.combo || !kind || !opp || !this.comboOptions.includes(kind)) return false;
+    const a = this.attack, opp = this.opponent, options = this.comboOptions;
+    if (!a?.combo || !opp || !options.length) return false;
+    // 이 길에 없는 단추는 건너뛰고, 그 뒤에 누른 것을 본다.
+    while (this.comboQueue.length && !options.includes(this.comboQueue[0])) this.comboQueue.shift();
+    const kind = this.comboQueue.shift();
+    if (!kind) return false;
     const route = a.combo + (kind === 'light' ? 'L' : 'H');
     if (this.holding) {
       opp.y = 0;
       opp.hitstunFrames = COMBO_RELEASE_STUN;
     }
+    const rest = this.comboQueue;
     this.endAttack();
-    this.comboQueue = this.frozenAttack = this.bufferedAttack = null;
+    this.comboQueue = kind === 'special' ? [] : rest;
+    this.frozenAttack = this.bufferedAttack = null;
+    // 늦게 이어도 다음 타가 닿을 때까지는 맞은 자세로 붙들어 둔다.
+    if (opp.state === 'hit' && kind !== 'special') opp.hitstunFrames = Math.max(opp.hitstunFrames, COMBO_HOLD);
     this.facing = opp.x >= this.x ? 1 : -1;
     opp.deferredFall = null;
     // 크게 밀어내는 공격도, 이어 누르면 닿는 거리에 붙들어 둔다.
     if (this.data.id === 'ankylosaurus' && a.combo === 'L') opp.kbPerFrame *= 0.5;
     if (this.data.id === 'pachycephalosaurus' && a.combo === 'H') opp.kbPerFrame *= 0.45;
+    // 끝거리에서 맞혔으면 더 밀려나지 않게 해서 다음 타가 닿게 한다.
+    if (Math.abs(opp.x - this.x) - this.hurtFront - opp.hurtFront > 60) opp.kbPerFrame *= 0.25;
     opp.splat = false;
     // 연속기 도중에 보호 무적이 끼어들어 다음 단이 헛나가지 않게 한다. 다음 첫 타에서 다시 걸린다.
     if (opp.invulnFrames > 0) {
@@ -348,7 +370,8 @@ export class Fighter {
 
   /** Terminal poses must never inherit an attack, hold, guard, or recoil deformation. */
   finishRound(state: 'down' | 'victory'): void {
-    this.deferredFall = this.comboQueue = null;
+    this.deferredFall = null;
+    this.comboQueue = [];
     this.frozenAttack = null;
     this.frozenAge = 0;
     this.releaseHold();
@@ -539,7 +562,8 @@ export class Fighter {
   stagger(direction: 1 | -1, push: number, frames = STAGGER_FRAMES): void {
     this.releaseHold();
     this.endAttack();
-    this.comboQueue = this.frozenAttack = this.bufferedAttack = null;
+    this.comboQueue = [];
+    this.frozenAttack = this.bufferedAttack = null;
     this.deferredFall = null;
     this.state = 'hit';
     this.hitstunFrames = frames;
@@ -642,7 +666,10 @@ export class Fighter {
     // 연속기는 공격이 나간 뒤 아무 때나 눌러 두면 맞는 순간 이어진다.
     if (this.state === 'attack' && this.attack?.combo) {
       for (const kind of ['light', 'heavy', 'special'] as const) {
-        if (input.isPressed(this.player, kind)) this.comboQueue = kind;
+        if (!input.isPressed(this.player, kind)) continue;
+        // 누른 차례대로 기억한다. 세 단을 채우고도 남는 단추는 버린다.
+        if (kind === 'special') this.comboQueue = ['special'];
+        else if (this.attack.combo.length + this.comboQueue.length < 3) this.comboQueue.push(kind);
       }
     }
 
@@ -661,7 +688,7 @@ export class Fighter {
 
     // Count only non-stop frames, including held frames. A later hitstop pauses
     // this age but never renews an old press; only a new press starts a new age.
-    if (this.impactTiming && this.frozenAttack && ++this.frozenAge > 8) {
+    if (this.impactTiming && this.frozenAttack && ++this.frozenAge > (this.duel ? this.bufferTime : 8)) {
       this.frozenAttack = null;
     }
 
@@ -973,7 +1000,8 @@ export class Fighter {
     this.guardAge = Infinity;
     this.guardFresh = this.guardKeyHeld = this.shoveWanted = false;
     this.comboHits = this.comboFrames = 0;
-    this.comboQueue = this.deferredFall = null;
+    this.deferredFall = null;
+    this.comboQueue = [];
     this.rising.reset();
     this.chord = null;
     this.punishFrames = 0;
@@ -1043,7 +1071,7 @@ export class Fighter {
       this.startDash(-this.facing as 1 | -1);
       return true;
     }
-    if (id === 'pteranodon' && a.frame - a.confirmedAt >= 8) {
+    if (id === 'pteranodon' && a.frame - a.confirmedAt >= this.comboWindow('L')) {
       this.hop(-640, 16, -5);
       return true;
     }
@@ -1113,7 +1141,7 @@ export class Fighter {
     if (special || (!light && !heavy)) return false;
     if (invalid && light && heavy) return true;
     const a = this.attack, first = this.chord;
-    const overlap = first && a && first.id === a.attackId && first.side === this.facing && a.frame < 2
+    const overlap = first && a && first.id === a.attackId && first.side === this.facing && a.frame < CHORD_FRAMES && a.confirmedAt === undefined
       && input.isHeld(this.player, first.first) && (first.first === 'light' ? heavy : light);
     // Never reinterpret a rejected chord as a buffered heavy (including on block).
     if (!free && !overlap) return light && heavy;
@@ -1170,7 +1198,11 @@ export class Fighter {
 
   private bufferAttack(kind: AttackKind): void {
     this.bufferedAttack = kind;
-    this.bufferFrames = INPUT_BUFFER_FRAMES;
+    this.bufferFrames = this.duel ? this.bufferTime : INPUT_BUFFER_FRAMES;
+  }
+
+  private get bufferTime(): number {
+    return this.state === 'attack' ? ATTACK_BUFFER_FRAMES : DUEL_BUFFER_FRAMES;
   }
 
   private tickBuffer(): void {
@@ -1203,7 +1235,7 @@ export class Fighter {
     this.dashFrames = 0;
     this.startMove(move);
     if (feint) this.attack!.feint = true;
-    this.comboQueue = null;
+    this.comboQueue = [];
     if (!command && !feint && kind !== 'special' && this.onGround && this.comboFighter) this.attack!.combo = kind === 'light' ? 'L' : 'H';
     this.bufferedAttack = null;
     if (kind === 'special') this.meter -= move.meterCost;
