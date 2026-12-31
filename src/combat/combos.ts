@@ -127,12 +127,12 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
   triceratops: {
     LL: { ...STEP.LL, name: '낮게 찌르기', look: 'stab', poses: [22, 23, 24, 24, 25, 25, 24, 22], tip: [74, -48] },
     LH: { ...STEP.LH, name: '뿔 치켜들기', look: 'rise', poses: HEAVY, tip: [74, -87] },
-    HH: { ...STEP.HH, name: '어깨로 받기', look: 'push', poses: LUNGE, tip: [76, -75], damage: 11 },
+    HH: { ...STEP.HH, name: '어깨로 받기', look: 'push', poses: LUNGE, tip: [76, -75], damage: 5 },
     LLL: { ...STEP.LLL, name: '프릴로 밀치기', look: 'push', poses: LIGHT, tip: [66, -64], push: 220, events: [dust(6)] },
     LLH: { ...STEP.LLH, name: '세 뿔 찌르기', look: 'stab', poses: [22, 23, 24, 24, 25, 25, 24, 22], tip: [74, -48] },
     LHH: { ...STEP.LHH, name: '뿔로 걷어올리기', look: 'rise', poses: [24, 25, 25, 25, 26, 27, 28, 29], tip: [74, -87], events: [dust(11)] },
-    HHL: { ...STEP.HHL, name: '짧은 돌진', look: 'dash', poses: [31, 33, 34, 34, 18, 35, 36, 37], tip: [66, -64], drive: 140, damage: 14, push: 150, events: [dust(2)] },
-    HHH: { ...STEP.HHH, name: '앞발 들어 내려찍기', look: 'slam', poses: [26, 27, 28, 27, 25, 25, 24, 22], tip: [74, -48], windup: [24, 26, 27, 28, 28, 27], damage: 21, events: [dust(24, 1.6), shake(24, 1)] },
+    HHL: { ...STEP.HHL, name: '짧은 돌진', look: 'dash', poses: [31, 33, 34, 34, 18, 35, 36, 37], tip: [66, -64], drive: 140, damage: 8, push: 150, events: [dust(2)] },
+    HHH: { ...STEP.HHH, name: '앞발 들어 내려찍기', look: 'slam', poses: [26, 27, 28, 27, 25, 25, 24, 22], tip: [74, -48], windup: [24, 26, 27, 28, 28, 27], damage: 13, events: [dust(24, 1.6), shake(24, 1)] },
   },
   spinosaurus: {
     LL: { ...STEP.LL, name: '긴 주둥이 물기', look: 'bite', poses: LUNGE, tip: [93, -61] },
