@@ -31,6 +31,8 @@ export const BANNER_LIFE = 56;
 
 interface Trail { x: number; y: number; dir: 1 | -1; look: ComboLook; size: number; inks: readonly string[]; ground: number; age: number }
 interface Count { x: number; y: number; n: number; age: number }
+/** 막던 쪽이 뒤집은 순간 머리 위에 뜨는 말. */
+interface Tag { x: number; y: number; word: string; ink: string; age: number }
 interface Banner { name: string; ink: string; big: boolean; fromLeft: boolean; age: number }
 
 /** 연타 숫자의 글자 크기(아트 px). 많이 이을수록 커진다. */
@@ -39,17 +41,20 @@ export const countSize = (n: number): number => Math.min(30, 14 + (n - 2) * 5);
 export class ComboShow {
   private trails: Trail[] = [];
   private readonly counts = new Map<number, Count>();
+  private readonly tags = new Map<number, Tag>();
   private banner: Banner | null = null;
 
   clear(): void {
     this.trails = [];
     this.counts.clear();
+    this.tags.clear();
     this.banner = null;
   }
 
   tick(): void {
     this.trails = this.trails.filter((t) => ++t.age < TRAIL_LIFE);
     for (const [player, c] of this.counts) if (++c.age >= COUNT_LIFE) this.counts.delete(player);
+    for (const [player, tag] of this.tags) if (++tag.age >= COUNT_LIFE) this.tags.delete(player);
     if (this.banner && ++this.banner.age >= BANNER_LIFE) this.banner = null;
   }
 
@@ -58,7 +63,18 @@ export class ComboShow {
     return this.banner?.name;
   }
 
+  /** 머리 위에 떠 있는 말(테스트·접근용). */
+  tagOf(player: number): string | undefined {
+    return this.tags.get(player)?.word;
+  }
+
   add(e: MatchEvent, ground: number, contact?: { x: number; y: number }): void {
+    if (e.perfect || e.type === 'shove') {
+      // 막은 쪽 몸 위에 띄운다.
+      this.tags.set(e.player, { x: e.x + (e.perfect ? e.direction : -e.direction) * 90, y: Math.max(COUNT_TOP, ground + Math.min(-300, e.y * 1.8)),
+        word: e.perfect ? '딱 막기!' : '밀쳐내기!', ink: e.perfect ? '#89eaff' : '#ffdf46', age: 0 });
+      return;
+    }
     if (e.type !== 'hit') return;
     const x = contact?.x ?? e.dot?.x ?? e.x, y = ground + (contact?.y ?? e.dot?.y ?? e.y);
     if ((e.streak ?? 0) > 1) {
@@ -87,6 +103,15 @@ export class ComboShow {
       g.globalAlpha = Math.min(1, (COUNT_LIFE - c.age) / 8);
       const size = countSize(c.n) + pop * 2;
       rimText(g, `${c.n}연타!`, 0, -Math.round(rise) - size, size, COUNT_INKS[Math.min(COUNT_INKS.length - 1, c.n - 2)]);
+      g.restore();
+    }
+    for (const t of this.tags.values()) {
+      const pop = t.age < 4 ? 4 - t.age : 0;
+      g.save();
+      g.translate(Math.round(t.x / S) * S, Math.round(t.y / S) * S);
+      g.scale(S, S);
+      g.globalAlpha = Math.min(1, (COUNT_LIFE - t.age) / 8);
+      rimText(g, t.word, 0, -Math.round(Math.min(10, t.age / 3)) - 17, 17 + pop * 2, t.ink);
       g.restore();
     }
   }

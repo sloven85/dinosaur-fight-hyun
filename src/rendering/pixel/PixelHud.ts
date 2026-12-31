@@ -10,7 +10,7 @@
  *  - 게이지가 꽉 차면 '특수기 준비' 문구를 게이지 옆에 쓴다.
  */
 import type { Fighter } from '../../combat/Fighter';
-import { MAX_METER, ROUNDS_TO_WIN } from '../../core/constants';
+import { MAX_METER, ROUNDS_TO_WIN, SHOVE_COST } from '../../core/constants';
 import { EMOTION_LABELS, emotionFor, type Emotion } from '../../combat/emotion';
 import type { DotSpritesApi } from './DotSprites';
 import { DOT, DOT_K_BATTLE, box, dither, dotTextHeight, inDotGrid, outline, panel, text, textCenter } from './PixelStyle';
@@ -178,11 +178,13 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, height:
       const meterW = 70;
       const ready = fighter.meter >= MAX_METER;
       blockBar(c, edge(mirrored, 5, meterW), 15, meterW, 6, fighter.meter / MAX_METER, ready ? DOT.gold : DOT.moss, mirrored);
+      // 절반 눈금: 여기까지 차면 막는 중에 밀쳐낼 수 있다.
+      box(c, edge(mirrored, 5, meterW) + meterW / 2 - 1, 14, 2, 8, fighter.meter >= SHOVE_COST ? DOT.white : DOT.stone);
 
       // 라운드 점: 0승에서도 보이는 점.
       roundPips(c, fighter.roundWins, mirrored);
       const guard = fighter.state === 'guard';
-      const label = fighter.punishFrames ? '반격!' : guard ? '가드'
+      const label = fighter.punishFrames ? '반격!' : fighter.shoveFrames ? '밀쳐내기' : guard ? '가드'
         : fighter.throwGrace ? '잡기 방어' : fighter.specialFlashFrames && !ready ? '게이지 부족' : '';
       if (label) {
         box(c, edge(mirrored, 80, 64), 12, 64, 12, DOT.ink);
