@@ -363,7 +363,7 @@ export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): v
     title(c, name, 26, 231, 38, picked.locked ? DOT.dim : DOT.gold, { rim: 0, two: picked.locked ? undefined : DOT.goldDark });
     if (picked.locked) {
       drawLock(c, nameW + 40, 230);
-      text(c, secret ? '숨은 경기장! 아케이드 엔딩을 보면 열려요' : '아케이드에서 이 경기장 상대를 이기면 열려요', nameW + 62, 226, { size: 13, color: DOT.white });
+      text(c, secret ? '숨은 경기장! 스토리 모드 엔딩을 보면 열려요' : '스토리 모드에서 이 경기장 상대를 이기면 열려요', nameW + 62, 226, { size: 13, color: DOT.white });
     }
 
     box(c, 0, 268, W, H - 268, DOT.ink);
