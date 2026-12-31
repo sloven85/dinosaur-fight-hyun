@@ -68,6 +68,10 @@ export interface AttackInstance {
   combo?: string;
   /** 연속기 끝에 쓴 특수기의 피해 배율. */
   scale?: number;
+  /** 딜로포: 치는 척만 하는 약공격. */
+  feint?: boolean;
+  /** 트리케라: 이 약공격으로 이미 한 대 버텼다. */
+  braced?: boolean;
   readonly move: MoveData;
   readonly attackId: number;
   frame: number;

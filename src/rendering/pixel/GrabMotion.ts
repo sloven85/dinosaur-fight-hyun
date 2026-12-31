@@ -1,5 +1,5 @@
 import type { Fighter } from '../../combat/Fighter';
-import { GRAB_CATCH, GRAB_THROW } from '../../combat/grabs';
+import { GRAB_CATCH, GRAB_THROW, GRABS, throwFrame } from '../../combat/grabs';
 import { GRAVITY } from '../../core/constants';
 import type { Pose } from './DuelMotion';
 import { PIXEL_ART_SCALE as S, PIXEL_VIEW_W } from './PixelBackground';
@@ -154,7 +154,8 @@ export function grabPose(a: Fighter, d: Fighter, p: Pose, target: Pose): { x: nu
     if (a.data.id === 'tyrannosaurus') { p.lean = p.sole = 0; jaw(a, p, [attack.frame < 2 ? 0 : attack.frame < 12 ? 1 : 6, 3]); }
     return;
   }
-  const beats = BEATS[a.data.id], u = attack.frame - GRAB_CATCH;
+  const beats = BEATS[a.data.id], quick = (GRAB_THROW - GRAB_CATCH) / (throwFrame(GRABS[a.data.id]) - GRAB_CATCH),
+    u = (attack.frame - GRAB_CATCH) * quick;
   const index = Math.max(0, beats.filter(b => u >= b.u).length - 1), beat = beats[index], before = beats[index - 1];
   p.lean = p.sole = 0;
   const up = smooth((u - beat.u) / 5);
