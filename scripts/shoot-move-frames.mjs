@@ -64,7 +64,7 @@ await send('Page.navigate', { url: URL });
 await waitScene('title', 30000);
 await key('KeyF');                       // 제목 → 모드
 await waitScene('mode');
-await key('ArrowDown');                  // 2인 대전(상대가 가만히 있는다)
+await key('ArrowDown'); await key('ArrowDown');                  // 2인 대전(상대가 가만히 있는다)
 await key('KeyF');
 await waitScene('character');
 for (let i = 0; i < speciesIdx; i++) await key('KeyD');

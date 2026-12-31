@@ -2,16 +2,18 @@ import type { GameMode } from '../core/session';
 import { BaseScene } from './BaseScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
 import { TitleScene } from './TitleScene';
+import { openArcade } from './arcadeFlow';
 import { moveListIndex } from '../ui/menu';
 import { drawModeScreen } from '../rendering/pixel/PixelScreens';
 
 interface ModeOption {
-  id: GameMode;
+  id: GameMode | 'arcade';
   label: string;
   hint: string;
 }
 
 const OPTIONS: ModeOption[] = [
+  { id: 'arcade', label: '아케이드', hint: '이야기를 따라 싸우고 새 공룡과 경기장을 엽니다' },
   { id: 'cpu', label: '1인 대전', hint: '2P는 컴퓨터가 조종합니다' },
   { id: 'versus', label: '2인 대전', hint: '한 기기에서 두 사람이 겨룹니다' },
 ];
@@ -31,7 +33,13 @@ export class ModeScene extends BaseScene {
     if (input.anyPressed('up')) this.index = moveListIndex(this.index, OPTIONS.length, -1);
     if (input.anyPressed('down')) this.index = moveListIndex(this.index, OPTIONS.length, 1);
     if (input.anyPressed('confirm')) {
-      this.context.session.mode = OPTIONS[this.index].id;
+      const { id } = OPTIONS[this.index];
+      if (id === 'arcade') {
+        openArcade(this.context);
+        return;
+      }
+      this.context.session.mode = id;
+      this.context.session.arcade = null;
       this.context.setScene(new CharacterSelectScene());
     }
   }

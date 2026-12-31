@@ -8,6 +8,7 @@ import type { CharacterAssets } from '../rendering/CharacterAssets';
 import { SPECIES_VOICE, bgmForStage, sfxIdForEvent } from '../audio/tracks';
 import { BaseScene } from './BaseScene';
 import { guideKeys } from './guideKeys';
+import { currentStrength, winFight } from './arcadeFlow';
 import { ResultScene } from './ResultScene';
 import { drawText, fillRoundRect } from '../ui/draw';
 import { COLORS, FONTS } from '../ui/theme';
@@ -94,7 +95,7 @@ export class BattleScene extends BaseScene {
     this.prevPhase = '';
     this.finishFrames = 0;
     // 다시 하기를 눌러 새 경기를 시작할 때도 저장된 난이도·도움 설정을 그대로 다시 읽는다.
-    const options = { difficulty: settings.difficulty, assist: settings.assist, specialCutin: true, impactTiming: true, duel: true };
+    const options = { difficulty: settings.difficulty, ...currentStrength(context), assist: settings.assist, specialCutin: true, impactTiming: true, duel: true };
     this.match = this.characterAssets
       ? new Match(session.mode, session.characters, this.characterAssets, options)
       : new Match(session.mode, session.characters, undefined, options);
@@ -204,6 +205,12 @@ export class BattleScene extends BaseScene {
       this.onRoundFinished(stage.groundY);
     }
     if (this.match.phase === 'matchOver') {
+      const { arcade } = this.context.session;
+      if (arcade && this.match.matchWinner === 0) {
+        winFight(this.context);
+        return;
+      }
+      if (arcade) arcade.losses += 1;
       this.context.audio.playBgm('victory');
       this.context.setScene(new ResultScene(this.match.matchWinner, this.characterAssets));
       return;

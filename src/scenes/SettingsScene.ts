@@ -16,6 +16,7 @@ type RowKind =
   | 'vibration'
   | 'fullscreen'
   | 'keyGuide'
+  | 'unlockAll'
   | 'keys1'
   | 'keys2'
   | 'resetKeys'
@@ -34,6 +35,7 @@ const ROWS: Row[] = [
   { kind: 'vibration', label: '패드 진동' },
   { kind: 'fullscreen', label: '전체화면' },
   { kind: 'keyGuide', label: '싸울 때 키 안내' },
+  { kind: 'unlockAll', label: '공룡·경기장 모두 열기' },
   { kind: 'keys1', label: '1P 키 재지정' },
   { kind: 'keys2', label: '2P 키 재지정' },
   { kind: 'resetKeys', label: '키 재지정 초기화' },
@@ -104,6 +106,9 @@ export class SettingsScene extends BaseScene {
       case 'keyGuide':
         settings.update({ keyGuide: !settings.value.keyGuide });
         break;
+      case 'unlockAll':
+        settings.update({ unlockAll: !settings.value.unlockAll });
+        break;
       default:
         break;
     }
@@ -118,6 +123,7 @@ export class SettingsScene extends BaseScene {
       case 'vibration':
       case 'fullscreen':
       case 'keyGuide':
+      case 'unlockAll':
         this.adjust(kind, 1);
         break;
       case 'keys1':
@@ -242,6 +248,8 @@ export class SettingsScene extends BaseScene {
         return settings.fullscreen ? '켜짐' : '꺼짐';
       case 'keyGuide':
         return settings.keyGuide ? '켜짐' : '꺼짐';
+      case 'unlockAll':
+        return settings.unlockAll ? '켜짐' : '꺼짐';
       case 'keys1':
       case 'keys2':
         return '확인 ›';

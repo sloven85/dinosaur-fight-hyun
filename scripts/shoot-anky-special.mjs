@@ -50,7 +50,7 @@ await send('Page.navigate', { url: URL });
 await waitScene('title', 30000);
 await key('KeyF');
 await waitScene('mode');
-await key('ArrowDown');
+await key('ArrowDown'); await key('ArrowDown');
 await key('KeyF');
 await waitScene('character');
 for (let i = 0; i < 4; i++) await key('KeyD'); // 1P: 티라노 → 안킬로(2×6 격자 오른쪽 4칸)

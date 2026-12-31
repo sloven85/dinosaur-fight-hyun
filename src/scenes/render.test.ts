@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Match, MatchEvent } from '../combat/Match';
 import { AudioManager } from '../audio/AudioManager';
 import type { GameContext } from '../core/GameContext';
+import { ProgressStore } from '../core/progress';
 import { createSession } from '../core/session';
 import { SettingsStore } from '../core/settings';
 import type { AssetLoader } from '../rendering/AssetLoader';
@@ -71,6 +72,7 @@ function makeContext(): GameContext {
   return {
     input: fakeInput(),
     session: createSession(),
+    progress: new ProgressStore(null),
     assets: fakeAssets(),
     audio: new AudioManager('./', () => null),
     settings: new SettingsStore(null),

@@ -4,6 +4,7 @@ import { loadCharacterAssets, type CharacterAssets } from '../rendering/Characte
 import { BaseScene } from './BaseScene';
 import { guideKeys } from './guideKeys';
 import { BattleScene } from './BattleScene';
+import { ArcadeSelectScene } from './ArcadeSelectScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
 import { drawVsScreen } from '../rendering/pixel/PixelScreens';
 import { PixelBackground } from '../rendering/pixel/PixelBackground';
@@ -90,7 +91,7 @@ export class VsScene extends BaseScene {
     this.playCues(this.showTime, this.showTime + dt);
     this.showTime += dt;
     if (this.context.input.anyPressed('cancel')) {
-      this.context.setScene(new CharacterSelectScene());
+      this.context.setScene(this.context.session.arcade ? new ArcadeSelectScene() : new CharacterSelectScene());
       return;
     }
     if (this.loadFailed) {
@@ -126,7 +127,7 @@ export class VsScene extends BaseScene {
       background: this.backdrop ??= new PixelBackground(this.context.assets),
       time: this.showTime,
       status: this.loadFailed
-        ? '그림을 불러오지 못했습니다 · 확인: 다시 시도 · 취소: 캐릭터 선택'
+        ? '그림을 불러오지 못했습니다 · 확인: 다시 시도 · 취소: 뒤로'
         : this.characterAssets ? '확인 버튼으로 바로 시작' : '캐릭터 준비 중…',
     });
   }
