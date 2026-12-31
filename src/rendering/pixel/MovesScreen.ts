@@ -1,6 +1,7 @@
 import { comboName, type ComboRoute } from '../../combat/combos';
 import { getCharacter, getMove } from '../../data';
 import { GRABS } from '../../combat/grabs';
+import { TRAITS } from '../../combat/traits';
 import { buildKeyboardBindings, keyCodeLabel, type KeyMapping } from '../../input/bindings';
 import type { AssetLoader } from '../AssetLoader';
 import { dotSprites, PORTRAIT_SIZE } from './DotSprites';
@@ -25,9 +26,13 @@ const BUTTONS: Record<Button, { label: string; fill: string; top: string }> = {
 /** 표에 싣는 3단 연속기(쉬운 것부터). */
 export const TABLE_ROUTES: readonly ComboRoute[] = ['LLL', 'LLH', 'LHH', 'HHL', 'HHH'];
 
-/** 첫 공격이 평범한 타격이 아니라서 이어 누르는 법을 알려 줘야 하는 공룡. */
+/** 강공격이 평범한 한 대가 아닌 공룡의 한마디. */
 const TIPS: Record<string, string> = {
   tyrannosaurus: '강으로 물었으면 바로 이어 누르기!',
+  ankylosaurus: '강은 막기를 부숴요',
+  velociraptor: '강을 맞히면 뒤로 튕겨 나와요',
+  pachycephalosaurus: '강으로 벽에 부딪치면 어질어질',
+  pteranodon: '강을 맞히면 상대를 넘어 날아가요',
   stegosaurus: '강의 골판은 가까이서 맞혀야 이어져요',
 };
 
@@ -67,6 +72,8 @@ function card(g: CanvasRenderingContext2D, view: MovesView, player: 0 | 1, id: s
   const left = x + 88;
   text(g, `${player + 1}P`, left, 50, { size: 11, color });
   text(g, getCharacter(id).name, left, 66, { size: 14, color: DOT.gold });
+  const trait = TRAITS[id];
+  text(g, trait.tag, x + CARD_W - 12 - dotTextWidth(trait.tag, 11), 50, { size: 11, color: DOT.gold });
   // 지금 쓰는 키를 그대로 적는다(어른 설정에서 바꾼 키 포함).
   const binding = buildKeyboardBindings(view.keys)[player];
   let keyX = left;
@@ -79,13 +86,17 @@ function card(g: CanvasRenderingContext2D, view: MovesView, player: 0 | 1, id: s
 
   box(g, x + 10, 124, CARD_W - 20, 1, DOT.stone);
   moveRows(id).forEach((row, i) => {
-    const y = 130 + i * 25;
-    if (i % 2 === 0) box(g, x + 6, y - 3, CARD_W - 12, 25, DOT.shade);
+    const y = 128 + i * 22;
+    if (i % 2 === 0) box(g, x + 6, y - 1, CARD_W - 12, 22, DOT.shade);
     row.buttons.forEach((button, k) => chip(g, button, x + 12 + k * 26, y));
     text(g, row.name, x + 100, y + 3, { size: 14, color: i === 4 ? DOT.gold : DOT.white });
   });
+  ([['light', trait.light], ['grab', trait.grab]] as const).forEach(([button, line], i) => {
+    text(g, BUTTONS[button].label, x + 14, 285 + i * 13, { size: 11, color: BUTTONS[button].top });
+    text(g, line, x + 32, 285 + i * 13, { size: 11, color: DOT.white });
+  });
   const tip = TIPS[id];
-  if (tip) textCenter(g, tip, x + CARD_W / 2, 312, { size: 11, color: DOT.gold });
+  if (tip) textCenter(g, tip, x + CARD_W / 2, 317, { size: 11, color: DOT.gold });
 }
 
 export function drawMovesScreen(g: CanvasRenderingContext2D, view: MovesView): void {

@@ -30,7 +30,8 @@ import {
 } from '../core/settings';
 import type { GameMode } from '../core/session';
 import { finisherStop, isFinisher } from './combos';
-import { roomBehind } from './grabs';
+import { GRABS, roomBehind } from './grabs';
+import { BREAK_FRAMES, CLAW_TIP_DAMAGE, CLAW_TIP_GAP, isFirstLight, PULL, THORN_DAMAGE } from './traits';
 import { closing, contactWindows, overlapPoint } from './contactBeat';
 import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
@@ -625,6 +626,16 @@ export class Match {
         ? holder.hurtFront + target.hurtFront * 0.47 + (hold.x - 190) * 0.28
         : holder.bodyFront + hold.x;
       target.x = holder.x + holder.facing * offset;
+      // 밀고 가다 상대가 벽에 닿으면 둘 다 거기서 멈춘다.
+      if (holder.attack?.move.id === 'grab' && GRABS[holder.data.id]?.carry) {
+        target.facing = (-holder.facing) as 1 | -1;
+        const past = target.x - target.arenaX(target.x, target.facing);
+        if (past * holder.facing > 0) {
+          target.x -= past;
+          holder.x -= past;
+          holder.attack.script!.startX -= past;
+        }
+      }
       target.y = Math.min(0, holder.y + hold.y);
       target.onGround = target.y >= 0;
       target.vy = 0;
@@ -691,6 +702,8 @@ export class Match {
       if (attacker.hitstopFrames > 0) continue;
       const defender = this.opponentOf(attacker);
       const f = attack.frame;
+      // 치는 척만 하는 약공격은 아무것도 때리지 않는다.
+      if (attack.feint) continue;
 
       // 잡기: 구간 안에 닿으면 붙잡고 성공 경로로, 끝까지 못 잡으면 헛방 경로로.
       const grab = script.grab;
@@ -819,7 +832,13 @@ export class Match {
             const grabbed = attack.move.id === 'grab', behind = event.behind && !run.grabForward;
             target.thrown = grabbed;
             const dir = behind ? -attacker.facing : attacker.facing;
-            target.health = Math.max(0, target.health - Math.round(event.damage * attacker.data.damageScale));
+            // 밀고 간 끝이 벽이면 벽에도 부딪친다.
+            const beyond = target.x + dir * 30;
+            const pinned = !!event.wall && Math.abs(target.arenaX(beyond, target.facing) - beyond) > 1;
+            if (pinned) this.pushFx(attacker, 'shake', 1);
+            target.dazeOnRise = !!event.daze;
+            target.quake = event.quake ?? 0;
+            target.health = Math.max(0, target.health - Math.round((event.damage + (pinned ? event.wall! : 0)) * attacker.data.damageScale));
             target.launch(dir * event.vx, event.vy, event.knockdown);
             attacker.meter = Math.min(MAX_METER, attacker.meter + METER_ON_HIT);
             const rect = attacker.duel ? target.hurtbox() : undefined;
@@ -828,6 +847,18 @@ export class Match {
             if (grabbed) this.events[this.events.length - 1].thrown = true;
             break;
           }
+          case 'crush':
+            if (attacker.holding === defender) {
+              this.applyDamage(attacker, defender, { damage: event.damage, knockback: 0, hitstun: 0, hitstop: 2, fx: 'light' },
+                attack.move.kind, false, attacker.facing, true);
+            }
+            break;
+          case 'blink':
+            run.startX -= run.startFacing * event.x;
+            attacker.x -= run.startFacing * event.x;
+            attacker.clampToArena();
+            this.pushFx(attacker, 'dust', 1);
+            break;
           case 'swap': {
             const ax = attacker.x;
             attacker.x = defender.x;
@@ -844,6 +875,12 @@ export class Match {
       });
     }
     for (const strike of strikes) strike();
+    // 던져진 몸이 떨어지는 순간 땅이 흔들린다.
+    for (const f of this.fighters) if (f.quake && f.state === 'fallen') {
+      this.pushFx(f, 'shake', f.quake, -f.bodyFront);
+      this.pushFx(f, 'dust', 1.6, -f.bodyFront);
+      f.quake = 0;
+    }
   }
 
   private pushFx(
@@ -927,6 +964,7 @@ export class Match {
     ink?: {x:number;y:number},
   ): void {
     if (!held && this.counterHit(attacker, defender)) return;
+    if (!held && this.bracedHit(attacker, defender, hit, moveKind, guarded, direction, atX, box)) return;
     if (defender.duel) defender.dashFrames = defender.reelFrames = 0;
     // 방금 날린 것이 코앞에서 맞으면 직접 맞힌 것처럼 이어진다.
     const near = atX === undefined || (sourceAttackId === attacker.attack?.attackId
@@ -964,9 +1002,20 @@ export class Match {
     } else if (this.impactTiming) {
       hit = { ...hit, hitstop: impactStop(attacker.data.id, moveKind, hit.hitstop, guarded, held) };
     }
+    const firstLight = attacker.duel && !held && atX === undefined && isFirstLight(attacker.attack?.move, attacker.data.id);
+    const apart = Math.abs(defender.x - attacker.x) - attacker.hurtFront - defender.hurtFront;
+    if (firstLight && !guarded && attacker.data.id === 'therizinosaurus' && apart > CLAW_TIP_GAP) {
+      hit = { ...hit, damage: hit.damage + CLAW_TIP_DAMAGE };
+      this.pushFx(attacker, 'flash', 0.4);
+    }
+    const pull = firstLight && !guarded && attacker.data.id === 'spinosaurus' && attacker.onGround
+      ? Math.min(PULL, Math.max(0, apart - 4)) : undefined;
+    if (pull !== undefined) this.pushFx(attacker, 'splash', 0.6, 40, 0);
     let damage = hit.damage * attacker.data.damageScale;
     if (atX === undefined) damage *= attacker.attack?.scale ?? 1;
     if (guarded) damage *= moveKind === 'special' ? GUARD_DAMAGE_SPECIAL_RATIO : 0;
+    // 가시는 막아도 조금 찔린다.
+    if (guarded && attacker.duel && moveKind === 'light' && atX === undefined && attacker.data.id === 'stegosaurus') damage = THORN_DAMAGE;
     damage = Math.round(damage);
 
     if (defender.state === 'fallen') {
@@ -991,6 +1040,16 @@ export class Match {
         attacker.hitstopFrames = PERFECT_STOP;
         defender.punishFrames = 32;
       }
+      return;
+    }
+    if (guarded && hit.breaks) {
+      // 막기 부수기: 절반만 아프지만 막은 쪽이 휘청여 다음 공격을 못 막는다.
+      defender.health = Math.max(GUARD_MIN_HEALTH, defender.health - Math.round(hit.damage * attacker.data.damageScale * 0.5));
+      defender.stagger(direction, 160);
+      defender.reelFrames = defender.hitstunFrames = BREAK_FRAMES;
+      attacker.hitstopFrames = defender.hitstopFrames = hit.hitstop + 4;
+      this.pushFx(attacker, 'shake', 1);
+      this.pushHitEvent(attacker, defender, hit.fx ?? moveKind, true, direction, atX, dot, false, hurt, box);
       return;
     }
     if (guarded) {
@@ -1018,6 +1077,8 @@ export class Match {
           defender.launch(direction * hit.launch.vx, hit.launch.vy, hit.knockdown ?? 0);
         } else if (hit.knockdown) {
           defender.knockDown(hit.knockdown);
+        } else if (hit.daze && defender.daze()) {
+          this.events.push({ type: 'stun', x: defender.x, y: defender.y - defender.bodyHeight, direction, kind: moveKind, player: defender.player });
         } else if (hit.stun) {
           defender.stun(hit.stun);
           this.events.push({ type: 'stun', x: defender.x, y: defender.y - defender.bodyHeight, direction, kind: moveKind, player: defender.player });
@@ -1027,10 +1088,12 @@ export class Match {
         }
         // '벽에 대고 치는 느낌' 없애기(jk 2026-10-02): 맞으면 최소한 이만큼은 밀려나고,
         // 때린 쪽은 그 1/3만큼 따라 들어간다(맞는 순간 몸이 서로 붙어 있는 것처럼 보이지 않게).
-        const push = Math.max(hit.knockback, MIN_PUSH[hit.fx ?? moveKind] ?? 40);
+        const push = pull !== undefined ? -pull : Math.max(hit.knockback, MIN_PUSH[hit.fx ?? moveKind] ?? 40);
         defender.kbPerFrame = (direction * push) / KNOCKBACK_FRAMES;
+        const end = defender.x + direction * push;
+        defender.splat = !!hit.splat && Math.abs(defender.arenaX(end, defender.facing) - end) > 1;
         defender.kbFrames = hit.launch ? 0 : KNOCKBACK_FRAMES;
-        if (!hit.launch && !attacker.holding && attacker.onGround) {
+        if (!hit.launch && pull === undefined && !attacker.holding && attacker.onGround) {
           const follow = direction * push * FOLLOW_RATIO;
           // 스크립트 기술은 위치를 시작점 기준으로 다시 계산하므로 시작점을 옮겨 따라 들어가게 한다.
           if (attacker.attack?.script) attacker.attack.script.startX += follow;
@@ -1063,6 +1126,20 @@ export class Match {
     attacker.hitstopFrames = hit.hitstop;
     defender.hitstopFrames = hit.hitstop;
     this.pushHitEvent(attacker, defender, hit.fx ?? moveKind, guarded, direction, atX, dot, false, hurt, box);
+  }
+
+  /** 트리케라는 약공격을 찌르는 동안 약한 한 대를 버틴다. 아프기는 하지만 끊기지 않는다. */
+  private bracedHit(attacker: Fighter, defender: Fighter, hit: HitParams, kind: AttackKind, guarded: boolean, direction: 1 | -1, atX?: number, box?: Rect): boolean {
+    const a = defender.attack;
+    if (!defender.duel || defender.data.id !== 'triceratops' || !a || a.braced || guarded || kind !== 'light' || atX !== undefined
+      || isFinisher(attacker.attack?.combo) || !isFirstLight(a.move, 'triceratops') || defender.recovering) return false;
+    a.braced = true;
+    defender.health = Math.max(0, defender.health - Math.round(hit.damage * attacker.data.damageScale));
+    attacker.hitstopFrames = defender.hitstopFrames = 3;
+    const hurt = defender.hurtbox();
+    this.pushHitEvent(attacker, defender, 'light', false, direction, atX,
+      box && { ...overlapPoint(box, hurt, direction), projectile: false, move: 'light' }, false, hurt, box);
+    return true;
   }
 
   /** 상대가 벽에 막혀 밀려나지 못하면 그만큼 때린 쪽이 물러난다(구석에서 끝없이 맞지 않게). */
