@@ -15,6 +15,7 @@ export class ArcadeSelectScene extends BaseScene {
 
   enter(context: GameContext): void {
     super.enter(context);
+    context.audio.playBgm('title');
     context.session.arcade = null;
     // 아직 못 깬 이야기에 먼저 커서를 둔다.
     this.index = Math.max(0, ROUTES.findIndex((route) => !context.progress.isCleared(route.id)));

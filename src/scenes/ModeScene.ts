@@ -1,3 +1,4 @@
+import type { GameContext } from '../core/GameContext';
 import type { GameMode } from '../core/session';
 import { BaseScene } from './BaseScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
@@ -25,6 +26,11 @@ export class ModeScene extends BaseScene {
   private index = 0;
 
   private time = 0;
+
+  enter(context: GameContext): void {
+    super.enter(context);
+    context.audio.playBgm('title');
+  }
 
   protected tick(dt: number): void {
     this.time += dt;
