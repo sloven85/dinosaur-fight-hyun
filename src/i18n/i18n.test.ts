@@ -1,7 +1,10 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
+import { DE } from './de';
 import { EN } from './en';
 import { ES } from './es';
+import { FR } from './fr';
+import { JA } from './ja';
 import { PT } from './pt';
 import { setLanguage, tr } from './index';
 
@@ -23,7 +26,7 @@ function koreanIn(file: string): { plain: string[]; mixed: string[] } {
   return { plain: found.filter((one) => !one.includes('${')).map(read), mixed: found.filter((one) => one.startsWith('`') && hangul(one.replace(/\$\{[^}]*\}/g, ''))) };
 }
 
-describe.each([['en', EN], ['es', ES], ['pt', PT]] as const)('번역 %s', (_id, BOOK) => {
+describe.each([['en', EN], ['es', ES], ['pt', PT], ['de', DE], ['fr', FR], ['ja', JA]] as const)('번역 %s', (_id, BOOK) => {
   const shown = files('src').filter((file) => /\.(ts|json)$/.test(file) && !HIDDEN_FILES.test(file));
 
   it('화면에 나오는 한국어 글이 모두 사전에 있다', () => {
@@ -50,5 +53,11 @@ describe('언어', () => {
     expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['Ajustes', '¡GANA 1P!']);
     setLanguage('pt');
     expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['Ajustes', '1P VENCEU!']);
+    setLanguage('de');
+    expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['Optionen', '1P GEWINNT!']);
+    setLanguage('fr');
+    expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['Réglages', '1P GAGNE\u00a0!']);
+    setLanguage('ja');
+    expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['せってい', '1Pの かち！']);
   });
 });

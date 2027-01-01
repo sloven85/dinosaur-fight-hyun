@@ -13,7 +13,7 @@ const W = 640;
 /** 배우의 발이 닿는 바닥(경기장 그림의 지면선). */
 const GROUND = 298;
 /** 영어는 같은 말에 글자가 더 많이 들어 그만큼 빨리 찍는다. */
-const lettersPerSecond = (): number => (language() === 'ko' ? 30 : 48);
+const lettersPerSecond = (): number => ({ ko: 30, ja: 36 }[language() as string] ?? 48);
 const HOP = 0.36;
 /** 말풍선 한 줄과 해설 한 줄의 최대 너비, 글자 크기(아트 px). */
 export const LINE_WIDTH = 312;
@@ -64,7 +64,7 @@ export function wrapLine(value: string, width = LINE_WIDTH, size = LINE_SIZE): s
 
 /** 줄 수는 그대로 두고 너비를 줄여 고르게 나눈다. 문장이 끝나는 데서 끊기는 쪽을 먼저 고른다. */
 export function balancedLines(value: string, width: number): string[] {
-  const clean = (lines: string[]): number => lines.slice(0, -1).filter((line) => /[.?!…,]$/.test(line)).length;
+  const clean = (lines: string[]): number => lines.slice(0, -1).filter((line) => /[.?!…,。、！？]$/.test(line)).length;
   let best = wrapLine(value, width);
   for (let narrow = width - 12; narrow > 90; narrow -= 12) {
     const next = wrapLine(value, narrow);
