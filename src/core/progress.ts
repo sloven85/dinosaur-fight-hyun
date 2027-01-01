@@ -65,6 +65,11 @@ export class ProgressStore {
   get allCleared(): boolean { return this.data.cleared.length === ROUTES.length; }
   get clearedCount(): number { return this.data.cleared.length; }
 
+  /** 깨어난 돌의 힘(해님·나뭇잎·바람). 다시 하는 이야기의 힘은 그 끝에서 새로 깨어난다. */
+  powers(replaying?: RouteId): [number, number, number] {
+    return ROUTES.map(({ id }) => (id !== replaying && this.isCleared(id) ? 1 : 0)) as [number, number, number];
+  }
+
   isCleared(id: RouteId): boolean { return this.data.cleared.includes(id); }
 
   /** 이어서 할 판의 순번. */

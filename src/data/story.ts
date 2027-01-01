@@ -49,8 +49,12 @@ export interface Beat {
   shake?: boolean;
   flash?: boolean;
   snow?: boolean;
-  /** 지도 장면: 온기가 퍼짐(warm), 세 조각이 날아가 떨어짐(fly), 모든 섬이 얼어붙음(cold). */
-  map?: 'warm' | 'fly' | 'cold';
+  /** 태양의 돌을 크게 비춘다. */
+  closeup?: boolean;
+  /** 지도 장면: 온기가 퍼짐(warm), 세 조각이 날아가 떨어짐(fly), 모든 섬이 얼어붙음(cold), 깨어난 힘이 섬마다 퍼짐(wake). */
+  map?: 'warm' | 'fly' | 'cold' | 'wake';
+  /** 이 조각의 힘이 깨어난다(0 해님, 1 나뭇잎, 2 바람). time초 동안 세계에 퍼진다. */
+  wake?: 0 | 1 | 2;
   /** 지도 위를 걸어 다른 곳으로 가는 장면. piece는 그곳에서 반짝이는 조각, mate는 뒤따라가는 친구. */
   trip?: { who: string; path: MapSpot[]; piece?: 0 | 1 | 2; mate?: string };
   /** 같은 경기장의 다른 자리. 배경을 좌우로 뒤집어 그린다. */
@@ -87,6 +91,12 @@ const act = (hold: number, more: Beat): Beat => ({ hold, ...more });
 /** 지도 위를 걸어간다. */
 const trip = (who: string, path: MapSpot[], text: string, more: Beat = {}, piece?: 0 | 1 | 2, mate?: string): Beat => tell(text, { trip: { who, path, piece, mate }, time: 2.2, sound: 'leaves_rustle', ...more });
 
+/** 조각의 힘이 깨어나 눈앞의 세계가 바뀌고, 이어서 섬마다 퍼진다. */
+const wake = (piece: 0 | 1 | 2, here: string, isles: string): Beat[] => [
+  tell(here, { wake: piece, time: 1.6, sound: piece === 0 ? 'star_twinkle' : 'leaves_rustle' }),
+  tell(isles, { wake: piece, map: 'wake', time: 2.4, sound: 'star_twinkle' }),
+];
+
 const LEFT = 180, RIGHT = 460;
 /** 싸우기 전 마주 선 둘. */
 const facing = (hero: string, rival: string): StoryScript['cast'] => ({ [hero]: { x: -120, face: 1 }, [rival]: { x: RIGHT, face: -1 } });
@@ -99,6 +109,8 @@ const riseUp = (rival: string): Beat => act(0.9, { pose: { [rival]: 'lie' }, emo
  * 이 이야기의 규칙
  * - 태양의 돌은 여섯 섬이 모인 공룡 나라의 난로다. 온전할 때만 모든 섬을 데운다.
  * - 깨지면 난로가 꺼져 모든 섬에 눈이 온다. 화산은 뜨겁고 동굴은 땅속이라 눈이 없다.
+ * - 돌에는 해님·나뭇잎·바람의 세 힘이 조각마다 하나씩 들었다. 깨지면 셋 다 잠들어 눈보라가 친다.
+ *   마음을 말하면 그 조각이 깨어나 햇살·꽃·잔잔한 바람이 돌아온다. 눈은 셋이 다시 붙어야 그친다.
  * - 조각 하나는 손난로만큼만 따뜻하다. 떨어진 곳이 더워지지 않는다.
  * - 벨로는 둘이 미는 바람에 밀렸을 뿐 잘못이 없다. 무서워서 아프다고 말하지 못한 것이 벨로의 이야기다.
  * - 돌이 있던 자리는 배경을 뒤집어(mirror) 정글의 다른 곳과 구별한다.
@@ -109,6 +121,7 @@ export const PROLOGUE: StoryScript = {
   props: { pedestal: { kind: 'pedestal', x: 560 }, stone: { kind: 'stone', x: 560, y: 22, glow: true } },
   beats: [
     tell('반짝반짝 태양의 돌은\n공룡 나라의 난로예요.'),
+    tell('돌 속에는 해님의 힘, 나뭇잎의 힘,\n바람의 힘이 들어 있어요.', { closeup: true, sound: 'star_twinkle' }),
     tell('정글 섬도, 사막 섬도, 바닷가 섬도\n모두 따뜻하게 해 줘요.', { map: 'warm', time: 2 }),
     say(T, '내가 제일 세! 비켜!', { pose: { [T]: 'roar' }, face: { [R]: -1, [V]: -1 } }),
     act(0.45, { pose: { [T]: 'stand', [R]: 'reel' }, to: { [T]: 140, [R]: 305 }, time: 0.18, sound: 'hit_light' }),
@@ -247,6 +260,7 @@ const POWER: StoryRoute = {
           say(R, '우리 다시 사이좋게 놀자!', { pose: { [T]: 'stand', [R]: 'stand' }, hop: [R] }),
           act(0.9, { pose: { [T]: 'stand', [R]: 'stand' }, emote: { [T]: 'heart', [R]: 'heart' }, props: { piece: { kind: 'piece0', x: 320, y: 30, glow: true } }, flash: true, sound: 'star_twinkle' }),
           tell('사이좋게 화해하니까,\n「빨간 조각」이 반짝반짝 빛나요!'),
+          ...wake(0, '해님의 힘이 깨어났어요!\n구름 사이로 햇살이 비쳐요.', '햇살이 섬마다 돌아와요!'),
         ],
       },
     },
@@ -358,6 +372,7 @@ const GUARD: StoryRoute = {
           tell('둘이 같이 하니까 꽃이 활짝 피었어요!'),
           act(0.7, { props: { piece: { kind: 'piece1', x: 320, y: 60, glow: true } }, flash: true, sound: 'star_twinkle' }),
           tell('서로 도와주니까,\n「초록 조각」이 반짝반짝 빛나요!'),
+          ...wake(1, '나뭇잎의 힘이 깨어났어요!\n눈 사이로 새싹이 쏙쏙 돋아요.', '꽃이 섬마다 피어나요!'),
         ],
       },
     },
@@ -468,6 +483,7 @@ const WIT: StoryRoute = {
           say(V, '괜찮아! 말하니까 기분 좋다!', { pose: { [T]: 'stand' }, hop: [V] }),
           act(0.9, { pose: { [T]: 'stand', [V]: 'stand' }, emote: { [T]: 'heart', [V]: 'heart' }, props: { piece: { kind: 'piece2', x: 320, y: 30, glow: true } }, flash: true, sound: 'star_twinkle' }),
           tell('싫은 걸 싫다고 말하니까,\n「파란 조각」이 반짝반짝 빛나요!'),
+          ...wake(2, '바람의 힘이 깨어났어요!\n쌩쌩 눈보라가 얌전해졌어요.', '살랑살랑 바람이 섬마다 불어요!'),
         ],
       },
     },

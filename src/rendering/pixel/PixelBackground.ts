@@ -1,6 +1,6 @@
 import { STAGES } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
-import { SNOW_TINT, drawSnowfall } from './Snowfall';
+import { CALM_SNOW, drawChill, drawMeadow, drawSnowfall, drawSunbeams, type World } from './Weather';
 
 /**
  * 도트 배경 3레이어 재생기 (개발 비교판).
@@ -159,7 +159,7 @@ export class PixelBackground {
   private readonly pending = new Set<string>();
   private disposed = false;
   /** 경기장 자료와 상관없이 눈을 내릴지(아케이드 이야기의 날씨를 싸움에 잇는다). */
-  snow = false;
+  snow: World | null = null;
 
   constructor(private readonly loader: AssetLoader, private readonly root = 'dev-art/stages/') {}
 
@@ -221,12 +221,15 @@ export class PixelBackground {
       drawCenteredLayer(g, image, k, offset(coef, ref.pad), ref.pad ?? 0, top, width);
     }
     g.restore();
-    if (this.snow || hasSnow(stage)) {
-      g.fillStyle = SNOW_TINT;
-      g.fillRect(-shift, -60, width + 2 * shift, height + 120);
+    const world = this.snow ?? (hasSnow(stage) ? CALM_SNOW : null);
+    if (world) {
+      drawChill(g, world, -shift, -60, width + 2 * shift, height + 120);
       g.save();
       g.scale(k, k);
-      drawSnowfall(g, seconds(), Math.ceil(width / k));
+      const wide = Math.ceil(width / k), line = Math.round(groundY / k);
+      drawSunbeams(g, world, seconds(), wide, line);
+      drawMeadow(g, world, seconds(), wide, line);
+      drawSnowfall(g, seconds(), world, wide);
       g.restore();
     }
 
@@ -265,10 +268,12 @@ export class PixelBackground {
       drawCenteredLayer(g, image, 1, offset(coef), ref.pad ?? 0, 0, width);
     }
     g.restore();
-    if (this.snow || hasSnow(stage)) {
-      g.fillStyle = SNOW_TINT;
-      g.fillRect(0, 0, width, PIXEL_LAYER_H);
-      drawSnowfall(g, seconds(), width);
+    const world = this.snow ?? (hasSnow(stage) ? CALM_SNOW : null);
+    if (world) {
+      drawChill(g, world, 0, 0, width, PIXEL_LAYER_H);
+      drawSunbeams(g, world, seconds(), width);
+      drawMeadow(g, world, seconds(), width);
+      drawSnowfall(g, seconds(), world, width);
     }
     return true;
   }
