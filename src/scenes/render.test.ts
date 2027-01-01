@@ -97,8 +97,8 @@ describe('화면 렌더 스모크 (프롬프트 6)', () => {
         { ...base, type: 'hit' }, { ...base, type: 'guard' },
       ] as MatchEvent[]);
       internals.consumeMatchEvents(880, false, false);
-      expect(play).toHaveBeenCalledWith('light_review', 0.3);
-      expect(play).toHaveBeenCalledWith('guard', 0.22);
+      expect(play).toHaveBeenCalledWith('light_review', 1);
+      expect(play).toHaveBeenCalledWith('guard', 0.8);
       play.mockClear();
       vi.spyOn(internals.match, 'consumeEvents').mockReturnValue([]);
       internals.consumeMatchEvents(880, false, false);

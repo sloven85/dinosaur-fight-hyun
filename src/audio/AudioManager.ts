@@ -35,6 +35,10 @@ function defaultFactory(src: string): AudioElementLike | null {
   }
 }
 
+/** 음악은 효과음 뒤에 깔린다: 전체 음량에 이만큼을 곱하고, 큰 장면에서는 더 줄인다. */
+export const MUSIC_LEVEL = 0.42;
+export const MUSIC_DUCKED = 0.16;
+
 /** 효과음 하나당 동시에 울릴 수 있는 수. */
 const SFX_VOICES = 3;
 
@@ -46,6 +50,7 @@ export class AudioManager {
   /** 자동재생 정책 등으로 재생이 막혔는지(막히면 "소리 켜기" 버튼을 계속 보여 준다). */
   private blocked = false;
   private currentBgmId: string | null = null;
+  private ducked = false;
 
   constructor(
     private readonly baseUrl: string = './',
@@ -73,8 +78,9 @@ export class AudioManager {
       const element = this.factory(this.resolve(track.path));
       if (!element) continue;
       element.preload = wait ? 'none' : 'auto';
-      element.loop = track.kind === 'bgm';
-      element.volume = this.volumeValue;
+      // 승리 음악은 한 번만 울린다.
+      element.loop = track.kind === 'bgm' && track.id !== 'victory';
+      element.volume = this.levelOf(track.id);
       const entry = { element, ids: [track.id] };
       byPath.set(track.path, entry);
       const markReady = () => {
@@ -140,7 +146,20 @@ export class AudioManager {
 
   setVolume(value: number): void {
     this.volumeValue = Math.min(1, Math.max(0, value));
-    for (const element of this.elements.values()) element.volume = this.volumeValue;
+    for (const [id, element] of this.elements) element.volume = this.levelOf(id);
+  }
+
+  /** 특수기·KO처럼 소리가 돋보여야 하는 동안 음악을 더 줄인다. */
+  duckBgm(on: boolean): void {
+    if (this.ducked === on) return;
+    this.ducked = on;
+    // 울리고 있는 효과음의 크기는 건드리지 않는다.
+    for (const [id, element] of this.elements) if (trackById(id)?.kind === 'bgm') element.volume = this.levelOf(id);
+  }
+
+  private levelOf(id: string): number {
+    if (trackById(id)?.kind !== 'bgm') return this.volumeValue;
+    return this.volumeValue * (this.ducked ? MUSIC_DUCKED : MUSIC_LEVEL);
   }
 
   /** 같은 효과음이 겹쳐 울릴 수 있게 효과음마다 복제본을 몇 개 돌려 쓴다(연타 때 앞소리가 끊기지 않게). */

@@ -114,6 +114,7 @@ export class BattleScene extends BaseScene {
     this.disposed = true;
     this.spriteStage?.dispose();
     this.spriteStage = null;
+    this.context.audio.duckBgm(false);
     this.context.audio.stopBgm();
   }
 
@@ -190,6 +191,8 @@ export class BattleScene extends BaseScene {
     if (this.shakeFrames > 0) this.shakeFrames -= 1;
     if (this.flashFrames > 0) this.flashFrames -= 1;
 
+    this.context.audio.duckBgm(this.match.cutinFrames > 0 || this.koFrames > 0);
+
     // 라운드 시작 소리(준비 → 라운드 → 시작).
     // 라운드 시작: 휘슬 + 아나운서 'ROUND 1' → 'FIGHT!'.
     if (this.match.phase === 'intro') {
@@ -214,8 +217,10 @@ export class BattleScene extends BaseScene {
         return;
       }
       if (arcade) arcade.losses += 1;
-      this.context.audio.playBgm('victory');
+      const { audio } = this.context;
       this.context.setScene(new ResultScene(this.match.matchWinner, this.characterAssets));
+      // 이 화면을 나가며 음악을 끄므로 그 뒤에 튼다.
+      audio.playBgm('victory');
       return;
     }
     this.playFighterCues();
@@ -298,7 +303,8 @@ export class BattleScene extends BaseScene {
         const foe = this.match.fighters[1 - event.player];
         if (foe.reelFrames > 0) this.effects.spawnStars(foe.x + foe.facing * foe.bodyFront * 0.6, groundY - foe.bodyHeight, 4);
       }
-      const gain = blocked ? 0.22 : event.kind === 'light' ? 0.3 : 0.46;
+      // 음악에 묻히지 않을 만큼 키우되, 연타가 겹쳐도 찌그러지지 않는 크기다.
+      const gain = blocked ? 0.8 : event.kind === 'light' ? 1 : 0.46;
       this.context.audio.playSfx(sfx === 'light' ? 'light_review' : sfx, gain);
 
       if (vibration) {
