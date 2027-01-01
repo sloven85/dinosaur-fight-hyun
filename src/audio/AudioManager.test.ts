@@ -1,3 +1,4 @@
+import { setLanguage } from '../i18n';
 import { describe, expect, it } from 'vitest';
 import { AudioManager, MUSIC_DUCKED, MUSIC_LEVEL, type AudioElementLike } from './AudioManager';
 import { AUDIO_TRACKS, trackById } from './tracks';
@@ -216,5 +217,24 @@ describe('사운드 매니저 (프롬프트 6)', () => {
     expect(created).toHaveLength(0);
     audio.unlock();
     expect(audio.status).toBe('silent');
+  });
+
+  it('진행자 목소리는 고른 언어로 나온다', () => {
+    const played: string[] = [];
+    const audio = new AudioManager('./', (path) => {
+      const element = new FakeAudio(path);
+      element.play = () => { played.push(path); return Promise.resolve(); };
+      return element;
+    });
+    audio.preload(true);
+    audio.startLoading();
+    audio.unlock();
+    const say = (): void => { audio.playSfx('ann_fight'); audio.playSfx('light'); };
+    for (const element of (audio as unknown as { elements: Map<string, FakeAudio> }).elements.values()) element.emit('loadeddata');
+    say();
+    setLanguage('en');
+    say();
+    setLanguage('ko');
+    expect(played.filter((path) => path.includes('voice'))).toEqual(['./assets/audio/voice/fight.mp3', './assets/audio/voice/en/fight.mp3']);
   });
 });

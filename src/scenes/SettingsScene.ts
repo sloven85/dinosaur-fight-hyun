@@ -34,7 +34,7 @@ interface Row {
 }
 
 const ROWS: Row[] = [
-  { kind: 'language', label: '언어 (Language)', note: '메뉴와 이야기 글의 언어예요. 목소리는 한국어로 나와요' },
+  { kind: 'language', label: '언어 (Language)', note: '글과 진행자 목소리의 언어예요' },
   { kind: 'difficulty', label: 'CPU 난이도', note: '컴퓨터가 얼마나 잘 싸우는지 정해요' },
   { kind: 'assist', label: '어린이 도움 설정', note: '컴퓨터와 싸울 때 체력이 늘고 막기가 쉬워져요' },
   { kind: 'musicVolume', label: '음악 크기', note: '뒤에 깔리는 음악의 크기예요' },
@@ -106,6 +106,7 @@ export class SettingsScene extends BaseScene {
         const next = LANGUAGES[(at + direction + LANGUAGES.length) % LANGUAGES.length].id;
         settings.update({ language: next });
         setLanguage(next);
+        this.context.audio.loadSfx();
         break;
       }
       case 'difficulty':
