@@ -11,6 +11,7 @@ import { drawKeyCard, drawMenuKeys, type GuideKeys } from './KeyGuide';
 import { dotSprites, drawFace, type DotSpritesApi } from './DotSprites';
 import type { SpriteState } from './SpeciesSprite';
 import { drawVsActor, drawVsBackdrop, drawVsMark, vsShake } from './VsShow';
+import { drawSunStone } from './StoryShow';
 import { renderDotBackdropArt } from './PixelStageFallback';
 import {
   DOT, DOT_K_UI, box, dither, dotTextWidth, drawUiBoard, inDotGrid, slab, text, textCenter, textLines, title, uiBoard, type UiBoard,
@@ -164,19 +165,65 @@ export function drawModeScreen(g: CanvasRenderingContext2D, view: ModeView): voi
   inDotGrid(g, DOT_K_UI, (c) => {
     board(c, view.loader, 'menu', DOT.shade);
     box(c, 0, 0, W, H, 'rgba(18, 13, 28, 0.3)');
-    const step = breath(view.time ?? 0);
-    // 아케이드는 주인공 혼자, 대전은 둘이 떨어져 마주 본다.
-    if (view.index === 0) bigDino(c, sprites, 'tyrannosaurus', 'idle', step, 436, 326, 1, 6);
-    else {
-      bigDino(c, sprites, 'tyrannosaurus', 'idle', step, 324, 322, 1, 4);
-      bigDino(c, sprites, 'triceratops', 'idle', step, 560, 322, -1, 4, true);
-    }
+    const time = view.time ?? 0;
+    if (view.index === 0) storyArt(c, sprites, time);
+    else duelArt(c, sprites, time, view.index === 1);
     sidePlate(c, 200);
     title(c, '모드', 26, 34, 28, DOT.white, { rim: 0 });
     listRows(c, view.options, view.index, 32, 66, 262, 54, 25);
     textLines(c, wrap(view.hint, 12, 170), 26, 246, { size: 12 }, 6);
     menuKeys(c, view.guide, [['confirm', '고르기'], ['cancel', '뒤로']], 26, 314);
   });
+}
+
+/** 스토리 모드: 세 주인공이 태양의 돌을 찾아 함께 걷는다. */
+function storyArt(c: CanvasRenderingContext2D, sprites: DotSpritesApi, time: number): void {
+  c.save();
+  c.translate(452, 84);
+  c.scale(2, 2);
+  drawSunStone(c, 0, 0, null, true, time);
+  c.restore();
+  const walk = Math.floor(time * 8);
+  bigDino(c, sprites, 'triceratops', 'walk', walk, 560, 306, 1, 3);
+  bigDino(c, sprites, 'velociraptor', 'walk', walk + 3, 348, 312, 1, 3);
+  bigDino(c, sprites, 'tyrannosaurus', 'walk', walk + 5, 452, 338, 1, 3);
+}
+
+/** 대전: 내 쪽은 빨강, 상대 쪽은 파랑. 1인 대전의 상대는 누가 나올지 모르는 그림자다. */
+function duelArt(c: CanvasRenderingContext2D, sprites: DotSpritesApi, time: number, alone: boolean): void {
+  slab(c, 200, 0, 228, H, 'rgba(160, 40, 52, 0.62)', 0.28);
+  slab(c, 428, 0, 320, H, 'rgba(28, 74, 148, 0.62)', 0.28);
+  const step = breath(time), ground = 300;
+  bigDino(c, sprites, 'tyrannosaurus', 'idle', step, 356, ground, 1, 3);
+  if (alone) {
+    shadowDino(c, sprites, 'triceratops', step, 556, ground);
+    title(c, '?', 548, 236 + (Math.floor(time * 2) % 2) * 2, 70, DOT.gold, { align: 'center', two: DOT.goldDark, rim: 3 });
+  } else bigDino(c, sprites, 'triceratops', 'idle', step, 556, ground, -1, 3, true);
+  nameTag(c, '1P', 356, 318, DOT.p1);
+  nameTag(c, alone ? '컴퓨터' : '2P', 556, 318, DOT.p2);
+  title(c, 'VS', 462, 100, 50, DOT.gold, { align: 'center', two: DOT.goldDark, rim: 3 });
+}
+
+function nameTag(c: CanvasRenderingContext2D, label: string, x: number, y: number, color: string): void {
+  const w = Math.round(dotTextWidth(label, 18)) + 30;
+  slab(c, x - w / 2 - 4, y, w, 26, color);
+  textCenter(c, label, x, y + 13, { size: 18, color: '#ffffff' });
+}
+
+let shadowPad: HTMLCanvasElement | undefined;
+/** 몸 모양만 보이는 그림자 공룡. */
+function shadowDino(c: CanvasRenderingContext2D, sprites: DotSpritesApi, id: string, step: number, x: number, ground: number): void {
+  if (typeof document === 'undefined') return;
+  const pad = (shadowPad ??= Object.assign(document.createElement('canvas'), { width: 260, height: 220 })), g = pad.getContext('2d');
+  if (!g) return;
+  g.globalCompositeOperation = 'source-over';
+  g.clearRect(0, 0, 260, 220);
+  sprites.request(id);
+  sprites.drawState(g, id, 'idle', step, 130, 210, -1);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#0c1830';
+  g.fillRect(0, 0, 260, 220);
+  c.drawImage(pad, x - 130, ground - 210);
 }
 
 /** 키보드로 하는 사람에게만 키보드 모양 안내를 보여 준다. 패드는 단추 자리를 말로 적는다. */
