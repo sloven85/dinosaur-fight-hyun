@@ -7,12 +7,12 @@
       "archetypeLabel": "표준",
       "cpuStyle": "bruiser",
       "cpuPace": {
-        "easy": 0.81,
-        "normal": 1.0
+        "easy": 0.7,
+        "normal": 0.79
       },
-      "baseHealth": 274,
+      "baseHealth": 285,
       "speedScale": 1,
-      "damageScale": 1.04,
+      "damageScale": 1.06,
       "displayHeight": 436,
       "artHeight": 452,
       "color": "#245D3B",
@@ -34,12 +34,12 @@
       "archetypeLabel": "돌진",
       "cpuStyle": "rusher",
       "cpuPace": {
-        "easy": 1.1,
-        "normal": 1.3
+        "easy": 1.04,
+        "normal": 1.36
       },
-      "baseHealth": 266,
+      "baseHealth": 272,
       "speedScale": 0.84,
-      "damageScale": 1.12,
+      "damageScale": 1.13,
       "displayHeight": 360,
       "artHeight": 360,
       "color": "#B78A40",
@@ -61,12 +61,12 @@
       "archetypeLabel": "스피드",
       "cpuStyle": "rushdown",
       "cpuPace": {
-        "easy": 0.88,
-        "normal": 0.98
+        "easy": 0.93,
+        "normal": 1.0
       },
-      "baseHealth": 250,
+      "baseHealth": 245,
       "speedScale": 1.24,
-      "damageScale": 0.93,
+      "damageScale": 0.91,
       "displayHeight": 344,
       "artHeight": 344,
       "color": "#D9792E",
@@ -88,12 +88,12 @@
       "archetypeLabel": "표준",
       "cpuStyle": "balanced",
       "cpuPace": {
-        "easy": 1.24,
-        "normal": 1.17
+        "easy": 1.23,
+        "normal": 1.18
       },
-      "baseHealth": 246,
+      "baseHealth": 239,
       "speedScale": 0.96,
-      "damageScale": 0.97,
+      "damageScale": 0.95,
       "displayHeight": 424,
       "artHeight": 424,
       "color": "#287B86",
@@ -115,12 +115,12 @@
       "archetypeLabel": "파워",
       "cpuStyle": "counter",
       "cpuPace": {
-        "easy": 0.75,
-        "normal": 0.69
+        "easy": 0.64,
+        "normal": 0.57
       },
-      "baseHealth": 286,
+      "baseHealth": 326,
       "speedScale": 0.74,
-      "damageScale": 0.93,
+      "damageScale": 1.04,
       "displayHeight": 328,
       "artHeight": 328,
       "color": "#74523C",
@@ -142,12 +142,12 @@
       "archetypeLabel": "리치",
       "cpuStyle": "zoning",
       "cpuPace": {
-        "easy": 0.88,
-        "normal": 0.73
+        "easy": 0.87,
+        "normal": 0.74
       },
-      "baseHealth": 304,
+      "baseHealth": 307,
       "speedScale": 0.82,
-      "damageScale": 1.18,
+      "damageScale": 1.19,
       "displayHeight": 408,
       "artHeight": 408,
       "color": "#77A65A",
@@ -169,12 +169,12 @@
       "archetypeLabel": "돌진",
       "cpuStyle": "rusher",
       "cpuPace": {
-        "easy": 0.92,
-        "normal": 0.92
+        "easy": 1.0,
+        "normal": 1.03
       },
-      "baseHealth": 274,
+      "baseHealth": 269,
       "speedScale": 1.12,
-      "damageScale": 1.05,
+      "damageScale": 1.03,
       "displayHeight": 428,
       "artHeight": 428,
       "color": "#A64837",
@@ -196,12 +196,12 @@
       "archetypeLabel": "돌진 변형",
       "cpuStyle": "leaper",
       "cpuPace": {
-        "easy": 1.07,
-        "normal": 1.06
+        "easy": 1.16,
+        "normal": 1.23
       },
-      "baseHealth": 236,
+      "baseHealth": 205,
       "speedScale": 1,
-      "damageScale": 0.96,
+      "damageScale": 0.85,
       "displayHeight": 388,
       "artHeight": 388,
       "color": "#8F8270",
@@ -226,12 +226,12 @@
       "archetypeLabel": "리치",
       "cpuStyle": "zoning",
       "cpuPace": {
-        "easy": 0.95,
-        "normal": 0.95
+        "easy": 0.88,
+        "normal": 0.92
       },
-      "baseHealth": 238,
+      "baseHealth": 268,
       "speedScale": 0.88,
-      "damageScale": 0.93,
+      "damageScale": 1.03,
       "displayHeight": 448,
       "artHeight": 448,
       "color": "#857493",
@@ -253,12 +253,12 @@
       "archetypeLabel": "트릭",
       "cpuStyle": "trickster",
       "cpuPace": {
-        "easy": 1.44,
-        "normal": 1.4
+        "easy": 1.43,
+        "normal": 1.27
       },
-      "baseHealth": 214,
+      "baseHealth": 225,
       "speedScale": 1.15,
-      "damageScale": 0.89,
+      "damageScale": 0.93,
       "displayHeight": 376,
       "artHeight": 376,
       "color": "#A3B94A",
@@ -280,12 +280,12 @@
       "archetypeLabel": "파워",
       "cpuStyle": "zoning",
       "cpuPace": {
-        "easy": 0.82,
-        "normal": 0.74
+        "easy": 0.8,
+        "normal": 0.75
       },
-      "baseHealth": 366,
+      "baseHealth": 359,
       "speedScale": 0.68,
-      "damageScale": 1.3,
+      "damageScale": 1.28,
       "displayHeight": 608,
       "artHeight": 608,
       "color": "#86AABB",
@@ -307,12 +307,12 @@
       "archetypeLabel": "스피드 변형",
       "cpuStyle": "rushdown",
       "cpuPace": {
-        "easy": 1.35,
-        "normal": 1.25
+        "easy": 1.54,
+        "normal": 1.4
       },
-      "baseHealth": 246,
+      "baseHealth": 211,
       "speedScale": 1.18,
-      "damageScale": 1.02,
+      "damageScale": 0.9,
       "displayHeight": 348,
       "artHeight": 348,
       "color": "#5B568E",

@@ -217,7 +217,7 @@
         }
       ],
       "script": {
-        "frames": 126,
+        "frames": 110,
         "reach": 150,
         "keys": [
           {
@@ -394,49 +394,7 @@
             }
           },
           {
-            "f": 73,
-            "ease": "inout",
-            "x": 100,
-            "rot": 0.12,
-            "sx": 1.05,
-            "sy": 0.96,
-            "parts": {
-              "head": -25,
-              "jaw": 0,
-              "tailbase": 14,
-              "tailtip": 20,
-              "neararm": -16,
-              "fararm": 8
-            },
-            "hold": {
-              "x": 310,
-              "y": -190,
-              "rot": 0.32
-            }
-          },
-          {
-            "f": 81,
-            "ease": "inout",
-            "x": -20,
-            "rot": -0.12,
-            "sx": 1.05,
-            "sy": 0.96,
-            "parts": {
-              "head": 25,
-              "jaw": 0,
-              "tailbase": -14,
-              "tailtip": -20,
-              "neararm": -16,
-              "fararm": 8
-            },
-            "hold": {
-              "x": 190,
-              "y": -150,
-              "rot": -0.32
-            }
-          },
-          {
-            "f": 88,
+            "f": 72,
             "ease": "in",
             "x": -10,
             "rot": -0.18,
@@ -455,7 +413,7 @@
             }
           },
           {
-            "f": 94,
+            "f": 78,
             "ease": "out",
             "x": 70,
             "rot": 0.14,
@@ -474,11 +432,11 @@
             }
           },
           {
-            "f": 98,
+            "f": 82,
             "x": 70
           },
           {
-            "f": 110,
+            "f": 94,
             "x": 0,
             "rot": 0,
             "sx": 1,
@@ -493,7 +451,7 @@
             }
           },
           {
-            "f": 111,
+            "f": 95,
             "ease": "step",
             "x": 80,
             "rot": 0.08,
@@ -505,7 +463,7 @@
             }
           },
           {
-            "f": 125,
+            "f": 109,
             "x": 0,
             "rot": 0,
             "parts": {
@@ -528,14 +486,14 @@
             "h": 300
           },
           "success": 30,
-          "miss": 111
+          "miss": 95
         },
         "hits": [
           {
             "from": 30,
             "to": 32,
             "target": "held",
-            "damage": 2,
+            "damage": 3,
             "knockback": 0,
             "hitstun": 0,
             "hitstop": 3,
@@ -545,56 +503,26 @@
             "from": 49,
             "to": 49,
             "target": "held",
-            "damage": 2,
+            "damage": 4,
             "knockback": 0,
             "hitstun": 0,
-            "hitstop": 3,
-            "fx": "light"
-          },
-          {
-            "from": 57,
-            "to": 57,
-            "target": "held",
-            "damage": 2,
-            "knockback": 0,
-            "hitstun": 0,
-            "hitstop": 3,
-            "fx": "light"
+            "hitstop": 5,
+            "fx": "heavy"
           },
           {
             "from": 65,
             "to": 65,
             "target": "held",
-            "damage": 2,
+            "damage": 5,
             "knockback": 0,
             "hitstun": 0,
-            "hitstop": 3,
-            "fx": "light"
-          },
-          {
-            "from": 73,
-            "to": 73,
-            "target": "held",
-            "damage": 2,
-            "knockback": 0,
-            "hitstun": 0,
-            "hitstop": 3,
-            "fx": "light"
-          },
-          {
-            "from": 81,
-            "to": 81,
-            "target": "held",
-            "damage": 4,
-            "knockback": 0,
-            "hitstun": 0,
-            "hitstop": 3,
+            "hitstop": 5,
             "fx": "heavy"
           }
         ],
         "events": [
           {
-            "f": 110,
+            "f": 94,
             "type": "end"
           },
           {
@@ -623,7 +551,7 @@
             "f": 49,
             "type": "fx",
             "fx": "shake",
-            "strength": 0.35
+            "strength": 0.7
           },
           {
             "f": 57,
@@ -651,46 +579,18 @@
             "f": 65,
             "type": "fx",
             "fx": "shake",
-            "strength": 0.35
+            "strength": 0.7
           },
           {
-            "f": 73,
-            "type": "fx",
-            "fx": "dust",
-            "strength": 0.6,
-            "x": 656,
-            "y": 0
-          },
-          {
-            "f": 73,
-            "type": "fx",
-            "fx": "shake",
-            "strength": 0.35
-          },
-          {
-            "f": 81,
-            "type": "fx",
-            "fx": "dust",
-            "strength": 0.6,
-            "x": 536,
-            "y": 0
-          },
-          {
-            "f": 81,
-            "type": "fx",
-            "fx": "shake",
-            "strength": 0.35
-          },
-          {
-            "f": 94,
+            "f": 78,
             "type": "throw",
             "vx": 520,
             "vy": -620,
-            "damage": 6,
+            "damage": 8,
             "knockdown": 50
           },
           {
-            "f": 94,
+            "f": 78,
             "type": "fx",
             "fx": "shake",
             "strength": 1.2
@@ -3120,7 +3020,7 @@
           }
         ],
         "counter": {
-          "from": 10,
+          "from": 1,
           "to": 70,
           "success": 100
         },
@@ -3514,7 +3414,7 @@
         }
       ],
       "script": {
-        "frames": 80,
+        "frames": 72,
         "reach": 1200,
         "keys": [
           {
@@ -3530,7 +3430,7 @@
             }
           },
           {
-            "f": 16,
+            "f": 9,
             "ease": "out",
             "x": -20,
             "sy": 0.82,
@@ -3543,7 +3443,7 @@
             }
           },
           {
-            "f": 22,
+            "f": 13,
             "ease": "out",
             "sy": 1.16,
             "sx": 0.92,
@@ -3555,12 +3455,12 @@
             }
           },
           {
-            "f": 36,
+            "f": 25,
             "sy": 1.08,
             "rot": -0.06
           },
           {
-            "f": 46,
+            "f": 36,
             "x": 0,
             "rot": 0,
             "sx": 1,
@@ -3572,7 +3472,7 @@
             }
           },
           {
-            "f": 78,
+            "f": 70,
             "x": 0,
             "rot": 0,
             "sx": 1,
@@ -3582,7 +3482,7 @@
         "hits": [],
         "events": [
           {
-            "f": 22,
+            "f": 13,
             "type": "projectile",
             "x": -430.8,
             "y": -342.95,
@@ -3601,7 +3501,7 @@
             "hitstop": 0
           },
           {
-            "f": 25,
+            "f": 15,
             "type": "projectile",
             "x": -370.8,
             "y": -342.95,
@@ -3620,7 +3520,7 @@
             "hitstop": 0
           },
           {
-            "f": 28,
+            "f": 17,
             "type": "projectile",
             "x": -310.8,
             "y": -342.95,
@@ -3639,7 +3539,7 @@
             "hitstop": 0
           },
           {
-            "f": 31,
+            "f": 19,
             "type": "projectile",
             "x": -250.8,
             "y": -342.95,
@@ -3658,7 +3558,7 @@
             "hitstop": 0
           },
           {
-            "f": 34,
+            "f": 21,
             "type": "projectile",
             "x": -190.8,
             "y": -342.95,
@@ -3677,13 +3577,13 @@
             "hitstop": 0
           },
           {
-            "f": 44,
+            "f": 27,
             "type": "projectile",
             "at": "opponent",
             "x": -180,
             "y": -1100,
             "vx": 0,
-            "vy": 1100,
+            "vy": 1700,
             "gravity": 900,
             "spin": 9,
             "life": 1.4,
@@ -3698,13 +3598,13 @@
             "fx": "heavy"
           },
           {
-            "f": 48,
+            "f": 31,
             "type": "projectile",
             "at": "opponent",
             "x": -90,
             "y": -1100,
             "vx": 0,
-            "vy": 1100,
+            "vy": 1700,
             "gravity": 900,
             "spin": 9,
             "life": 1.4,
@@ -3719,13 +3619,13 @@
             "fx": "heavy"
           },
           {
-            "f": 52,
+            "f": 35,
             "type": "projectile",
             "at": "opponent",
             "x": 0,
             "y": -1100,
             "vx": 0,
-            "vy": 1100,
+            "vy": 1700,
             "gravity": 900,
             "spin": 9,
             "life": 1.4,
@@ -3740,13 +3640,13 @@
             "fx": "heavy"
           },
           {
-            "f": 56,
+            "f": 39,
             "type": "projectile",
             "at": "opponent",
             "x": 90,
             "y": -1100,
             "vx": 0,
-            "vy": 1100,
+            "vy": 1700,
             "gravity": 900,
             "spin": 9,
             "life": 1.4,
@@ -3761,13 +3661,13 @@
             "fx": "heavy"
           },
           {
-            "f": 60,
+            "f": 43,
             "type": "projectile",
             "at": "opponent",
             "x": 180,
             "y": -1100,
             "vx": 0,
-            "vy": 1100,
+            "vy": 1700,
             "gravity": 900,
             "spin": 9,
             "life": 1.4,
@@ -3783,13 +3683,13 @@
             "fx": "heavy"
           },
           {
-            "f": 22,
+            "f": 13,
             "type": "fx",
             "fx": "shake",
             "strength": 0.8
           },
           {
-            "f": 22,
+            "f": 13,
             "type": "fx",
             "fx": "flash",
             "strength": 0.8
@@ -6777,7 +6677,7 @@
         }
       ],
       "script": {
-        "frames": 92,
+        "frames": 82,
         "reach": 2000,
         "keys": [
           {
@@ -6799,7 +6699,7 @@
             }
           },
           {
-            "f": 30,
+            "f": 23,
             "ease": "out",
             "x": -40,
             "rot": -0.55,
@@ -6807,12 +6707,12 @@
             "y": -30
           },
           {
-            "f": 38,
+            "f": 30,
             "rot": -0.58,
             "y": -40
           },
           {
-            "f": 42,
+            "f": 33,
             "ease": "out",
             "parts": {
               "nearleg": -30,
@@ -6822,7 +6722,7 @@
             }
           },
           {
-            "f": 46,
+            "f": 36,
             "ease": "in",
             "x": 20,
             "rot": 0.08,
@@ -6831,7 +6731,7 @@
             "y": 0
           },
           {
-            "f": 46,
+            "f": 36,
             "ease": "out",
             "parts": {
               "nearleg": 10,
@@ -6841,7 +6741,7 @@
             }
           },
           {
-            "f": 51,
+            "f": 41,
             "ease": "out",
             "parts": {
               "nearleg": 6.0,
@@ -6851,13 +6751,13 @@
             }
           },
           {
-            "f": 54,
+            "f": 44,
             "rot": 0,
             "sy": 1,
             "sx": 1
           },
           {
-            "f": 62,
+            "f": 52,
             "ease": "out",
             "parts": {
               "nearleg": 0,
@@ -6867,7 +6767,7 @@
             }
           },
           {
-            "f": 90,
+            "f": 80,
             "x": 0,
             "rot": 0,
             "sx": 1,
@@ -6877,8 +6777,8 @@
         ],
         "hits": [
           {
-            "from": 46,
-            "to": 50,
+            "from": 36,
+            "to": 40,
             "box": {
               "x": -2400,
               "y": -70,
@@ -6897,19 +6797,19 @@
         ],
         "events": [
           {
-            "f": 46,
+            "f": 36,
             "type": "fx",
             "fx": "shake",
             "strength": 3
           },
           {
-            "f": 46,
+            "f": 36,
             "type": "fx",
             "fx": "flash",
             "strength": 1.6
           },
           {
-            "f": 46,
+            "f": 36,
             "type": "fx",
             "fx": "dust",
             "strength": 2.5,
@@ -6917,7 +6817,7 @@
             "y": 0
           },
           {
-            "f": 46,
+            "f": 36,
             "type": "fx",
             "fx": "dust",
             "strength": 2.5,
@@ -6925,7 +6825,7 @@
             "y": 0
           },
           {
-            "f": 46,
+            "f": 36,
             "type": "fx",
             "fx": "shockwave",
             "strength": 1,

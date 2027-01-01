@@ -143,7 +143,8 @@ export class Game {
         loader: this.assets,
         cards: [{ player: 0, id: p1 }, { player: 1, id: p2 }],
         keys: this.input.currentKeyMapping,
-        footer: '확인 또는 취소로 돌아가기',
+        page: this.pauseMenu.movesPage,
+        footer: '위아래: 다음 장 · 확인: 돌아가기',
       });
     } else if (this.input.isPaused) {
       // 일시정지도 같은 격자·같은 팔레트로 그린다.

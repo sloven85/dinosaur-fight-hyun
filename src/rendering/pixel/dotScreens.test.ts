@@ -217,14 +217,14 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
     assertDotOnly(calls, '일시정지');
   });
 
-  it('기술표: 12종 모두 연속기 5개와 특수기·잡기가 판 안에 들어온다', () => {
-    for (const { id } of CHARACTERS) {
+  it('기술표: 12종 모두 두 장의 기술 이름이 판 안에 들어온다', () => {
+    for (const { id } of CHARACTERS) for (const page of [0, 1]) {
       const { ctx, calls } = recorder();
-      drawMovesScreen(ctx, { loader, cards: [{ player: 0, id }, { player: 1, id }], keys: {}, footer: '닫기' });
+      drawMovesScreen(ctx, { loader, cards: [{ player: 0, id }, { player: 1, id }], keys: {}, page, footer: '닫기' });
       assertDotOnly(calls, `기술표 ${id}`);
-      const rows = moveRows(id);
-      expect(rows).toHaveLength(7);
-      expect(new Set(rows.map((row) => row.name)).size).toBe(7);
+      const rows = moveRows(id, page);
+      expect(rows).toHaveLength(8);
+      expect(new Set(rows.map((row) => row.name)).size).toBe(8);
       for (const row of rows) expect(dotTextWidth(row.name, 14), `${id} ${row.name}`).toBeLessThan(192);
     }
   });

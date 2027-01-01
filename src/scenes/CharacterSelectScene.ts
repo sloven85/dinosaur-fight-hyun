@@ -45,6 +45,7 @@ export class CharacterSelectScene extends BaseScene {
   private readyTime = 0;
   /** 특수 단추로 펼치는 기술표. 펼친 동안에는 고르기가 멈춘다. */
   private showingMoves = false;
+  private movesPage = 0;
   private time = 0;
   /** 두 기기로 할 때, 이때까지 뒤로를 또 누르면 나간다. */
   private leaveUntil = -1;
@@ -73,6 +74,7 @@ export class CharacterSelectScene extends BaseScene {
         this.showingMoves = false;
         return;
       }
+      if (input.anyPressed('up') || input.anyPressed('down')) this.movesPage = 1 - this.movesPage;
       // 표를 펼친 채 좌우로 다른 공룡을 넘겨 본다.
       for (const player of PLAYERS) {
         const pick = this.picks[player];
@@ -85,6 +87,7 @@ export class CharacterSelectScene extends BaseScene {
     // 패드에서는 특수와 취소가 같은 단추라서 위쪽(강) 단추로 연다. 취소로도 읽히는 입력은 언제나 '뒤로'다.
     if (!coloring && !input.anyPressed('cancel') && (input.anyPressed('special') || input.anyPressed('heavy'))) {
       // 랜덤 칸에는 보여 줄 기술표가 없다.
+      this.movesPage = 0;
       this.showingMoves = (session.mode === 'cpu' ? [this.picks[0]] : this.picks).every((pick) => pick.cursor !== RANDOM);
       return;
     }
@@ -215,7 +218,8 @@ export class CharacterSelectScene extends BaseScene {
         loader: this.context.assets,
         cards: players.map((player) => ({ player, id: CHARACTERS[this.picks[player].cursor].id })),
         keys: this.context.input.currentKeyMapping,
-        footer: '좌우로 다른 공룡 보기 · 확인 또는 취소로 닫기',
+        page: this.movesPage,
+        footer: '좌우: 다른 공룡 · 위아래: 다음 장 · 확인: 닫기',
       });
     }
   }

@@ -62,7 +62,7 @@ describe('도트 대전의 물기 전신 자세', () => {
       expect(jawBeat(light, h.from, false, true, 1).reach).toBeLessThan(1);
     }
     const heavy = getMove('tyrannosaurus_heavy');
-    expect([14, 30, 40, 94, 111, 122].map(t => jawBeat(heavy, t, t === 30 || t === 40, false, 0).pose)).toEqual([1, 2, 3, 1, 4, 6]);
+    expect([14, 30, 40, 78, 95, 106].map(t => jawBeat(heavy, t, t === 30 || t === 40, false, 0).pose)).toEqual([1, 2, 3, 1, 4, 6]);
   });
 
   it.each(FOLDERS)('%s: 불투명 접점은 좌우 대칭이며 약공격 전 타에 뻗는 자세를 쓴다', folder => {
@@ -117,7 +117,7 @@ it('실전 최소 간격: 12×12 양방향 7기술의 접촉·회수 및 양팔�
     const fwd = side===1?'right':'left';
     const inputs:Record<string,string[][]> = { light:[['light']], heavy:[['heavy']], special:[['special']],
       grab:[['down','light','heavy']], smash:[['light','heavy']], rush:[[fwd],[],[fwd],['light']],
-      rise:[['down'],['down',fwd],[fwd],[fwd,'up'],['up','heavy']] };
+      rise:[['down','heavy']] };
     const scenarios=process.env.BRANCH_CSV ? ['base','guard','stand','far','derived'] : ['base'];
     for(const scenario of scenarios) {
     const base=scenario==='base';
@@ -202,7 +202,7 @@ it('실전 최소 간격: 12×12 양방향 7기술의 접촉·회수 및 양팔�
         if(last<0 && t>=seq.length && !atk && !m.projectiles.length && (move!=='air'||t>=60)) break;
       }
       extra.push([id,other,side,scenario,move,[...moves].join('/'),seen,guards,d.maxHealth-d.health,confirmed,minTop,invalid].join(','));
-      if(base && move==='heavy' && id==='tyrannosaurus')expect(seen,`catch + six bites + release: ${other}/${side}`).toBe(8);
+      if(base && move==='heavy' && id==='tyrannosaurus')expect(seen,`catch + three bites + release: ${other}/${side}`).toBe(5);
       if(base && move==='heavy' && id==='therizinosaurus')expect(seen,`both cuts: ${other}/${side}`).toBe(2);
       if(move==='counter')expect(d.maxHealth-d.health,`club: ${other}/${side}`).toBe(29);
       if(move==='punish')expect(confirmed,`punish: ${id}/${other}/${side}`).toBe(true);

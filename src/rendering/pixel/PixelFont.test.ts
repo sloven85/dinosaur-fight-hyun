@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { brotliDecompressSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import { airName } from '../../combat/air';
 import { COMBO_ROUTES, comboName } from '../../combat/combos';
 import { GRABS } from '../../combat/grabs';
 import { TRAITS } from '../../combat/traits';
@@ -79,7 +80,7 @@ describe('화면 글꼴', () => {
       ...CHARACTERS.flatMap((c) => [
         c.name, c.description, c.archetypeLabel,
         ...Object.values(c.moves).map((id) => getMove(id).name),
-        ...COMBO_ROUTES.map((route) => comboName(c.id, route)), GRABS[c.id].name, ...Object.values(TRAITS[c.id]),
+        ...COMBO_ROUTES.map((route) => comboName(c.id, route)), GRABS[c.id].name, airName(c.id, 'pop'), airName(c.id, 'end'), ...Object.values(TRAITS[c.id]),
       ]),
     ];
     for (const { file } of LETTERS) {
