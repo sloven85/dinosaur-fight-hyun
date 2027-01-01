@@ -4,7 +4,7 @@ import { BaseScene } from './BaseScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
 import { guideKeys } from './guideKeys';
 import { VsScene } from './VsScene';
-import { SHOW_PICK, moveListIndex, randomIndex } from '../ui/menu';
+import { moveListIndex, randomIndex } from '../ui/menu';
 import { PixelBackground } from '../rendering/pixel/PixelBackground';
 import { drawStageScreen } from '../rendering/pixel/PixelScreens';
 
@@ -17,25 +17,15 @@ export class StageSelectScene extends BaseScene {
   private cursor = RANDOM;
   /** 랜덤 칸에서 아래로 내려갈 때 돌아갈 경기장. */
   private row = 0;
-  /** 랜덤으로 골라진 경기장을 보여 준 시간. 랜덤을 누르지 않았으면 null. */
-  private shown: number | null = null;
+  private time = 0;
   private backdrop?: PixelBackground;
 
   protected tick(dt: number): void {
+    this.time += dt;
     const input = this.context.input;
 
     if (input.anyPressed('cancel')) {
-      if (this.shown !== null) {
-        this.shown = null;
-        this.cursor = RANDOM;
-        return;
-      }
       this.context.setScene(new CharacterSelectScene());
-      return;
-    }
-    if (this.shown !== null) {
-      this.shown += dt;
-      if (this.shown >= SHOW_PICK) this.start();
       return;
     }
     if (this.cursor === RANDOM) {
@@ -49,20 +39,20 @@ export class StageSelectScene extends BaseScene {
     }
     if (input.anyPressed('confirm')) {
       if (this.cursor === RANDOM) {
-        this.cursor = randomIndex(STAGES, (id) => this.isLocked(id));
-        this.shown = 0;
+        // 어디인지는 대결 화면에서 알게 된다.
+        this.start(randomIndex(STAGES, (id) => this.isLocked(id)));
         return;
       }
       if (this.isLocked(STAGES[this.cursor].id)) {
         this.context.audio.playSfx('ui_cancel');
         return;
       }
-      this.start();
+      this.start(this.cursor);
     }
   }
 
-  private start(): void {
-    this.context.session.stage = STAGES[this.cursor].id;
+  private start(index: number): void {
+    this.context.session.stage = STAGES[index].id;
     this.context.setScene(new VsScene());
   }
 
@@ -83,7 +73,7 @@ export class StageSelectScene extends BaseScene {
         hidden: stage.hidden,
       })),
       index: this.cursor,
-      byRandom: this.shown !== null,
+      time: this.time,
       background: this.backdrop ??= new PixelBackground(this.context.assets),
       guide: guideKeys(this.context)[0],
     });
