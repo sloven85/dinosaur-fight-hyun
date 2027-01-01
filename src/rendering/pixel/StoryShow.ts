@@ -6,7 +6,7 @@ import type { AssetLoader } from '../AssetLoader';
 import { dotSprites, drawFace } from './DotSprites';
 import { drawKeyHint, type GuideKeys } from './KeyGuide';
 import { board, fallbackBackdrop, type ResultBackdrop } from './PixelScreens';
-import { drawBreeze, drawChill, drawIslePowers, drawMeadow, drawSnowfall, drawSunbeams, type World } from './Weather';
+import { drawBreeze, drawChill, drawIslePowers, drawMeadow, drawSnowfall, drawSunDust, type World } from './Weather';
 import { DOT, DOT_K_UI, box, dotTextWidth, linePieces, inDotGrid, outline, panel, text, textCenter } from './PixelStyle';
 
 const W = 640;
@@ -110,11 +110,11 @@ export function drawStoryScreen(g: CanvasRenderingContext2D, view: StoryView): v
     const drawStage = (): void => {
       c.save();
       if (to.mirror) { c.translate(W, 0); c.scale(-1, 1); }
-      if (!view.background.renderArt(c, script.stage, 0, W)) fallbackBackdrop(c, DOT.shade);
+      if (!view.background.renderArt(c, script.stage, 0, W, undefined, 1 - world[0])) fallbackBackdrop(c, DOT.shade);
       c.restore();
       // 돌이 깨진 뒤로는 어디나 푸르스름하게 식어 있다.
       if (to.snow) drawChill(c, world, -8, 0, W + 16, 360);
-      drawSunbeams(c, world, time);
+      drawSunDust(c, world, time);
       drawMeadow(c, world, time);
       drawProps(c, beat, from, to, t, time, false);
       for (const id of Object.keys(to.actors)) drawActor(c, view, id, beat, from.actors[id], to.actors[id], t);

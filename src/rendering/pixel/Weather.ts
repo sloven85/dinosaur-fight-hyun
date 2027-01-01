@@ -23,23 +23,12 @@ export function drawChill(g: CanvasRenderingContext2D, world: World, x: number, 
   if (sun > 0) rect(g, x, y, w, h, `rgba(255, 196, 84, ${(0.09 * sun).toFixed(3)})`);
 }
 
-/** 구름 사이로 비스듬히 내려오는 햇살. */
-export function drawSunbeams(g: CanvasRenderingContext2D, [sun]: World, time: number, width = 640, bottom = 298): void {
-  if (sun <= 0) return;
-  const reach = bottom * Math.min(1, sun);
-  [[0.3, 44], [0.56, 70], [0.86, 36]].forEach(([at, wide], i) => {
-    const alpha = (0.17 + 0.04 * Math.sin(time * 0.9 + i * 2)) * Math.min(1, sun);
-    for (let y = 0; y < reach; y += 4) {
-      const x = width * at - y * 0.5, grow = y * 0.16;
-      rect(g, x, y, wide + grow, 4, `rgba(255, 222, 120, ${alpha.toFixed(3)})`);
-      rect(g, x + wide * 0.3, y, wide * 0.35 + grow * 0.5, 4, `rgba(255, 243, 200, ${(alpha * 0.7).toFixed(3)})`);
-    }
-    // 빛 속에 떠다니는 금가루.
-    for (let k = 0; k < 5; k++) {
-      const y = (k * 61 + i * 37 + time * 9) % reach;
-      rect(g, width * at - y * 0.5 + ((k * 23 + i * 11) % wide), y, 2, 2, 'rgba(255, 243, 200, 0.85)');
-    }
-  });
+/** 햇살 속에 떠다니는 금가루. */
+export function drawSunDust(g: CanvasRenderingContext2D, [sun]: World, time: number, width = 640): void {
+  for (let i = 0; i < Math.round(22 * sun); i++) {
+    const y = (i * 61 + time * 9) % 270, x = (i * 97 + Math.sin(time * 0.7 + i) * 8 + width) % width;
+    rect(g, x, y + 20, 2, 2, i % 3 ? 'rgba(255, 222, 120, 0.9)' : 'rgba(255, 243, 200, 0.9)');
+  }
 }
 
 /** 꽃 한 송이(도트 한 칸 = 2px). grow 0~1로 싹에서 꽃까지 자란다. */
