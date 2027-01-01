@@ -15,22 +15,34 @@ export const SKINS = [
   { id: 'gold', name: '골드', ramp: ['#4a2604', '#a5670c', '#eeb422', '#ffe062', '#fffbd0'] },
 ] as const;
 
-/** 공룡마다 세는 것: 싸운 판, 이긴 판, 한 라운드도 안 지고 이긴 판, 특수기로 끝내고 이긴 판. */
-export const FEATS = ['plays', 'wins', 'cleans', 'finishes'] as const;
+/** 공룡마다 세는 것. 한 판을 끝까지 싸우면 그 판에서 해낸 만큼 더한다. */
+export const FEATS = ['plays', 'guards', 'perfects', 'homes', 'specials', 'throws', 'rivals', 'finishes'] as const;
 export type Feat = (typeof FEATS)[number];
+/** foes는 횟수가 아니라 지금까지 만난 서로 다른 공룡의 수다. */
+export type GoalFeat = Feat | 'foes';
 
-/** 그 공룡으로 해내면 열리는 색. 원래 색만 처음부터 쓴다. hint가 있으면 열릴 때까지 무슨 색인지 숨긴다. */
-export const SKIN_GOALS: Readonly<Record<string, { feat: Feat; need: number; hint?: string }>> = {
-  red: { feat: 'plays', need: 1 },
-  green: { feat: 'plays', need: 2 },
-  sky: { feat: 'plays', need: 3 },
-  purple: { feat: 'wins', need: 2 },
-  pink: { feat: 'plays', need: 5 },
-  white: { feat: 'plays', need: 7 },
-  black: { feat: 'wins', need: 5 },
-  silver: { feat: 'cleans', need: 3, hint: '한 라운드도 지지 말고 이겨 보세요' },
-  gold: { feat: 'finishes', need: 3, hint: '마지막 한 방을 특수기로 끝내 보세요' },
+/** 그 공룡으로 해내면 열리는 색. 원래 색만 처음부터 쓴다. secret은 열릴 때까지 무슨 색인지 숨기고 힌트만 준다. */
+export const SKIN_GOALS: Readonly<Record<string, { feat: GoalFeat; need: number; text: string; secret?: boolean }>> = {
+  red: { feat: 'plays', need: 1, text: '1판 싸우기' },
+  green: { feat: 'guards', need: 10, text: '공격 10번 막기' },
+  sky: { feat: 'homes', need: 2, text: '고향에서 2번 싸우기' },
+  purple: { feat: 'specials', need: 5, text: '특수기 5번 쓰기' },
+  pink: { feat: 'throws', need: 5, text: '5번 잡아서 던지기' },
+  white: { feat: 'foes', need: 3, text: '서로 다른 공룡 3마리와 싸우기' },
+  black: { feat: 'rivals', need: 2, text: '라이벌과 2번 싸우기' },
+  silver: { feat: 'perfects', need: 3, text: '맞기 바로 전에 딱 맞춰 막아 보세요', secret: true },
+  gold: { feat: 'finishes', need: 3, text: '마지막 한 방을 특수기로 끝내 보세요', secret: true },
 };
+
+/**
+ * 공룡마다 하나씩 있는 라이벌. 같은 때·같은 곳에 살았거나(티라노·트리케라, 벨로·테리지노, 안킬로·파키,
+ * 스테고·브라키오), 먹이나 머리 장식이 닮은(스피노·프테라, 카르노·딜로포) 짝이다.
+ */
+const RIVAL_PAIRS = [
+  ['tyrannosaurus', 'triceratops'], ['velociraptor', 'therizinosaurus'], ['ankylosaurus', 'pachycephalosaurus'],
+  ['stegosaurus', 'brachiosaurus'], ['spinosaurus', 'pteranodon'], ['carnotaurus', 'dilophosaurus'],
+] as const;
+export const RIVALS: Readonly<Record<string, string>> = Object.fromEntries(RIVAL_PAIRS.flatMap(([a, b]) => [[a, b], [b, a]]));
 
 /** 온라인 인사에서 공룡·경기장 이름과 섞이지 않게 쓰는 이름. */
 export const skinKey = (characterId: string, skin: string): string => `skin:${characterId}:${skin}`;

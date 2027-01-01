@@ -1,7 +1,8 @@
 import { nameCall } from '../audio/tracks';
 import type { GameContext } from '../core/GameContext';
-import { CHARACTERS, type CharacterData } from '../data';
-import { SKINS, SKIN_GOALS, skinKey } from '../data/skins';
+import { CHARACTERS, getStage, type CharacterData } from '../data';
+import { DEX } from '../data/dex';
+import { RIVALS, SKINS, SKIN_GOALS, skinKey } from '../data/skins';
 import { ROUTES, SHORT_NAMES } from '../data/story';
 import type { Action } from '../input/actions';
 import { PLAYERS } from '../input/InputManager';
@@ -239,9 +240,9 @@ export class CharacterSelectScene extends BaseScene {
     for (const player of order) {
       const pick = this.picks[player], skin = SKINS[pick.skin];
       if (!pick.coloring || pick.locked || !this.isSkinLocked(pick, skin.id)) continue;
-      const { id } = CHARACTERS[pick.cursor], { feat, need, hint } = SKIN_GOALS[skin.id], count = `(${progress.times(id, feat)}/${need})`;
-      if (hint) return `숨은 색: ${hint} ${count}`;
-      return `${skin.name}: ${SHORT_NAMES[id]}로 ${feat === 'wins' ? `${need}번 이기면` : `${need}판 싸우면`} 열려요 ${count}`;
+      const { id } = CHARACTERS[pick.cursor], { feat, need, text, secret } = SKIN_GOALS[skin.id], count = `(${progress.times(id, feat)}/${need})`;
+      const goal = text.replace('라이벌과', `라이벌 ${SHORT_NAMES[RIVALS[id]]}와`).replace('고향', `고향 ${getStage(DEX[id].stage).name}`);
+      return secret ? `숨은 색: ${text} ${count}` : `${skin.name}: ${SHORT_NAMES[id]}로 ${goal} ${count}`;
     }
     return undefined;
   }
@@ -267,6 +268,9 @@ function unlockHint(id: string): string {
 }
 
 function pickCpuCharacter(excludeIndex: number, open: (id: string) => boolean): CharacterData {
+  // 셋에 한 번은 라이벌이 나온다.
+  const rival = CHARACTERS.find((character) => character.id === RIVALS[CHARACTERS[excludeIndex].id]);
+  if (rival && open(rival.id) && Math.random() < 1 / 3) return rival;
   const others = CHARACTERS.filter((character, index) => index !== excludeIndex && open(character.id));
   const pool = others.length > 0 ? others : CHARACTERS;
   return pool[Math.floor(Math.random() * pool.length)];
