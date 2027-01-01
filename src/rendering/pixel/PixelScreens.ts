@@ -696,7 +696,7 @@ export function drawResultScreen(g: CanvasRenderingContext2D, view: ResultView):
   });
 }
 
-// --- 어른 설정 ---
+// --- 설정 ---
 
 export interface SettingsView {
   loader: AssetLoader;

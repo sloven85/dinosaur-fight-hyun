@@ -25,7 +25,7 @@ const OPTIONS: ModeOption[] = [
   { id: 'versus', label: '2인 대전', hint: '한 기기에서 두 사람이 겨룹니다' },
   { id: 'online', label: '온라인 대전', hint: '한 명이 방을 만들고 한 명이 들어와요' },
   { id: 'dex', label: '공룡 도감', hint: '공룡 열두 마리가 어디서 어떻게 살았는지 알아봐요' },
-  { id: 'settings', label: '어른 설정', hint: '난이도, 도움, 소리, 키를 바꿔요' },
+  { id: 'settings', label: '설정', hint: '난이도, 도움, 소리, 키를 바꿔요' },
 ];
 
 /** 메인 메뉴. 다른 화면에서 돌아오면 들어갔던 줄을 그대로 가리킨다. */

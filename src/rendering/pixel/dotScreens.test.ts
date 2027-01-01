@@ -193,10 +193,10 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
     expect(RESULT_GROUND_Y).toBe(298);
   });
 
-  it('어른 설정', () => {
+  it('설정', () => {
     const { ctx, calls } = recorder();
     drawSettingsScreen(ctx, {
-      loader, title: '어른 설정', hint: '좌우로 값을 바꿉니다',
+      loader, title: '설정', hint: '좌우로 값을 바꿉니다',
       rows: ['CPU 난이도', '음량', '전체화면'], values: ['보통', '70%', '꺼짐'], index: 1, footer: '무음으로 진행',
     });
     assertDotOnly(calls, '설정');
