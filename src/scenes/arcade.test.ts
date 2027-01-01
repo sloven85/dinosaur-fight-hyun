@@ -328,12 +328,19 @@ describe('대전 잠금', () => {
   });
   it('랜덤은 1P·2P 모두 처음부터 가리키고, 열린 공룡과 경기장만 나온다', () => {
     for (let round = 0; round < 8; round++) {
-      const { context, pressed, tick, id } = world();
+      const { context, pressed, tick, id, scenes } = world();
       context.session.mode = 'versus';
       context.input.isPressed = (_player, action) => pressed.has(action);
       context.setScene(new CharacterSelectScene());
-      pressed.add('confirm'); tick(); pressed.clear(); tick(70);
+      pressed.add('confirm'); tick(); pressed.clear();
+      // 누른 자리에서 바로 정해져 보이고, 잠깐 뒤에 넘어간다.
+      const picked = [...context.session.characters];
+      expect((scenes[0] as unknown as { picks: { cursor: number }[] }).picks.map((one) => CHARACTERS[one.cursor].id)).toEqual(picked);
+      tick(30);
+      expect(id()).toBe('CharacterSelectScene');
+      tick(40);
       expect(id()).toBe('StageSelectScene');
+      expect(context.session.characters).toEqual(picked);
       for (const one of context.session.characters) expect(STARTERS).toContain(one);
       pressed.add('confirm'); tick(); pressed.clear(); tick(70);
       expect(id()).toBe('VsScene');

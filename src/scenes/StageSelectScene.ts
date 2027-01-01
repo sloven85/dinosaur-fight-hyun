@@ -4,8 +4,7 @@ import { BaseScene } from './BaseScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
 import { guideKeys } from './guideKeys';
 import { VsScene } from './VsScene';
-import { moveListIndex } from '../ui/menu';
-import { Roulette } from '../ui/Roulette';
+import { SHOW_PICK, moveListIndex, randomIndex } from '../ui/menu';
 import { PixelBackground } from '../rendering/pixel/PixelBackground';
 import { drawStageScreen } from '../rendering/pixel/PixelScreens';
 
@@ -18,26 +17,25 @@ export class StageSelectScene extends BaseScene {
   private cursor = RANDOM;
   /** 랜덤 칸에서 아래로 내려갈 때 돌아갈 경기장. */
   private row = 0;
-  /** 랜덤 칸을 골라 돌아가는 중. */
-  private spin?: Roulette;
+  /** 랜덤으로 골라진 경기장을 보여 준 시간. 랜덤을 누르지 않았으면 null. */
+  private shown: number | null = null;
   private backdrop?: PixelBackground;
 
   protected tick(dt: number): void {
     const input = this.context.input;
 
     if (input.anyPressed('cancel')) {
-      if (this.spin) {
-        this.spin = undefined;
+      if (this.shown !== null) {
+        this.shown = null;
         this.cursor = RANDOM;
         return;
       }
       this.context.setScene(new CharacterSelectScene());
       return;
     }
-    if (this.spin) {
-      const done = this.spin.step(dt, () => this.context.audio.playSfx('ui_move', 0.5));
-      this.cursor = this.spin.current;
-      if (done) this.start();
+    if (this.shown !== null) {
+      this.shown += dt;
+      if (this.shown >= SHOW_PICK) this.start();
       return;
     }
     if (this.cursor === RANDOM) {
@@ -51,7 +49,8 @@ export class StageSelectScene extends BaseScene {
     }
     if (input.anyPressed('confirm')) {
       if (this.cursor === RANDOM) {
-        this.spin = new Roulette(STAGES.flatMap((one, i) => this.isLocked(one.id) ? [] : [i]));
+        this.cursor = randomIndex(STAGES, (id) => this.isLocked(id));
+        this.shown = 0;
         return;
       }
       if (this.isLocked(STAGES[this.cursor].id)) {
@@ -84,7 +83,7 @@ export class StageSelectScene extends BaseScene {
         hidden: stage.hidden,
       })),
       index: this.cursor,
-      spinning: !!this.spin,
+      byRandom: this.shown !== null,
       background: this.backdrop ??= new PixelBackground(this.context.assets),
       guide: guideKeys(this.context)[0],
     });

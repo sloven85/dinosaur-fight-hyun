@@ -214,8 +214,6 @@ export interface SelectPickView {
   locked: boolean;
   /** 맨 앞의 랜덤 칸을 가리킨다. */
   random?: boolean;
-  /** 랜덤으로 돌아가는 중. */
-  spinning?: boolean;
   /** 아직 아무것도 가리키지 않는 쪽(1인 대전의 컴퓨터). */
   hidden?: boolean;
   /** 1~5 눈금. */
@@ -274,7 +272,6 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
       if (pick.random) {
         title(c, '?', x, 140, 110, DOT.gold, { align: 'center', two: DOT.goldDark });
         title(c, '랜덤', left ? 14 : W - 14, 23, 25, DOT.white, { align: left ? 'left' : 'right' });
-        textCenter(c, '누가 나올까?', x, 220, { size: 12, color: DOT.white });
         return;
       }
       const one = CHARACTERS[pick.cursor], shut = !!view.locked?.[pick.cursor];
@@ -285,7 +282,6 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
       bigDino(c, sprites, one.id, pick.locked ? 'victory' : 'idle', pick.locked ? 0 : breath(time), x, 240, facing, 4, !left && view.picks[0].cursor === pick.cursor);
       c.restore();
       title(c, one.name, at(14), 23, 25, DOT.white, { align });
-      if (pick.spinning) return;
       if (shut) {
         drawLock(c, x, 150);
         return;
@@ -328,7 +324,7 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
     if (view.guides[1]) menuKeys(c, view.guides[1], words, W - 14 - 126, 322);
     const pick = CHARACTERS[view.picks[0].cursor];
     if (view.lockNote) textCenter(c, clipText(view.lockNote, 12, 340), W / 2, 338, { size: 12, color: DOT.gold });
-    else if (!pick) textCenter(c, '어떤 공룡이 나올지는 비밀!', W / 2, 338, { size: 12, color: DOT.white });
+    else if (!pick) textCenter(c, '아무 공룡이나 고릅니다', W / 2, 338, { size: 12, color: DOT.white });
     else {
       textCenter(c, clipText(pick.description, 12, view.guides[1]?.pad ? 230 : 320), W / 2, 331, { size: 12, color: DOT.white });
       textCenter(c, `특수기 · ${getMove(pick.moves.special).name}`, W / 2, 348, { size: 11, color: DOT.gold });
@@ -350,8 +346,8 @@ export interface StageView {
   stages: ReadonlyArray<{ id: string; name: string; tint: string; locked?: boolean; hidden?: boolean }>;
   /** 경기장 수와 같으면 위쪽 랜덤 칸을 가리킨다. */
   index: number;
-  /** 랜덤으로 돌아가는 중. */
-  spinning?: boolean;
+  /** 랜덤으로 골라진 경기장을 보여 주는 중. */
+  byRandom?: boolean;
   /** 고른 경기장의 큰 배경. */
   background?: ResultBackdrop;
   guide?: GuideKeys;
@@ -380,12 +376,12 @@ export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): v
     if (picked.locked) box(c, 0, 0, W, H, secret ? DOT.deep : 'rgba(18, 13, 28, 0.7)');
 
     // 랜덤 칸: 가리키면 크게 열리고, 경기장을 둘러보는 동안에는 위쪽에 작게 남는다.
-    const lit = random || !!view.spinning, rw = random ? 150 : 84, rh = random ? 96 : 40, ry = random ? 72 : 12, rx = (W - rw) / 2;
+    const lit = random || !!view.byRandom, rw = random ? 150 : 84, rh = random ? 96 : 40, ry = random ? 72 : 12, rx = (W - rw) / 2;
     box(c, rx - 3, ry - 3, rw + 6, rh + 6, lit ? DOT.gold : DOT.shade);
     box(c, rx, ry, rw, rh, DOT.deep);
     if (random) {
       title(c, '?', W / 2, ry + 48, 84, DOT.gold, { align: 'center', two: DOT.goldDark });
-      textCenter(c, '아무 데서나 싸우기', W / 2, 184, { size: 13, color: DOT.white });
+      textCenter(c, '아무 경기장이나 고릅니다', W / 2, 184, { size: 13, color: DOT.white });
       textCenter(c, '아래를 누르면 직접 골라요', W / 2, 258, { size: 11, color: DOT.dim });
     } else {
       title(c, '?', rx + 17, ry + 20, 28, DOT.gold, { align: 'center', two: DOT.goldDark });
