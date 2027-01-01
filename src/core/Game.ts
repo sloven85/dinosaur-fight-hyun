@@ -2,6 +2,7 @@ import { DESIGN_HEIGHT, DESIGN_WIDTH, FIXED_DT, MAX_FRAME_DELTA } from './consta
 import { createSession } from './session';
 import { createSettings, type SettingsStore } from './settings';
 import { AudioManager } from '../audio/AudioManager';
+import { SoundDeck } from '../audio/WebSound';
 import { AUDIO_FILES } from 'virtual:asset-version';
 import { InputManager } from '../input/InputManager';
 import { OnlineScene } from '../scenes/OnlineScene';
@@ -62,11 +63,12 @@ export class Game {
     this.settings = createSettings();
     this.input = new InputManager(window, this.settings.value.keyMapping);
     this.assets = new AssetLoader();
-    this.audio = new AudioManager(this.assets.resolve(''), undefined, new Set(AUDIO_FILES));
+    const deck = SoundDeck.create();
+    this.audio = new AudioManager(this.assets.resolve(''), deck ? (src) => deck.sound(src) : undefined, new Set(AUDIO_FILES));
     this.audio.setVolume(this.settings.value.sfxVolume, this.settings.value.musicVolume);
     // 그림을 먼저 받고 소리는 그다음에 받는다. 소리가 앞서면 공룡 사진이 늦게 뜬다.
     this.audio.preload(true);
-    this.installAudioUnlock();
+    this.installAudioUnlock(deck);
     this.scenes = new SceneManager(this.input, createSession(), this.assets, this.settings, this.audio);
     this.touchPad = new TouchPad(this.input, canvas);
     this.scenes.change(new TitleScene());
@@ -92,7 +94,12 @@ export class Game {
    * 계획서 2절: 소리는 사용자의 클릭·키 입력 뒤에만 시작할 수 있다.
    * 첫 입력에서 자동으로 잠금을 풀고, 그래도 막히면 화면이 "소리 켜기" 버튼을 보여 준다.
    */
-  private installAudioUnlock(): void {
+  private installAudioUnlock(deck: SoundDeck | null): void {
+    if (deck) {
+      // 전화가 오거나 화면을 잠갔다 켜면 소리가 다시 멈추므로, 누를 때마다 깨어 있는지 본다.
+      for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown']) window.addEventListener(type, () => deck.wake(), true);
+      document.addEventListener('visibilitychange', () => (document.hidden ? deck.sleep() : deck.wake()));
+    }
     const unlock = (): void => this.audio.unlock();
     window.addEventListener('pointerdown', unlock, { once: true });
     // 손가락은 떼는 순간에야 '사용자가 눌렀다'로 쳐 준다.

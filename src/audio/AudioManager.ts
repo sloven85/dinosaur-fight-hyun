@@ -11,7 +11,7 @@ export type AudioStatus = 'locked' | 'ready' | 'silent';
 
 /** 테스트에서 흉내 낼 수 있는 최소 오디오 요소. */
 export interface AudioElementLike {
-  src: string;
+  readonly src: string;
   volume: number;
   loop: boolean;
   preload: string;
