@@ -28,3 +28,68 @@ body {
   background: #1b2430;
   object-fit: contain;
 }
+
+/* --- 휴대폰 화면 버튼 --- */
+body.touching, .touch { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+.touch { position: fixed; inset: 0; pointer-events: none; font-family: BlackHanSans, sans-serif; --u: 1vmin; -webkit-tap-highlight-color: transparent; }
+.touch[hidden], .touch [hidden] { display: none; }
+.touch-stick, .touch-actions, .touch-small { position: absolute; pointer-events: auto; }
+.touch-stick {
+  left: calc(env(safe-area-inset-left) + 2 * var(--u)); bottom: calc(env(safe-area-inset-bottom) + 3 * var(--u));
+  width: calc(44 * var(--u)); height: calc(44 * var(--u)); border-radius: 50%;
+  background: rgba(18, 13, 28, 0.34); border: 2px solid rgba(255, 255, 255, 0.28);
+}
+.touch-stick i {
+  position: absolute; width: 30%; height: 30%; background: rgba(255, 255, 255, 0.55);
+  clip-path: polygon(50% 12%, 92% 80%, 8% 80%);
+}
+.touch-stick i[data-d="up"] { left: 35%; top: 5%; }
+.touch-stick i[data-d="down"] { left: 35%; bottom: 5%; transform: rotate(180deg); }
+.touch-stick i[data-d="left"] { left: 5%; top: 35%; transform: rotate(-90deg); }
+.touch-stick i[data-d="right"] { right: 5%; top: 35%; transform: rotate(90deg); }
+.touch-stick i.on { background: #ffd24a; }
+.touch-actions {
+  right: calc(env(safe-area-inset-right) + 2 * var(--u)); bottom: calc(env(safe-area-inset-bottom) + 3 * var(--u));
+  width: calc(44 * var(--u)); height: calc(44 * var(--u));
+}
+.touch-actions b {
+  position: absolute; display: grid; place-items: center; width: calc(20 * var(--u)); height: calc(20 * var(--u));
+  border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.5); color: #fff; font-weight: 400;
+  font-size: calc(7 * var(--u)); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.55); opacity: 0.72; background: #4a4258; white-space: nowrap;
+}
+.touch-actions b.on { opacity: 1; transform: scale(0.92); border-color: #ffd24a; }
+.touch-actions.fight b:nth-child(1) { left: 4%; top: 2%; }
+.touch-actions.fight b:nth-child(2) { right: 0; top: 0; }
+.touch-actions.fight b:nth-child(3) { left: 0; bottom: 0; }
+.touch-actions.fight b:nth-child(4) { right: 0; bottom: 0; }
+.touch-actions b[data-a="grab"], .touch-actions b[data-a="confirm"] { background: #27935a; }
+.touch-actions b[data-a="light"] { background: #2878d0; }
+.touch-actions b[data-a="heavy"] { background: #d5402f; }
+.touch-actions b[data-a="special"] { background: #6b43b8; }
+.touch-actions.fight b[data-a="special"] { opacity: 0.4; }
+.touch.ready .touch-actions.fight b[data-a="special"] { opacity: 1; border-color: #ffd24a; box-shadow: 0 0 calc(4 * var(--u)) #ffb52e; }
+.touch-actions.menu b:nth-child(1) { right: 0; bottom: 0; width: calc(24 * var(--u)); height: calc(24 * var(--u)); font-size: calc(8 * var(--u)); }
+.touch-actions.menu b:nth-child(2) { left: -2%; bottom: 0; width: calc(18 * var(--u)); height: calc(18 * var(--u)); font-size: calc(4.6 * var(--u)); }
+.touch-actions.menu b:nth-child(3) { right: 6%; top: 0; width: calc(17 * var(--u)); height: calc(17 * var(--u)); font-size: calc(5 * var(--u)); }
+.touch-small {
+  width: calc(11 * var(--u)); height: calc(11 * var(--u)); padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.4);
+  background: rgba(18, 13, 28, 0.5); top: calc(env(safe-area-inset-top) + 14 * var(--u));
+}
+.touch-small svg { width: 60%; height: 60%; fill: none; stroke: #fff; stroke-width: 3; }
+.touch-pause { right: calc(env(safe-area-inset-right) + 2 * var(--u)); }
+.touch-full { left: calc(env(safe-area-inset-left) + 2 * var(--u)); }
+/* 세로로 들면 게임을 위에, 버튼을 아래에 둔다. */
+@media (orientation: portrait) {
+  body.touching #app { align-items: flex-start; padding-top: calc(env(safe-area-inset-top) + 16vh); }
+  body.touching #game { height: auto; }
+  .touch-small { top: calc(env(safe-area-inset-top) + 3vh); }
+  .touch-stick, .touch-actions { bottom: calc(env(safe-area-inset-bottom) + 9vh); }
+}
+/* 가로로 든 메뉴에서는 게임을 조금 줄이고 버튼을 양옆 빈 곳에 세운다. 글씨를 가리지 않게. */
+@media (orientation: landscape) {
+  body.touch-menu #game { height: 84%; }
+  body.touch-menu .touch-stick { width: calc(33 * var(--u)); height: calc(33 * var(--u)); left: calc(env(safe-area-inset-left) + 0.5 * var(--u)); }
+  .touch-actions.menu { width: calc(24 * var(--u)); height: calc(70 * var(--u)); }
+  .touch-actions.menu b:nth-child(2) { left: auto; right: calc(3 * var(--u)); bottom: calc(27 * var(--u)); }
+  .touch-actions.menu b:nth-child(3) { right: calc(3.5 * var(--u)); top: auto; bottom: calc(48 * var(--u)); }
+}

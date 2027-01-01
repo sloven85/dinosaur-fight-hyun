@@ -19,6 +19,7 @@ const HOLD_SECONDS = 4.5;
 export class VsScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'VsScene';
+  readonly tapConfirm = true;
   private elapsed = 0;
   private characterAssets: [CharacterAssets, CharacterAssets] | null = null;
   private disposed = false;

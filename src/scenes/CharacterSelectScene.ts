@@ -4,6 +4,7 @@ import { CHARACTERS, type CharacterData } from '../data';
 import { ROUTES, SHORT_NAMES } from '../data/story';
 import type { Action } from '../input/actions';
 import { PLAYERS } from '../input/InputManager';
+import type { TouchButton } from '../input/TouchPad';
 import { BaseScene } from './BaseScene';
 import { guideKeys } from './guideKeys';
 import { ModeScene } from './ModeScene';
@@ -27,6 +28,7 @@ const CALL_SECONDS = 1.3;
 export class CharacterSelectScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'CharacterSelectScene';
+  readonly touchButtons: readonly TouchButton[] = [['confirm', '확인'], ['cancel', '뒤로'], ['special', '기술표']];
   private readonly picks: [PlayerPick, PlayerPick] = [
     { cursor: RANDOM, locked: false },
     { cursor: RANDOM, locked: false },

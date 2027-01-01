@@ -359,3 +359,30 @@ describe('게임패드 회귀(jk 제보 2026-10-02)', () => {
     expect(input.padBlocked).toBe(true);
   });
 });
+
+describe('화면 버튼(터치 화면)', () => {
+  it('1P 입력으로만 들어가고, 누르는 동안 유지되고, 짧은 탭도 한 틱 살아 있다', () => {
+    const { win, dispatch } = createFakeWindow();
+    const input = new InputManager(win);
+    input.touching = true;
+    input.setTouch('right', true);
+    input.tapTouch('light');
+    input.update();
+    expect([input.isHeld(0, 'right'), input.isPressed(0, 'right'), input.isPressed(0, 'light')]).toEqual([true, true, true]);
+    expect([input.isHeld(1, 'right'), input.isHeld(1, 'light'), input.isPressed(0, 'confirm')]).toEqual([false, false, false]);
+    input.update();
+    expect([input.isHeld(0, 'right'), input.isPressed(0, 'right'), input.isHeld(0, 'light')]).toEqual([true, false, false]);
+    input.setTouch('right', false);
+    input.update();
+    expect(input.isReleased(0, 'right')).toBe(true);
+    dispatch('keydown', 'KeyA');
+    expect(input.touching).toBe(false);
+  });
+  it('키를 재지정해도 화면 버튼은 그대로 듣는다', () => {
+    const input = new InputManager(createFakeWindow().win, { '1.heavy': ['KeyZ'] });
+    input.setKeyMapping({ '1.heavy': ['KeyX'] });
+    input.setTouch('heavy', true);
+    input.update();
+    expect(input.isPressed(0, 'heavy')).toBe(true);
+  });
+});

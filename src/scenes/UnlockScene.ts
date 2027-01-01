@@ -7,6 +7,7 @@ import { BaseScene } from './BaseScene';
 /** 새로 열린 것을 자랑하는 화면. */
 export class UnlockScene extends BaseScene {
   readonly sceneId = 'UnlockScene';
+  readonly tapConfirm = true;
   private time = 0;
 
   constructor(private readonly opened: Unlocked, private readonly done: () => void) {
