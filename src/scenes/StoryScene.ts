@@ -25,6 +25,7 @@ export class StoryScene extends BaseScene {
   /** 앞 장면을 건너뛰며 누르고 있던 취소가 이 장면까지 넘기지 않게, 한 번 떼야 센다. */
   private skipArmed = false;
   private waited = 0;
+  private cast: string[] = [];
   private stageReady = false;
   private started = false;
   private finished = false;
@@ -36,9 +37,12 @@ export class StoryScene extends BaseScene {
 
   enter(context: GameContext): void {
     super.enter(context);
-    for (const id of Object.keys(this.script.cast)) dotSprites(context.assets).request(id);
+    const cuts = this.script.beats.flatMap((beat) => (beat.cut ? [beat.cut] : []));
+    this.cast = [...new Set([this.script.cast, ...cuts.map((cut) => cut.cast)].flatMap((cast) => Object.keys(cast)))];
+    for (const id of this.cast) dotSprites(context.assets).request(id);
     if (this.script.beats.some((beat) => beat.map || beat.trip)) uiBoard(context.assets, 'stage');
-    void preloadPixelStage(context.assets, this.script.stage).catch(() => undefined).then(() => { this.stageReady = true; });
+    const stages = [...new Set([this.script.stage, ...cuts.map((cut) => cut.stage)])];
+    void Promise.allSettled(stages.map((stage) => preloadPixelStage(context.assets, stage))).then(() => { this.stageReady = true; });
     // 이야기 동안은 잔잔한 곡, 싸움이 시작되면 경기장 곡으로 바뀐다.
     context.audio.playBgm(this.script === TRUE_ENDING ? 'ending' : 'story');
   }
@@ -60,7 +64,7 @@ export class StoryScene extends BaseScene {
     if (!this.started) {
       this.waited += dt;
       const sprites = dotSprites(this.context.assets);
-      const ready = this.stageReady && Object.keys(this.script.cast).every((id) => sprites.has(id));
+      const ready = this.stageReady && this.cast.every((id) => sprites.has(id));
       if (!ready && this.waited < WAIT_SECONDS) return;
       this.started = true;
       this.cue();
