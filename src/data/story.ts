@@ -110,6 +110,7 @@ const riseUp = (rival: string): Beat => act(0.9, { pose: { [rival]: 'lie' }, emo
  * - 돌에는 해님·나뭇잎·바람의 세 힘이 조각마다 하나씩 들었다. 깨지면 셋 다 잠들어 눈보라가 친다.
  *   조각 하나로는 아무 힘도 안 깨어난다. 셋이 다시 붙어야 햇살·꽃·바람이 차례로 돌아오고 눈이 그친다.
  * - 조각 하나는 손난로만큼만 따뜻하다. 떨어진 곳이 더워지지 않는다.
+ * - 프테라는 바람이 있어야 난다. 바람이 든 파란 조각을 안고 있으면 바람이 깨어날 줄 알고 지켰다.
  * - 벨로는 둘이 미는 바람에 밀렸을 뿐 잘못이 없다. 무서워서 아프다고 말하지 못한 것이 벨로의 이야기다.
  * - 돌이 있던 자리는 배경을 뒤집어(mirror) 정글의 다른 곳과 구별한다.
  */
@@ -439,7 +440,7 @@ const WIT: StoryRoute = {
           enter(V),
           say(PTERA, '저리 가! 여기는 내 새 둥지야!', { pose: { [PTERA]: 'roar' }, sound: 'ptera_screech' }),
           say(V, '그 파란 조각, 돌려줘!', { pose: { [PTERA]: 'stand' }, emote: { [V]: '!' } }),
-          say(PTERA, '싫어! 반짝반짝 빛나는 내 보물이야!', { hop: [PTERA] }),
+          say(PTERA, '싫어! 이건 바람이 든 조각이야! 나는 바람이 있어야 날 수 있어!', { hop: [PTERA] }),
           say(V, '안 돼! 우리한테 꼭 필요해!', { pose: { [V]: 'roar' }, sound: 'velo_screech' }),
         ],
       },
@@ -447,8 +448,8 @@ const WIT: StoryRoute = {
         stage: 'volcano', cast: beaten(V, PTERA), props: { piece: { kind: 'piece2', x: 560, y: 0 } },
         beats: [
           riseUp(PTERA),
-          say(PTERA, '다른 섬은 추워서 날개가 꽁꽁 얼어. 못 날아서 심심하단 말이야…', { pose: { [PTERA]: 'sad' } }),
-          say(V, '조각을 다 붙이면 눈이 그쳐! 그럼 어디든 날 수 있어!'),
+          say(PTERA, '바람이 잠들어서 못 날아. 꼭 안고 있으면 바람이 깨어날 줄 알았어…', { pose: { [PTERA]: 'sad' } }),
+          say(V, '하나만 있으면 안 깨어나! 셋을 다 붙여야 바람이 불어!'),
           say(PTERA, '정말? 바닷가에도 날아갈 수 있어?', { pose: { [PTERA]: 'stand' }, emote: { [PTERA]: '!' }, hop: [PTERA] }),
           say(PTERA, '너는 하고 싶은 말을 참 잘하는구나! 자, 받아!', { props: { piece: { kind: 'piece2', x: 250, y: 0, arc: 110 } } }),
           say(V, '이제 티라노한테도 말할 수 있어!', { hop: [V] }),
