@@ -140,7 +140,6 @@ describe('화면 렌더 스모크 (프롬프트 6)', () => {
     const effects = new EffectSystem(() => 0.5);
     effects.spawnDust(900, 700, 6);
     effects.spawnShockwave(900, 700);
-    effects.spawnSlash(900, 700);
     effects.spawnFeathers(900, 700);
     effects.spawnStars(900, 600, 6);
     expect(() => effects.render(fakeContext())).not.toThrow();

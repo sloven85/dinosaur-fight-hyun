@@ -1,14 +1,19 @@
 import type { MatchEvent } from '../../combat/Match';
+import { Ink, type Pt } from './Ink';
 import { PIXEL_ART_SCALE as S } from './PixelBackground';
 
+// 지속 프레임, 크기, 밝은 속·가운데·그늘 색.
 const styles = {
-  guard: [8, 14, '#28529b', '#4ae6ff'],
-  perfect: [16, 40, '#1f6fb0', '#bff4ff'],
-  shove: [16, 52, '#8a5a12', '#ffdf46'],
-  light: [10, 26, '#bb481e', '#ffdf46'],
-  heavy: [11, 29, '#ac233a', '#ff862e'],
-  special: [14, 38, '#852591', '#ff60bd'],
+  guard: [8, 26, '#f4ffff', '#5ad8ff', '#2a62c0'],
+  perfect: [16, 40, '#ffffff', '#9aeaff', '#2f80d8'],
+  shove: [16, 52, '#fffbe0', '#ffdf46', '#c8801e'],
+  grip: [11, 27, '#fffbe0', '#ff9a3e', '#c02a3a'],
+  light: [9, 23, '#fffbe0', '#ffdf46', '#ee7a1e'],
+  heavy: [11, 30, '#fffbe0', '#ffa63a', '#d8322e'],
+  special: [14, 39, '#ffffff', '#ff8ad0', '#9a2ab0'],
 } as const;
+const ALL = [1, 2, 3] as const;
+const page = new Ink(200, 200);
 type Style = keyof typeof styles;
 type Burst = { x: number; y: number; dir: number; style: Style; age: number };
 
@@ -23,53 +28,56 @@ export class ImpactDots {
     if ((e.grip === 'release' && !e.dot) || (e.grip !== 'catch' && !['guard', 'hit', 'shove'].includes(e.type))) return;
     const pt = impactPoint(e, e.grip === 'release' && !e.thrown ? undefined : socket);
     this.live.set(e.player, { x: Math.round(pt.x / S) * S, y: Math.round((ground + pt.y) / S) * S,
-      dir: e.direction, style: e.type === 'shove' ? 'shove' : e.type === 'guard' ? (e.perfect ? 'perfect' : 'guard') : e.dot?.move ?? e.kind, age: 0 });
+      dir: e.direction, style: e.grip === 'catch' ? 'grip' : e.type === 'shove' ? 'shove' : e.type === 'guard' ? (e.perfect ? 'perfect' : 'guard') : e.dot?.move ?? e.kind, age: 0 });
   }
   render(g: CanvasRenderingContext2D) {
     for (const b of this.live.values()) {
-      const [life, radius, edge, color] = styles[b.style];
+      const [life, , ...colors] = styles[b.style];
       const t = b.age / life;
+      page.clear();
+      drawSpark(page, b.style, t);
       g.save(); g.translate(b.x, b.y); g.scale(S * b.dir, S);
-      const dot = (x: number, y: number, size: number, ink: string) => {
-        g.fillStyle = ink;
-        g.fillRect(Math.round(x - size / 2), Math.round(y - size / 2), size, size);
-      };
-      // Two passes keep a continuous rim, without covering the contact itself.
-      for (const rim of [true, false]) {
-        const pad = rim ? 2 : 0;
-        const core = t < .42 ? '#ffffdf' : color;
-        if (b.style === 'guard') {
-          for (let i = -14; i <= 14; i++) {
-            const x = -9 - Math.floor((14 - Math.abs(i)) / 2) - t * 5;
-            dot(x, i, 3 + pad, rim ? edge : color);
-            if (Math.abs(i) <= 9) dot(x - 4, i, 1 + pad, rim ? edge : core);
-          }
-          continue;
-        }
-        if (b.style === 'shove') {
-          // 앞으로 부채꼴로 퍼지는 바람 세 겹.
-          for (let ring = 0; ring < 3; ring++) {
-            const r = 12 + ring * 11 + t * radius;
-            for (let a = -1; a <= 1; a += 1 / r) dot(Math.cos(a) * r - 10, Math.sin(a) * r, Math.max(1, Math.round((4 - ring) * (1 - t))) + pad, rim ? edge : ring ? color : core);
-          }
-          continue;
-        }
-        const count = b.style === 'light' ? 8 : b.style === 'heavy' ? 8 : 10;
-        for (let i = 0; i < count; i++) {
-          const angle = (i + .5) * Math.PI * 2 / count;
-          const dx = Math.cos(angle), dy = Math.sin(angle);
-          const len = radius * (i % 2 ? .74 : 1);
-          const start = (b.style === 'light' ? 11 : 15) + t * len, end = len + t * 11;
-          for (let r = start; r <= end; r++) {
-            const f = (r - start) / (end - start + 1);
-            const size = 1 + Math.floor(4 * (1 - f) * (1 - t));
-            dot(dx * r, dy * r, size + pad, rim ? edge : f < .45 ? core : color);
-          }
-          if (t < .85) dot(dx * (end + 5), dy * (end + 5), 2 + pad, rim ? edge : color);
-        }
-      }
+      page.paint(g, colors, Math.max(0, (t - .7) / .3));
       g.restore();
     }
+  }
+}
+
+function drawSpark(d: Ink, style: Style, t: number) {
+  const r = styles[style][1];
+  if (style === 'guard' || style === 'perfect') {
+    // 몸 앞에 선 푸른빛 방패. 딱 막으면 커다란 방패가 번쩍 펼쳐진다.
+    const k = style === 'perfect' ? .8 + Math.min(.3, t) : 1 - t * .25, x = -13 - t * 5, w = r * .34 * k, h = r * .72 * k;
+    const shield = (m: number): Pt[] => [[x - w * m, -h * .55 * m], [x, -h * m], [x + w * m, -h * .55 * m], [x + w * m, h * .55 * m], [x, h * m], [x - w * m, h * .55 * m]];
+    d.poly(shield(1), 3); d.poly(shield(.8), 2);
+    d.poly([[x - w * .7, -h * .1], [x + w * .5, -h * .55], [x + w * .5, -h * .2], [x - w * .7, h * .25]], 1);
+    if (style === 'guard') return;
+    for (let i = 0; i < 8; i++) {
+      const a = (i + .5) * Math.PI / 4, at = r * (.9 + t * .5);
+      d.blade(q => [x + Math.cos(a) * (at + q * 14), Math.sin(a) * (at + q * 14)], 6 * (1 - t * .5), 0, 1, ALL);
+    }
+    return;
+  }
+  if (style === 'shove') {
+    // 앞으로 부채꼴로 퍼지는 바람 세 겹.
+    for (let ring = 0; ring < 3; ring++) {
+      const q = 14 + ring * 13 + t * r;
+      d.blade(k => [Math.cos(k * 2 - 1) * q - 10, Math.sin(k * 2 - 1) * q], (12 - ring * 2) * (1 - t * .6), 0, 1, ALL);
+    }
+    return;
+  }
+  // 터지는 별: 꽉 찬 별로 시작해 가운데부터 비며 조각으로 흩어진다.
+  const n = style === 'special' ? 11 : style === 'light' ? 7 : 9, grow = .72 + .4 * Math.min(1, t * 2.5);
+  const hole = style === 'grip' ? 9 + t * 14 : (t - .3) * r * 1.05;
+  if (t < .8) {
+    d.star(0, 0, n, r * grow, r * .56 * grow, 3, .25);
+    d.star(0, 0, n, r * .84 * grow, r * .46 * grow, 2, .25);
+    d.star(0, 0, n, r * .6 * grow, r * .34 * grow, 1, .25);
+    if (hole > 0) d.oval(0, 0, hole, hole, 0);
+  }
+  if (t > .25) for (let i = 0; i < n; i += 2) {
+    const a = .25 + (i + .5) * Math.PI * 2 / n, at = r * (.75 + t * .75);
+    d.star(Math.cos(a) * at, Math.sin(a) * at, 2, 6 * (1.2 - t), 2, i % 4 ? 2 : 1, a);
   }
 }
 

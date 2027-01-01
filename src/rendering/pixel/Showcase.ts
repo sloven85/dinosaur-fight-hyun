@@ -1,4 +1,5 @@
 import type { Fighter } from '../../combat/Fighter';
+import { Ink } from './Ink';
 import { PIXEL_ART_SCALE as S } from './PixelBackground';
 
 /**
@@ -42,6 +43,7 @@ export function showFor(fighter: Fighter): Show | undefined {
 }
 
 /** 볏이 번쩍이는 구간(프레임). */
+const flare = new Ink(140, 120);
 const CREST = { from: 14, to: 28 };
 
 /** 딜로포 볏에서 부채꼴로 퍼지는 도트 빛. x·y는 볏 끝의 화면 좌표. */
@@ -49,19 +51,15 @@ export function drawCrestFlare(g: CanvasRenderingContext2D, fighter: Fighter, x:
   const attack = fighter.state === 'attack' ? fighter.attack : null;
   if (attack?.move.id !== 'dilophosaurus_heavy' || attack.frame < CREST.from || attack.frame >= CREST.to) return;
   const t = (attack.frame - CREST.from) / (CREST.to - CREST.from);
-  const inks = ['#ffffdf', '#ffdf46', '#ff60bd'];
+  flare.clear();
+  for (let i = 0; i < 9; i++) {
+    const angle = -Math.PI * (0.02 + 0.96 * i / 8), cos = Math.cos(angle), sin = Math.sin(angle);
+    const from = 9 + t * 26, to = from + (i % 2 ? 15 : 24) * (1 - t * 0.6);
+    flare.blade((k) => [cos * (from + (to - from) * k), sin * (from + (to - from) * k)], 9 * (1 - t * 0.5), 0, 1, [1, 2, 3]);
+  }
   g.save();
   g.translate(Math.round(x / S) * S, Math.round(y / S) * S);
   g.scale(S * fighter.facing, S);
-  for (let i = 0; i < 9; i++) {
-    const angle = -Math.PI * (0.02 + 0.96 * i / 8);
-    const from = 9 + t * 26;
-    const to = from + (i % 2 ? 9 : 15) * (1 - t * 0.7);
-    for (let r = from; r < to; r += 2) {
-      g.fillStyle = inks[Math.min(2, Math.floor((r - from) / 5))];
-      const size = r - from < 5 && t < 0.6 ? 3 : 2;
-      g.fillRect(Math.round(Math.cos(angle) * r), Math.round(Math.sin(angle) * r), size, size);
-    }
-  }
+  flare.paint(g, ['#fffbd0', '#ffe04a', '#ff50b0'], Math.max(0, (t - 0.7) / 0.3));
   g.restore();
 }
