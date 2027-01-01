@@ -8,7 +8,7 @@ import { PROLOGUE, ROUTES, SHORT_NAMES, TRUE_ENDING, type StoryScript } from '..
 import { AUDIO_TRACKS } from '../audio/tracks';
 import type { AssetLoader } from '../rendering/AssetLoader';
 import { drawArcadeSelect, drawUnlockScreen } from '../rendering/pixel/ArcadeScreens';
-import { drawStoryScreen, stateAfter, CAPTION_WIDTH, wrapLine } from '../rendering/pixel/StoryShow';
+import { drawStoryScreen, stateAfter, CAPTION_WIDTH, worldAt, wrapLine } from '../rendering/pixel/StoryShow';
 import { Match } from '../combat/Match';
 import type { Scene } from './Scene';
 import { currentStrength, openArcade, startRoute, winFight } from './arcadeFlow';
@@ -110,6 +110,21 @@ describe('아케이드 대본', () => {
     expect(popped).toEqual([]);
   });
 
+  it('이야기마다 제 조각의 힘이 끝에서 깨어나고, 깨면 다음 이야기까지 이어진다', () => {
+    ROUTES.forEach((route, i) => {
+      const script = route.fights[3].after, last = script.beats.length - 1;
+      const woken = [0, 1, 2].map((piece) => (piece === i ? 1 : 0));
+      expect(worldAt(script, 0, 9, [0, 0, 0])).toEqual([0, 0, 0]);
+      expect(worldAt(script, last, 9, [0, 0, 0])).toEqual(woken);
+      expect(script.beats[last].map).toBe('wake');
+      const progress = new ProgressStore(null);
+      for (let fight = 0; fight < 4; fight++) progress.recordWin(route.id, fight);
+      expect(progress.powers()).toEqual(woken);
+      // 다시 하는 이야기에서는 그 힘이 아직 잠들어 있다.
+      expect(progress.powers(route.id)).toEqual([0, 0, 0]);
+    });
+  });
+
   it('모든 장면이 정수 도트 격자에 그려진다', () => {
     const bad: string[] = [];
     let label = '';
@@ -123,7 +138,7 @@ describe('아케이드 대본', () => {
     for (const [name, script] of SCRIPTS) script.beats.forEach((_, index) => {
       for (const beatTime of [0, 0.13, 0.4, 2]) {
         label = `${name} ${index}`;
-        drawStoryScreen(g, { loader, script, index, beatTime, time: index + beatTime, skip: 0.4, background: { renderArt: () => false }, guides: [] });
+        drawStoryScreen(g, { loader, script, index, beatTime, time: index + beatTime, skip: 0.4, background: { renderArt: () => false }, awake: [index % 2, 0.4, 1], guides: [] });
       }
     });
     drawArcadeSelect(g, { loader, index: 3, routes: [{ cleared: true, won: 1 }, { cleared: false, won: 2 }, { cleared: false, won: 0 }], buttons: ['가'], time: 1.3 });

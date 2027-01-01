@@ -46,9 +46,9 @@ export function currentFight(context: GameContext): StoryFight | null {
   return run ? routeById(run.route).fights[run.fight] : null;
 }
 
-/** 이야기에서 눈이 오던 판인지. 마주 서기·싸움·결과까지 날씨를 잇는다. */
-export function fightSnow(context: GameContext): boolean {
-  return currentFight(context)?.before.snow ?? false;
+/** 이야기에서 눈이 오던 판이면 그때의 날씨. 마주 서기·싸움·결과까지 잇는다. */
+export function fightSnow(context: GameContext): [number, number, number] | null {
+  return currentFight(context)?.before.snow ? context.progress.powers(context.session.arcade?.route) : null;
 }
 
 /** 지금 판의 상대 세기. */
