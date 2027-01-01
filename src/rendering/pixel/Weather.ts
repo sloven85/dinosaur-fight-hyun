@@ -3,6 +3,8 @@
 /** 해님·나뭇잎·바람의 힘이 깨어난 정도(0~1). 돌 조각의 순서와 같다. */
 export type World = readonly [sun: number, leaf: number, wind: number];
 
+/** 돌이 깨져 세 힘이 모두 잠든 세계: 어둑하고 눈보라가 친다. */
+export const ASLEEP: World = [0, 0, 0];
 /** 경기장 자료가 정한 눈(눈 정글): 이야기와 상관없이 잔잔히 내린다. */
 export const CALM_SNOW: World = [0, 0, 1];
 
@@ -66,9 +68,11 @@ export function drawMeadow(g: CanvasRenderingContext2D, [, leaf]: World, time: n
 }
 
 /** 눈. 바람의 힘이 잠들어 있으면 옆으로 몰아치고, 깨어나면 살랑살랑 내린다. */
-export function drawSnowfall(g: CanvasRenderingContext2D, time: number, [, , wind]: World, width = 640): void {
+export function drawSnowfall(g: CanvasRenderingContext2D, time: number, [, , wind]: World, width = 640, amount = 1): void {
   const count = Math.round((46 * width) / 640), calm = Math.min(1, wind);
   for (let i = 0; i < count; i++) {
+    // 눈이 그칠 때는 하나씩 사라진다.
+    if (((i * 17) % count) / count >= amount) continue;
     const size = i % 3 === 0 ? 4 : 3;
     // 몰아치는 눈: 꼬리를 끌며 비스듬히 날아간다. 깨어나는 동안 하나씩 잔잔한 눈으로 바뀐다.
     if (((i * 11) % count) / count >= calm) {
@@ -94,10 +98,29 @@ export function drawIslePowers(g: CanvasRenderingContext2D, x: number, y: number
     drawBloom(g, x + dx, y + dy, i + seed, Math.min(1, leaf * 2 - i * 0.11), time, i % 3 === 2);
   });
   if (wind > 0) for (let k = 0; k < 2; k++) {
-    // 가로줄 끝이 위로 말려 올라가는 바람결.
     const slide = Math.round(((time * 14 + k * 40 + seed * 23) % 80) - 40), bx = x - 24 + slide, by = y - 26 + k * 46;
-    const long = Math.round(30 * Math.min(1, wind)), ink = 'rgba(214, 240, 255, 0.95)';
-    rect(g, bx, by, long, 2, ink); rect(g, bx + 6, by + 5, long - 8, 2, ink);
-    if (wind >= 1) { rect(g, bx + long, by - 5, 2, 6, ink); rect(g, bx + long - 6, by - 7, 7, 2, ink); rect(g, bx + long - 7, by - 6, 2, 4, ink); rect(g, bx + long - 5, by - 3, 3, 2, ink); }
+    drawCurl(g, bx, by, Math.round(30 * Math.min(1, wind)), 'rgba(214, 240, 255, 0.95)');
+  }
+}
+
+/** 가로줄 끝이 위로 말려 올라가는 바람결. */
+function drawCurl(g: CanvasRenderingContext2D, x: number, y: number, long: number, ink: string): void {
+  rect(g, x, y, long, 2, ink);
+  if (long < 24) return;
+  rect(g, x + 6, y + 5, long - 8, 2, ink);
+  rect(g, x + long, y - 5, 2, 6, ink); rect(g, x + long - 6, y - 7, 7, 2, ink); rect(g, x + long - 7, y - 6, 2, 4, ink); rect(g, x + long - 5, y - 3, 3, 2, ink);
+}
+
+/** 꽃잎을 싣고 부는 산들바람. */
+export function drawBreeze(g: CanvasRenderingContext2D, [, , wind]: World, time: number, width = 640): void {
+  if (wind <= 0) return;
+  for (let i = 0; i < 4; i++) {
+    const x = ((i * 190 + time * (46 + i * 9)) % (width + 120)) - 80;
+    drawCurl(g, x, 60 + ((i * 67) % 190), Math.round((44 + i * 8) * wind), 'rgba(226, 244, 255, 0.7)');
+  }
+  for (let i = 0; i < 16; i++) {
+    if (i / 16 >= wind) continue;
+    const x = ((i * 83 + time * (52 + (i % 4) * 12)) % (width + 20)) - 10, y = 40 + ((i * 47) % 230) + Math.sin(time * 2 + i) * 9;
+    rect(g, x, y, 4, 2, PETALS[i % PETALS.length]); rect(g, x + 1, y + 2, 2, 1, PETALS[i % PETALS.length]);
   }
 }

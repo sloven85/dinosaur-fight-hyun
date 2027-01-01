@@ -1,5 +1,5 @@
 import type { GameContext } from '../core/GameContext';
-import { PROLOGUE, TRUE_ENDING, type StoryScript } from '../data/story';
+import { TRUE_ENDING, type StoryScript } from '../data/story';
 import { dotSprites } from '../rendering/pixel/DotSprites';
 import { PixelBackground, preloadPixelStage } from '../rendering/pixel/PixelBackground';
 import { uiBoard } from '../rendering/pixel/PixelStyle';
@@ -93,13 +93,6 @@ export class StoryScene extends BaseScene {
     this.done();
   }
 
-  /** 처음 이야기에서는 모두 잠들고, 마지막 이야기에서는 모두 깨어 있다. */
-  private get awake(): [number, number, number] {
-    if (this.script === PROLOGUE) return [0, 0, 0];
-    if (this.script === TRUE_ENDING) return [1, 1, 1];
-    return this.context.progress.powers(this.context.session.arcade?.route);
-  }
-
   render(g: CanvasRenderingContext2D): void {
     drawStoryScreen(g, {
       loader: this.context.assets,
@@ -109,7 +102,6 @@ export class StoryScene extends BaseScene {
       time: this.time,
       skip: Math.min(1, this.skip / SKIP_SECONDS),
       background: this.backdrop ??= new PixelBackground(this.context.assets),
-      awake: this.awake,
       guides: guideKeys(this.context),
     });
   }

@@ -110,19 +110,14 @@ describe('아케이드 대본', () => {
     expect(popped).toEqual([]);
   });
 
-  it('이야기마다 제 조각의 힘이 끝에서 깨어나고, 깨면 다음 이야기까지 이어진다', () => {
-    ROUTES.forEach((route, i) => {
-      const script = route.fights[3].after, last = script.beats.length - 1;
-      const woken = [0, 1, 2].map((piece) => (piece === i ? 1 : 0));
-      expect(worldAt(script, 0, 9, [0, 0, 0])).toEqual([0, 0, 0]);
-      expect(worldAt(script, last, 9, [0, 0, 0])).toEqual(woken);
-      expect(script.beats[last].map).toBe('wake');
-      const progress = new ProgressStore(null);
-      for (let fight = 0; fight < 4; fight++) progress.recordWin(route.id, fight);
-      expect(progress.powers()).toEqual(woken);
-      // 다시 하는 이야기에서는 그 힘이 아직 잠들어 있다.
-      expect(progress.powers(route.id)).toEqual([0, 0, 0]);
-    });
+  it('돌이 깨지면 세 힘이 잠들고, 셋이 다시 붙은 마지막 이야기에서만 모두 깨어난다', () => {
+    const first = (script: StoryScript) => worldAt(script, 0, 0), last = (script: StoryScript) => worldAt(script, script.beats.length - 1, 9);
+    expect([first(PROLOGUE), last(PROLOGUE)]).toEqual([[1, 1, 1], [0, 0, 0]]);
+    for (const route of ROUTES) for (const fight of route.fights) expect([last(fight.before), last(fight.after)]).toEqual([[0, 0, 0], [0, 0, 0]]);
+    expect([first(TRUE_ENDING), last(TRUE_ENDING)]).toEqual([[0, 0, 0], [1, 1, 1]]);
+    const joined = TRUE_ENDING.beats.findIndex((beat) => beat.props?.stone), woken = TRUE_ENDING.beats.findIndex((beat) => beat.wake !== undefined);
+    expect(joined).toBeGreaterThan(0);
+    expect(woken).toBeGreaterThan(joined);
   });
 
   it('모든 장면이 정수 도트 격자에 그려진다', () => {
@@ -138,7 +133,7 @@ describe('아케이드 대본', () => {
     for (const [name, script] of SCRIPTS) script.beats.forEach((_, index) => {
       for (const beatTime of [0, 0.13, 0.4, 2]) {
         label = `${name} ${index}`;
-        drawStoryScreen(g, { loader, script, index, beatTime, time: index + beatTime, skip: 0.4, background: { renderArt: () => false }, awake: [index % 2, 0.4, 1], guides: [] });
+        drawStoryScreen(g, { loader, script, index, beatTime, time: index + beatTime, skip: 0.4, background: { renderArt: () => false }, guides: [] });
       }
     });
     drawArcadeSelect(g, { loader, index: 3, routes: [{ cleared: true, won: 1 }, { cleared: false, won: 2 }, { cleared: false, won: 0 }], buttons: ['가'], time: 1.3 });
