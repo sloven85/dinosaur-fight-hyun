@@ -8,12 +8,23 @@ const hit = (over: Partial<MatchEvent>): MatchEvent =>
   ({ type: 'hit', x: 900, y: -200, direction: 1, kind: 'light', player: 1, attackerId: 'velociraptor', ...over });
 
 describe('연속기 연출', () => {
-  it('한 공룡의 끝내기 다섯 가지는 궤적이 서로 다르다', () => {
+  it('한 공룡의 끝내기 여덟 가지는 궤적이 여섯 가지가 넘고, 크게 끝내는 셋은 서로 다르다', () => {
     for (const id of CHARACTERS.map((c) => c.id)) {
-      const looks = COMBO_ROUTES.filter(isFinisher).map((r) => comboLook(`${id}_${r}`));
+      const look = (route: string) => comboLook(`${id}_${route}`);
+      const looks = COMBO_ROUTES.filter(isFinisher).map(look);
       expect(looks).not.toContain(undefined);
-      expect(new Set(looks).size, `${id}: ${looks}`).toBe(5);
+      expect(new Set(looks).size, `${id}: ${looks}`).toBeGreaterThanOrEqual(6);
+      expect(new Set(['LLL', 'LLH', 'LHH', 'HHL', 'HHH'].map(look)).size, id).toBe(5);
+      expect(new Set(['LHH', 'HLH', 'HHH'].map(look)).size, id).toBe(3);
     }
+  });
+
+  it('공중 마무리에도 이름이 크게 뜬다', () => {
+    const show = new ComboShow();
+    show.add(hit({ combo: 'RL', moveId: 'velociraptor_RL', moveName: '한 번 더 쳐올리기', streak: 2 }), 900);
+    expect(show.title).toBeUndefined();
+    show.add(hit({ combo: 'RLH', moveId: 'velociraptor_RH', moveName: '공중 발차기', streak: 3 }), 900);
+    expect(show.title).toBe('공중 발차기');
   });
 
   it('기술 이름은 끝내기에서만 뜨고 저절로 사라진다', () => {

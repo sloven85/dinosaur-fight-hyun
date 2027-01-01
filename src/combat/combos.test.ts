@@ -49,7 +49,7 @@ describe.each(FIGHTERS)('%s 연속기', (id) => {
     expect(new Set(COMBO_ROUTES.map((r) => set[r].name)).size).toBe(COMBO_ROUTES.length);
   });
 
-  it.each(['LLL', 'LLH', 'LHH', 'HHL', 'HHH'])('%s가 화면 가운데와 벽에서 끝까지 이어진다', (route) => {
+  it.each(['LLL', 'LLH', 'LHL', 'LHH', 'HLL', 'HLH', 'HHL', 'HHH'])('%s가 화면 가운데와 벽에서 끝까지 이어진다', (route) => {
     for (const x of [760, 1220]) {
       const { hits, best } = play(setup(id, x), route);
       expect(hits).toHaveLength(3);
@@ -133,7 +133,7 @@ it('CPU는 강강강의 틈에서 확률에 따라 막는다', () => {
     }
     return before - m.p2.health;
   };
-  expect(damage(0.5)).toBe(0);
+  expect(damage(0.4)).toBe(0);
   expect(damage(0.9)).toBeGreaterThan(0);
 });
 

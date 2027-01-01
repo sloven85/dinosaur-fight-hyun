@@ -1,3 +1,4 @@
+import { isFinisher } from '../combat/combos';
 import { tr } from '../i18n';
 import { DEX } from '../data/dex';
 import { RIVALS } from '../data/skins';
@@ -350,7 +351,7 @@ export class BattleScene extends BaseScene {
 
       this.dots.add(event, groundY, this.spriteStage?.contact(event.player));
       this.combo.add(event, groundY, this.spriteStage?.contact(event.player));
-      if (event.type === 'hit' && (event.combo === 'HHH' || event.combo === 'LHH')) {
+      if (event.type === 'hit' && (event.combo === 'HHH' || event.combo === 'LHH' || event.combo === 'HLH' || (event.combo?.[0] === 'R' && isFinisher(event.combo)))) {
         // 큰 끝내기는 화면을 당긴다(그림만). 멈춤은 Match의 hitstop이 맡아 단추 입력을 잃지 않는다.
         this.finishFrames = Math.max(this.finishFrames, FINISH_ZOOM_FRAMES);
         this.finishX = event.x;
