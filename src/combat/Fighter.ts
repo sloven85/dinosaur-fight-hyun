@@ -139,6 +139,8 @@ export class Fighter {
   invulnFrames = 0;
   specialFlashFrames = 0;
   consecutiveHits = 0;
+  /** 정신 차릴 틈 없이 이어 맞은 공격들. 이어질수록 덜 아프다. */
+  readonly strung = { count: 0, last: -1, rest: 0 };
 
   kbFrames = 0;
   kbPerFrame = 0;
@@ -1032,6 +1034,8 @@ export class Fighter {
     this.invulnFrames = 0;
     this.specialFlashFrames = 0;
     this.consecutiveHits = 0;
+    this.strung.count = this.strung.rest = 0;
+    this.strung.last = -1;
     this.kbFrames = 0;
     this.kbPerFrame = 0;
     this.leapFrames = 0;

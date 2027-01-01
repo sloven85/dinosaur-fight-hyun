@@ -2,6 +2,7 @@ import type { GameContext } from '../core/GameContext';
 import type { GameMode } from '../core/session';
 import { BaseScene } from './BaseScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
+import { OnlineScene } from './OnlineScene';
 import { TitleScene } from './TitleScene';
 import { guideKeys } from './guideKeys';
 import { openArcade } from './arcadeFlow';
@@ -9,7 +10,7 @@ import { moveListIndex } from '../ui/menu';
 import { drawModeScreen } from '../rendering/pixel/PixelScreens';
 
 interface ModeOption {
-  id: GameMode | 'arcade';
+  id: GameMode | 'arcade' | 'online';
   label: string;
   hint: string;
 }
@@ -18,11 +19,13 @@ const OPTIONS: ModeOption[] = [
   { id: 'arcade', label: '스토리 모드', hint: '이야기를 따라 싸우고 새 공룡과 경기장을 엽니다' },
   { id: 'cpu', label: '1인 대전', hint: '2P는 컴퓨터가 조종합니다' },
   { id: 'versus', label: '2인 대전', hint: '한 기기에서 두 사람이 겨룹니다' },
+  { id: 'online', label: '온라인 대전', hint: '한 명이 방을 만들고 한 명이 들어와요' },
 ];
 
 export class ModeScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'ModeScene';
+  readonly local = true;
   private index = 0;
 
   private time = 0;
@@ -49,6 +52,10 @@ export class ModeScene extends BaseScene {
         this.context.audio.playSfx('ui_cancel');
         return;
       }
+      if (id === 'online') {
+        this.context.setScene(new OnlineScene());
+        return;
+      }
       if (id === 'arcade') {
         openArcade(this.context);
         return;
@@ -64,7 +71,7 @@ export class ModeScene extends BaseScene {
       loader: this.context.assets,
       options: OPTIONS.map((option) => option.label),
       index: this.index,
-      hint: this.context.input.touching && OPTIONS[this.index].id === 'versus' ? '2인 대전은 컴퓨터나 게임패드로 할 수 있어요' : OPTIONS[this.index].hint,
+      hint: this.context.input.touching && OPTIONS[this.index].id === 'versus' ? '터치 화면에서는 온라인 대전으로 둘이 할 수 있어요' : OPTIONS[this.index].hint,
       time: this.time,
       guide: guideKeys(this.context)[0],
     });
