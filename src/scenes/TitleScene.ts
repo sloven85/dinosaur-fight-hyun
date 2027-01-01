@@ -1,4 +1,5 @@
 import type { GameContext } from '../core/GameContext';
+import type { TouchButton } from '../input/TouchPad';
 import { BaseScene } from './BaseScene';
 import { ModeScene } from './ModeScene';
 import { SettingsScene } from './SettingsScene';
@@ -14,6 +15,8 @@ interface TitleOption {
 export class TitleScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'TitleScene';
+  readonly tapConfirm = true;
+  readonly touchButtons: readonly TouchButton[] = [['confirm', '확인']];
   private index = 0;
   private time = 0;
 
@@ -54,11 +57,11 @@ export class TitleScene extends BaseScene {
       loader: this.context.assets,
       options: this.options.map((option) => option.label),
       index: this.index,
-      padHint: this.context.input.padBlocked
+      padHint: this.context.input.touching ? '' : this.context.input.padBlocked
         ? '브라우저가 패드를 막았습니다 · 게임 주소를 새 탭에서 열어 주세요'
         : seen === 0 ? '패드: 아직 안 보임 · 패드 버튼을 한 번 눌러 주세요'
                   : `패드 ${seen}개 보임 · 아래쪽 얼굴 버튼으로 참가`,
-      p1: padLabel(this.context.input.padIndex(0)),
+      p1: this.context.input.touching ? '화면 버튼' : padLabel(this.context.input.padIndex(0)),
       p2: padLabel(this.context.input.padIndex(1)),
       sound: this.soundLabel(),
       time: this.time,

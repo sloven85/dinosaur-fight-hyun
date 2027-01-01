@@ -228,7 +228,8 @@ function shadowDino(c: CanvasRenderingContext2D, sprites: DotSpritesApi, id: str
 
 /** 키보드로 하는 사람에게만 키보드 모양 안내를 보여 준다. 패드는 단추 자리를 말로 적는다. */
 function menuKeys(c: CanvasRenderingContext2D, keys: GuideKeys | undefined, words: Parameters<typeof drawMenuKeys>[2], x: number, y: number): number {
-  if (keys && !keys.pad) return drawMenuKeys(c, keys.binding, words, x, y);
+  if (!keys) return 0;
+  if (!keys.pad) return drawMenuKeys(c, keys.binding, words, x, y);
   const at = { confirm: '아래', cancel: '오른쪽', special: '위' };
   const line = words.map(([action, word]) => `${at[action]} ${word}`).join('   '), w = dotTextWidth(line, 11);
   // 오른쪽 사람 것은 화면 끝에 맞춘다.

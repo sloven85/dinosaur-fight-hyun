@@ -4,6 +4,7 @@ import { dotSprites } from '../rendering/pixel/DotSprites';
 import { PixelBackground, preloadPixelStage } from '../rendering/pixel/PixelBackground';
 import { uiBoard } from '../rendering/pixel/PixelStyle';
 import { drawStoryScreen, typingSeconds } from '../rendering/pixel/StoryShow';
+import type { TouchButton } from '../input/TouchPad';
 import { BaseScene } from './BaseScene';
 import { guideKeys } from './guideKeys';
 
@@ -15,6 +16,8 @@ const WAIT_SECONDS = 4;
 /** 이야기 장면. 대본을 한 박자씩 보여 주고 끝나면 done을 부른다. */
 export class StoryScene extends BaseScene {
   readonly sceneId = 'StoryScene';
+  readonly tapConfirm = true;
+  readonly touchButtons: readonly TouchButton[] = [['confirm', '다음'], ['cancel', '건너뛰기']];
   private index = 0;
   private beatTime = 0;
   private time = 0;
