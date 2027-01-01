@@ -31,6 +31,8 @@ export class PauseMenu {
   confirmIndex = 0;
   /** 기술표를 펼쳐 보는 중인지. */
   showingMoves = false;
+  /** 기술표의 몇째 장인지. */
+  movesPage = 0;
 
   reset(): void {
     this.index = 0;
@@ -44,6 +46,7 @@ export class PauseMenu {
     if (this.showingMoves) {
       // 어느 단추로 닫아도 메뉴로 돌아온다(전투가 갑자기 다시 시작되지 않게).
       if (input.confirm || input.cancel || input.pause) this.showingMoves = false;
+      else if (input.up || input.down || input.left || input.right) this.movesPage = 1 - this.movesPage;
       return null;
     }
     if (this.confirming) {
@@ -79,6 +82,7 @@ export class PauseMenu {
       }
       if (choice === 'moves') {
         this.showingMoves = true;
+        this.movesPage = 0;
         return null;
       }
       this.confirming = choice;

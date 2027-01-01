@@ -22,6 +22,7 @@ import {
   SIMULATION_HZ,
   START_X_P1,
   START_X_P2,
+  STRING_DAMAGE,
 } from '../core/constants';
 import { AIController } from '../ai/AIController';
 import {
@@ -144,7 +145,7 @@ interface HitEvent {
 }
 
 /** 이어 맞은 차례마다의 피해 배율과, 이만큼(틱) 자유로우면 처음부터 다시 센다. */
-const STRING_DAMAGE = [1, 0.8, 0.6, 0.5, 0.4], STRING_REST = 12;
+const STRING_REST = 12;
 
 /**
  * 한 경기(60초 라운드 · 2라운드 선승)를 진행한다.
@@ -745,7 +746,7 @@ export class Match {
         const gripBox=this.weaponBox(defender,reach);
         const touch =
           (!attacker.duel || (attack.move.id === 'grab' ? defender.throwable && !clash :
-            !defender.throwGrace && !['guard','hit','stun'].includes(defender.state))) &&
+            attack.linked || (!defender.throwGrace && !['guard','hit','stun'].includes(defender.state)))) &&
           this.canBeTouched(defender) &&
           defender.state !== 'held' &&
           gripBox && rectsOverlap(reach, defender.hurtbox());
@@ -771,6 +772,7 @@ export class Match {
           run.grabbed = true;
           if (attacker.duel) defender.dashFrames = 0;
           defender.releaseHold();
+          defender.refundSpecial();
           defender.attack = null;
           defender.scriptVisual = null;
           defender.state = 'held';
@@ -1000,8 +1002,8 @@ export class Match {
     if (!held && this.bracedHit(attacker, defender, hit, moveKind, guarded, direction, atX, box)) return;
     if (defender.duel) defender.dashFrames = defender.reelFrames = 0;
     // 방금 날린 것이 코앞에서 맞으면 직접 맞힌 것처럼 이어진다.
-    const near = atX === undefined || (sourceAttackId === attacker.attack?.attackId
-      && Math.abs(defender.x - attacker.x) - attacker.hurtFront - defender.hurtFront < COMBO_SHOT_GAP);
+    const near = atX === undefined || (sourceAttackId === attacker.attack?.attackId && (attacker.attack?.combo?.[0] === 'R'
+      || Math.abs(defender.x - attacker.x) - attacker.hurtFront - defender.hurtFront < COMBO_SHOT_GAP));
     const combo = near && !held ? attacker.attack?.combo : undefined;
     if (attacker.duel && !guarded) {
       const linked = ['hit', 'stun', 'held', 'fallen'].includes(defender.state) || (combo?.length ?? 0) > 1;
@@ -1026,10 +1028,12 @@ export class Match {
         }
       }
       if (!guarded && combo) attack!.confirmedAt = attack!.frame;
+      if (attack && (atX === undefined || sourceAttackId === attack.attackId)) attack.contacted = true;
+      if (!guarded && attack?.combo?.length === 1 && (held || near)) attack.dealt = (attack.dealt ?? 0) + hit.damage;
       // 붙잡고 넣은 첫 타 직후에 단추를 더 누르면 흔들기·던지기 대신 연속기로 넘어간다.
       if (held && attack?.combo) attack.confirmedAt ??= attack.frame;
       const multi = (attack?.move.script?.hits?.length ?? 0) > 2;
-      const stop = held ? Math.min(hit.hitstop, 2) : guarded ? 3
+      const stop = held ? Math.min(hit.hitstop, 5) : guarded ? 3
         : (moveKind === 'light' ? 5 : multi ? 4 : moveKind === 'heavy' ? 8 : 9) + finisherStop(combo);
       hit = { ...hit, hitstop: stop };
     } else if (this.impactTiming) {
@@ -1097,6 +1101,7 @@ export class Match {
       defender.meter = Math.min(MAX_METER, defender.meter + METER_ON_HIT_TAKEN);
       if (!held) {
         defender.releaseHold();
+        defender.refundSpecial();
         defender.attack = null;
         defender.scriptVisual = null;
         defender.deferredFall = null;
@@ -1109,6 +1114,8 @@ export class Match {
           };
         } else if (hit.launch) {
           defender.launch(direction * hit.launch.vx, hit.launch.vy, hit.knockdown ?? 0);
+          defender.quake = hit.quake ?? 0;
+          attacker.juggle = combo?.[0] === 'R' && !isFinisher(combo) ? combo : '';
         } else if (hit.knockdown) {
           defender.knockDown(hit.knockdown);
         } else if (hit.daze && defender.daze()) {
@@ -1143,7 +1150,8 @@ export class Match {
       if (combo && combo.length > 1) {
         // 이음 타격은 횟수에 넣지 않고, 끝내기 뒤에는 반드시 보호 무적을 준다.
         if (isFinisher(combo)) {
-          defender.invulnFrames = HIT_INVULN_FRAMES;
+          // 높이 날아간 상대는 땅에 닿을 때까지 더 때릴 수 없다.
+          defender.invulnFrames = Math.max(HIT_INVULN_FRAMES, Math.ceil(defender.airLeft));
           defender.consecutiveHits = 0;
         }
       } else if (defender.lastCountedAttackId !== attackId || attackId === -1) {

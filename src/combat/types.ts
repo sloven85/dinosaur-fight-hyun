@@ -68,6 +68,12 @@ export interface AttackInstance {
   combo?: string;
   /** 연속기 끝에 쓴 특수기의 피해 배율. */
   scale?: number;
+  /** 이 공격까지 이어서 준 피해(공룡 힘을 곱하기 전). 다음 단의 피해를 정할 때 쓴다. */
+  dealt?: number;
+  /** 연속기에서 이어진 특수기. 맞은 자세로 붙들린 상대도 낚아챌 수 있다. */
+  linked?: boolean;
+  /** 막혔더라도 상대에게 닿기는 했는지. */
+  contacted?: boolean;
   /** 딜로포: 치는 척만 하는 약공격. */
   feint?: boolean;
   /** 트리케라: 이 약공격으로 이미 한 대 버텼다. */

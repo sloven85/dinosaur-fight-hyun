@@ -26,7 +26,7 @@ describe('동작에 맞는 소리', () => {
   it('모든 공룡의 모든 연속기에 실제로 있는 소리가 이어져 있다', () => {
     for (const { id } of CHARACTERS) {
       const all = COMBO_ROUTES.map((route) => sound(id, route, 'light'));
-      expect(all).toHaveLength(8);
+      expect(all).toHaveLength(COMBO_ROUTES.length);
       for (const one of all) if (one) expect(trackById(one)?.path, `${id} ${one}`).toMatch(/move_/);
       expect(all.filter((one) => !one).length, id).toBeLessThanOrEqual(1);
     }

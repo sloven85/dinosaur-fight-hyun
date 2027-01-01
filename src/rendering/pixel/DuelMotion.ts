@@ -1,4 +1,5 @@
 import type {Fighter} from '../../combat/Fighter';
+import {airArt} from '../../combat/air';
 import {comboArt} from '../../combat/combos';
 import {contactWindows} from '../../combat/contactBeat';
 import {sampleChannel,sampleFace} from '../../combat/moveScript';
@@ -82,7 +83,7 @@ const passes:Record<string,readonly (readonly [number,readonly [number,number]])
 /** 한 그림으로 버티던 구간을 채우는 되풀이 그림. [시작, 끝, 한 장당 틱, 그림들]. */
 const cycles:Record<string,readonly (readonly [number,number,number,readonly number[]])[]>={
   triceratops_special:[[42,74,4,[36,31,32,33,34]]],
-  stegosaurus_special:[[22,74,5,[34,35,36,31]]],
+  stegosaurus_special:[[13,66,5,[34,35,36,31]]],
   pteranodon_special:[[35,120,5,[32,28,43,28]]],
 };
 /**
@@ -172,7 +173,7 @@ function surface(target:Pose,y:number,approach:number,left:number,right:number){
 export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const atk=a.attack!,{move:m,frame:t,script:r}=atk,s=m.script!,id=m.id;
   const {step,wind,h,back}=beat(m,t),g=s.grab,kind=m.kind==='light'?0:m.kind==='heavy'?1:2;
-  const art=comboArt(id);
+  const air=airArt(id),art=comboArt(id)??air;
   const own=ownCommands[a.data.id]?.[id]??bigLights[id];
   const cmd=art?.poses??own?.[0]??commands[id]?.map(f=>(id==='grab'?grabSwaps:swaps)[a.data.id]?.[f]??f),counter=id==='ankylosaurus_special'&&r?.countered;
   const {frames,clips}=p.assets.manifest;
@@ -237,7 +238,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const sized=([x,y]:readonly number[])=>jaw?[x,y]:onArt([x,y],contactFrame,p.assets);
   const tip=sized(pass?pass[1]:jaw?[jawPose===4?87:89,(jawPose===3?[40,48,56,65,73,82,90,99]:jawHeights)[path.row]-144]:art?art.tip:own?own[1]:cmd?base[a.data.id][id==='smash'||id==='rise'?1:0]:
     id==='dilophosaurus_heavy'?[48,-72]:pair?.[k===5?1:0]??contactArt[a.data.id][kind]);
-  const area=id==='brachiosaurus_special'||(id==='ankylosaurus_special'&&!counter)||id.startsWith('stegosaurus_')&&kind!==0&&!art;
+  const area=id==='brachiosaurus_special'||(id==='ankylosaurus_special'&&!counter)||id.startsWith('stegosaurus_')&&kind!==0&&!art||!!air?.still;
   const when=Math.max(t,h.from),dir=r&&!r.decoys.length?r.startFacing*sampleFace(s,when):a.facing;
   const channel=(f:number)=>r?sampleChannel(s,'x',f)+sampleChannel(s,'xr',f)*r.dashDistance+sampleChannel(s,'xw',f)*r.wallDistance+sampleChannel(s,'xo',f)*r.opponentGap:0;
   const root=a.x+(r?.startFacing??dir)*(channel(when)-channel(t));

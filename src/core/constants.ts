@@ -48,6 +48,8 @@ export const METER_ON_PERFECT_GUARD = 12;
 export const SHOVE_COST = 50;
 /** 게이지 부족으로 특수기가 나가지 않을 때 아이콘 깜빡임 프레임. */
 export const SPECIAL_FLASH_FRAMES = 30;
+/** 끊긴 특수기의 게이지가 돌아왔을 때 게이지가 반짝이는 프레임. */
+export const REFUND_FLASH_FRAMES = 48;
 
 /** 넉백은 지정 거리(px)를 이 프레임 동안 나눠 이동한다. */
 export const KNOCKBACK_FRAMES = 15;
@@ -74,8 +76,12 @@ export const ATTACK_BUFFER_FRAMES = 24;
 export const COMBO_SHOT_GAP = 160;
 /** 붙잡았다가 연속기로 넘어갈 때 상대가 굳어 있는 프레임. */
 export const COMBO_RELEASE_STUN = 24;
-/** 3단째에 쓴 특수기의 피해 배율. */
-export const COMBO_SPECIAL_SCALE = 0.75;
+/** 이어 맞을수록 덜 아프다(몇 번째로 이어 맞은 공격인지에 따른 배율). */
+export const STRING_DAMAGE = [1, 0.8, 0.6, 0.5, 0.4];
+/** 연속기 끝에 쓴 특수기는 아무리 늦게 이어져도 이 비율만큼은 아프다. */
+export const LINKED_SPECIAL_RATIO = 0.68;
+/** 아무것도 못 하고 끊긴 특수기가 돌려주는 게이지 비율. */
+export const SPECIAL_REFUND = 0.5;
 /** '3연타!' 표시가 남는 프레임. */
 export const COMBO_SHOW_FRAMES = 50;
 
