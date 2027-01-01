@@ -19,10 +19,14 @@ export const SKINS = [
 export const FEATS = ['plays', 'wins', 'cleans', 'finishes'] as const;
 export type Feat = (typeof FEATS)[number];
 
-/** 그 공룡으로 해내면 열리는 색. 나머지는 처음부터 쓴다. hint가 있으면 열릴 때까지 무슨 색인지 숨긴다. */
+/** 그 공룡으로 해내면 열리는 색. 원래 색만 처음부터 쓴다. hint가 있으면 열릴 때까지 무슨 색인지 숨긴다. */
 export const SKIN_GOALS: Readonly<Record<string, { feat: Feat; need: number; hint?: string }>> = {
-  pink: { feat: 'plays', need: 2 },
-  white: { feat: 'plays', need: 5 },
+  red: { feat: 'plays', need: 1 },
+  green: { feat: 'plays', need: 2 },
+  sky: { feat: 'plays', need: 3 },
+  purple: { feat: 'wins', need: 2 },
+  pink: { feat: 'plays', need: 5 },
+  white: { feat: 'plays', need: 7 },
   black: { feat: 'wins', need: 5 },
   silver: { feat: 'cleans', need: 3, hint: '한 라운드도 지지 말고 이겨 보세요' },
   gold: { feat: 'finishes', need: 3, hint: '마지막 한 방을 특수기로 끝내 보세요' },

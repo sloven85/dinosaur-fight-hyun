@@ -40,7 +40,7 @@ describe('공룡 색', () => {
 describe('색 도전과제', () => {
   it('그 공룡으로 해낸 만큼 그 공룡의 색이 열리고, 열릴 때 한 번만 알린다', () => {
     const storage = memory(), progress = new ProgressStore(storage), hero = 'tyrannosaurus';
-    expect([...progress.skins(hero)]).toEqual(['base', 'red', 'green', 'sky', 'purple']);
+    expect([...progress.skins(hero)]).toEqual(['base']);
     const told: string[] = [];
     const fight = (n: number, ...feats: Feat[]): void => {
       progress.recordFight(hero, ['plays', ...feats]);
@@ -48,11 +48,11 @@ describe('색 도전과제', () => {
     };
     for (let n = 1; n <= 5; n++) fight(n);
     for (let n = 6; n <= 11; n++) fight(n, 'wins');
-    expect(told).toEqual(['2:pink', '5:white', '10:black']);
+    expect(told).toEqual(['1:red', '2:green', '3:sky', '5:pink', '7:purple', '7:white', '10:black']);
     for (let n = 12; n <= 15; n++) fight(n, 'wins', 'cleans', 'finishes');
-    expect(told.slice(3)).toEqual(['14:silver', '14:gold']);
+    expect(told.slice(7)).toEqual(['14:silver', '14:gold']);
     expect(progress.skins(hero).size).toBe(SKINS.length);
-    expect(progress.skins('triceratops').has('pink')).toBe(false);
+    expect(progress.skins('triceratops').has('red')).toBe(false);
     // 다시 켜도 남고, 스토리를 처음으로 되돌려도 색은 남는다.
     const again = new ProgressStore(storage);
     expect(again.takeNews()).toBeUndefined();
