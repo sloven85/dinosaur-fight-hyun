@@ -170,7 +170,9 @@ export class AudioManager {
     if (!pool) {
       pool = { list: [base], next: 0 };
       const track = trackById(id);
-      for (let i = 0; i < SFX_VOICES - 1 && track; i++) {
+      // 진행자 목소리는 겹쳐 울릴 일이 없어 하나면 된다.
+      const voices = track?.path.includes('/voice/') ? 1 : SFX_VOICES;
+      for (let i = 0; i < voices - 1 && track; i++) {
         const extra = this.factory(this.resolve(track.path));
         if (!extra) break;
         extra.preload = 'auto';
