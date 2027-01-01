@@ -7,7 +7,7 @@ import { DEX_PAGES, drawDexScreen } from '../rendering/pixel/DexScreen';
 import { PixelBackground, preloadPixelStage } from '../rendering/pixel/PixelBackground';
 import { moveListIndex } from '../ui/menu';
 import { BaseScene } from './BaseScene';
-import { TitleScene } from './TitleScene';
+import { ModeScene } from './ModeScene';
 import { guideKeys } from './guideKeys';
 
 /** 이름을 부르는 동안 걷는 시간(초). */
@@ -52,7 +52,7 @@ export class DexScene extends BaseScene {
     const { input, audio } = this.context;
     if (input.anyPressed('cancel')) {
       if (this.reading) this.reading = false;
-      else this.context.setScene(new TitleScene());
+      else this.context.setScene(new ModeScene('dex'));
       return;
     }
     const turn = Number(input.anyPressed('right')) - Number(input.anyPressed('left'));

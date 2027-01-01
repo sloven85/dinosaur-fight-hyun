@@ -93,7 +93,7 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
   it('타이틀', () => {
     const { ctx, calls } = recorder();
     drawTitleScreen(ctx, {
-      loader, options: ['시작', '어른 설정', '소리 켜기'], index: 0,
+      loader, time: 1,
       padHint: '패드 2개 보임', p1: '참가', p2: '미참가', sound: '소리 켜짐',
     });
     assertDotOnly(calls, '타이틀');
@@ -120,7 +120,7 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
 
   it('모드 선택', () => {
     const { ctx, calls } = recorder();
-    drawModeScreen(ctx, { loader, options: ['1인 대전', '2인 대전'], index: 0, hint: '2P는 컴퓨터가 조종합니다' });
+    for (let index = 0; index < 6; index++) drawModeScreen(ctx, { loader, options: ['1인 대전', '2인 대전'], index, time: 1.3, hint: '2P는 컴퓨터가 조종합니다' });
     assertDotOnly(calls, '모드');
   });
 
@@ -205,7 +205,7 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
   it('일시정지', () => {
     const { ctx, calls } = recorder();
     drawPauseScreen(ctx, {
-      loader, items: ['계속하기', '캐릭터 다시 고르기', '메인 화면으로'], index: 0,
+      loader, items: ['계속하기', '캐릭터 다시 고르기', '메인 메뉴로'], index: 0,
       title: '일시정지', detail: '', confirming: null, confirmIndex: 0, guides: GUIDES,
     });
     assertDotOnly(calls, '일시정지');

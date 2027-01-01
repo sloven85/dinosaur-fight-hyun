@@ -5,7 +5,7 @@ import { BattleScene } from './BattleScene';
 import { fightSnow } from './arcadeFlow';
 import { ArcadeSelectScene } from './ArcadeSelectScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
-import { TitleScene } from './TitleScene';
+import { ModeScene } from './ModeScene';
 import { moveListIndex } from '../ui/menu';
 import { drawResultScreen } from '../rendering/pixel/PixelScreens';
 import { PixelBackground } from '../rendering/pixel/PixelBackground';
@@ -39,7 +39,7 @@ export class ResultScene extends BaseScene {
       arcade
         ? { label: '이야기 고르기', run: () => this.context.setScene(new ArcadeSelectScene()) }
         : { label: '공룡 바꾸기', run: () => this.context.setScene(new CharacterSelectScene()) },
-      { label: '처음으로', run: () => this.context.setScene(new TitleScene()) },
+      { label: '메인 메뉴로', run: () => this.context.setScene(new ModeScene(this.context.net ? 'online' : this.context.session.mode)) },
     ];
   }
 
