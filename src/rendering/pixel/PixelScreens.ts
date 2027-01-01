@@ -181,17 +181,18 @@ export function drawModeScreen(g: CanvasRenderingContext2D, view: ModeView): voi
   });
 }
 
-/** 스토리 모드: 세 주인공이 태양의 돌을 찾아 함께 걷는다. */
+/** 스토리 모드: 세 주인공이 태양의 돌 아래 모였다. */
 function storyArt(c: CanvasRenderingContext2D, sprites: DotSpritesApi, time: number): void {
   c.save();
   c.translate(452, 84);
   c.scale(2, 2);
   drawSunStone(c, 0, 0, null, true, time);
   c.restore();
-  const walk = Math.floor(time * 8);
-  bigDino(c, sprites, 'triceratops', 'walk', walk, 560, 306, 1, 3);
-  bigDino(c, sprites, 'velociraptor', 'walk', walk + 3, 348, 312, 1, 3);
-  bigDino(c, sprites, 'tyrannosaurus', 'walk', walk + 5, 452, 338, 1, 3);
+  // 양옆의 둘은 가운데를 보고, 티라노는 둘을 번갈아 본다.
+  const step = breath(time);
+  bigDino(c, sprites, 'tyrannosaurus', 'idle', step + 5, 456, 270, time % 6 < 3 ? 1 : -1, 3);
+  bigDino(c, sprites, 'triceratops', 'idle', step, 342, 338, 1, 3);
+  bigDino(c, sprites, 'velociraptor', 'idle', step + 3, 568, 338, -1, 3);
 }
 
 /** 도감: 열두 마리의 얼굴 카드. 한 장씩 차례로 들썩인다. */
