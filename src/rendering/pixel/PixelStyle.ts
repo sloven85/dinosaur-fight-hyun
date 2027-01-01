@@ -270,12 +270,12 @@ export function title(g: CanvasRenderingContext2D, value: string, x: number, cy:
   stamp(g, b, x, cy - b.height / 2, style.align);
 }
 
-/** 줄을 바꿀 수 있는 조각들. 보통은 띄어쓰기에서, 한자는 글자마다 나누되 문장 부호는 앞 글자에 붙인다. 이으면 원래 글이 된다. */
+/** 줄을 바꿀 수 있는 조각들. 보통은 띄어쓰기와 。！？ 뒤에서, 한자는 글자마다 나누되 문장 부호는 앞 글자에 붙인다. 이으면 원래 글이 된다. */
 export function linePieces(line: string): string[] {
   if (/[\u4E00-\u9FFF]/.test(line) && !/[\u3041-\u30FF]/.test(line)) {
     return line.match(/\s*[「“（]*(?:[\u4E00-\u9FFF]|[^\s\u4E00-\u9FFF，。、！？：；…」”）「“（]+)?[，。、！？：；…」”）]*/g)!.filter(Boolean);
   }
-  return line.split(/(?= )/);
+  return line.match(/ *[^ 。！？]*[。！？]*」?/g)!.filter(Boolean);
 }
 
 /** 여러 줄(줄바꿈 문자 기준). */

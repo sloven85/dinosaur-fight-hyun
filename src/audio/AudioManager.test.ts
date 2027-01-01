@@ -244,7 +244,11 @@ describe('사운드 매니저 (프롬프트 6)', () => {
     say();
     setLanguage('ja');
     say();
+    setLanguage('zh');
+    say();
+    setLanguage('tw');
+    say();
     setLanguage('ko');
-    expect(played.filter((path) => path.includes('voice'))).toEqual(['./assets/audio/voice/fight.mp3', './assets/audio/voice/en/fight.mp3', './assets/audio/voice/es/fight.mp3', './assets/audio/voice/pt/fight.mp3', './assets/audio/voice/de/fight.mp3', './assets/audio/voice/fr/fight.mp3', './assets/audio/voice/ja/fight.mp3']);
+    expect(played.filter((path) => path.includes('voice'))).toEqual(['./assets/audio/voice/fight.mp3', './assets/audio/voice/en/fight.mp3', './assets/audio/voice/es/fight.mp3', './assets/audio/voice/pt/fight.mp3', './assets/audio/voice/de/fight.mp3', './assets/audio/voice/fr/fight.mp3', './assets/audio/voice/ja/fight.mp3', './assets/audio/voice/zh/fight.mp3', './assets/audio/voice/zh/fight.mp3']);
   });
 });

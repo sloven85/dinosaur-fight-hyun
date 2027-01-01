@@ -31,9 +31,9 @@ export const PT: Readonly<Record<string, string>> = {
   // --- 기술 ---
   '딱딱 2연속 물기': 'Mordida dupla', '꽉 물고 흔들기': 'Morder e sacudir', '대포효': 'Grande rugido',
   '뿔 찌르기': 'Chifrada', '뿔로 받아 날리기': 'Chifre voador', '전력 돌진': 'Investida total',
-  '할퀴기 3연타': 'Arranhão triplo', '점프 낫발톱 킥': 'Chute de foice', '번개 왕복': 'Corrida raio',
+  '할퀴기 3연타': 'Arranhão triplo', '점프 낫발톱 킥': 'Chute de foice', '번개 왕복': 'Corrida relâmpago',
   '앞발 할퀴기': 'Patada', '꼬리로 물보라 쓸기': 'Cauda na água', '잠수 기습': 'Ataque submarino',
-  '몸통 밀치기': 'Empurrão', '곤봉 풀스윙': 'Golpe de martelo', '철벽 반격': 'Contra de ferro',
+  '몸통 밀치기': 'Empurrão', '곤봉 풀스윙': 'Golpe de martelo', '철벽 반격': 'Contra-ataque',
   '꼬리가시 찌르기': 'Espinho de cauda', '골판 발사': 'Placa voadora', '골판 소나기': 'Chuva de placas',
   '짧은 뿔 박치기': 'Golpe de chifres', '순간 들이받기': 'Choque veloz', '투우 3연 돌진': 'Investida tripla',
   '머리 콩': 'Cabeçadinha', '점프 박치기': 'Cabeçada com salto', '쿵쿵쿵 박치기': 'Cabeçadas bum bum',
@@ -107,7 +107,7 @@ export const PT: Readonly<Record<string, string>> = {
   '미국과 캐나다': 'EUA e Canadá', '몽골과 중국': 'Mongólia e China', '이집트와 모로코': 'Egito e Marrocos', '미국': 'Estados Unidos', '아르헨티나': 'Argentina', '몽골': 'Mongólia',
   '북아메리카': 'América do Norte', '아시아': 'Ásia', '북아프리카': 'Norte da África', '남아메리카': 'América do Sul',
   '고기': 'Carne', '물고기': 'Peixe', '풀과 나뭇잎': 'Capim e folhas', '나뭇잎': 'Folhas',
-  '폭군 도마뱀': 'Lagarto tirano', '뿔이 세 개인 얼굴': 'Cara com três chifres', '날쌘 도둑': 'Ladrão veloz', '가시 도마뱀': 'Lagarto com espinha', '뼈가 서로 붙은 도마뱀': 'Lagarto fundido',
+  '폭군 도마뱀': 'Lagarto tirano', '뿔이 세 개인 얼굴': 'Cara com três chifres', '날쌘 도둑': 'Ladrão veloz', '가시 도마뱀': 'Lagarto com espinhos', '뼈가 서로 붙은 도마뱀': 'Lagarto fundido',
   '지붕 도마뱀': 'Lagarto com telhado', '고기 먹는 황소': 'Touro que come carne', '머리가 두꺼운 도마뱀': 'Lagarto de cabeça grossa', '낫 도마뱀': 'Lagarto foice', '볏이 두 개인 도마뱀': 'Lagarto de duas cristas',
   '팔 도마뱀': 'Lagarto com braços', '날개는 있고 이빨은 없다': 'Com asas e sem dentes',
   '땅에 살던 동물 가운데 무는 힘이 가장 센 편이에요. 뼈까지 부술 수 있었어요.': 'Tinha uma das mordidas mais fortes dos animais terrestres. Conseguia quebrar ossos.',
@@ -140,11 +140,11 @@ export const PT: Readonly<Record<string, string>> = {
 
   // --- 메뉴 ---
   '다이노 파이터즈': 'Dino Fighters', '아무거나 눌러서 시작!': 'Aperte algo para começar!', '메인 메뉴': 'Menu', '고르기': 'OK', '뒤로': 'Voltar', '확인': 'OK', '다음': 'Próximo', '보기': 'Ver', '이름': 'Lista', '시작': 'Início',
-  '스토리 모드': 'História', '1인 대전': '1 jogador', '2인 대전': '2 jogadores', '온라인 대전': 'On-line', '공룡 도감': 'Livro Dino', '설정': 'Ajustes',
+  '스토리 모드': 'História', '1인 대전': '1 jogador', '2인 대전': '2 jogadores', '온라인 대전': 'Online', '공룡 도감': 'Livro Dino', '설정': 'Ajustes',
   '이야기를 따라 싸우고 새 공룡과 경기장을 엽니다': 'Siga a história e libere dinos e lugares novos',
   '2P는 컴퓨터가 조종합니다': 'Lute contra o computador', '한 기기에서 두 사람이 겨룹니다': 'Dois jogadores em um aparelho', '한 명이 방을 만들고 한 명이 들어와요': 'Um cria uma sala e o outro entra',
   '공룡 열두 마리가 어디서 어떻게 살았는지 알아봐요': 'Aprenda como viviam doze dinos', '난이도, 도움, 소리, 키를 바꿔요': 'Mude nível, ajuda, som e teclas',
-  '터치 화면에서는 온라인 대전으로 둘이 할 수 있어요': 'Na tela de toque, joguem juntos com On-line',
+  '터치 화면에서는 온라인 대전으로 둘이 할 수 있어요': 'Na tela de toque, joguem juntos com Online',
   '컴퓨터': 'CPU', '아래': 'Baixo', '오른쪽': 'Direita', '위': 'Cima',
   '브라우저가 패드를 막았습니다 · 게임 주소를 새 탭에서 열어 주세요': 'Controle bloqueado. Abra o jogo em outra aba',
   '패드: 아직 안 보임 · 패드 버튼을 한 번 눌러 주세요': 'Sem controle. Aperte um botão dele',
@@ -169,7 +169,7 @@ export const PT: Readonly<Record<string, string>> = {
   '대시  /  역대시': 'Correr  /  Saltar para trás', '대시 중에 약 / 강': 'L ou F na corrida', '↓↘→↗↑ + 강': '↓↘→↗↑ + Forte',
   // 싸울 때
   '파이트!': 'LUTEM!', '라운드 {0}': 'ROUND {0}', '점프': 'Pula', '앉기': 'Abaixa', '막기': 'Bloqueio', '앞으로': 'Avança', '약': 'Leve', '강': 'Forte', '특수': 'Especial', '특': 'Especial', '잡기': 'Agarrão', '잡': 'Agarrão',
-  '반격!': 'CONTRA!', '밀쳐내기': 'EMPURRÃO', '가드': 'BLOQUEIO', '잡기 방어': 'SEM AGARRÃO', '게이지 부족': 'AINDA NÃO', '특수기 준비': 'ESPECIAL!', '딱 막기!': 'PERFEITO!', '밀쳐내기!': 'EMPURRÃO!', '연타': 'GOLPES', '속았지!': 'ENGANEI VOCÊ!',
+  '반격!': 'REVIDE!', '밀쳐내기': 'EMPURRÃO', '가드': 'BLOQUEIO', '잡기 방어': 'SEM AGARRÃO', '게이지 부족': 'AINDA NÃO', '특수기 준비': 'ESPECIAL!', '딱 막기!': 'PERFEITO!', '밀쳐내기!': 'EMPURRÃO!', '연타': 'GOLPES', '속았지!': 'ENGANEI VOCÊ!',
   '맞을 때마다 다음 단추를 바로 누르면 이어져요!': 'Cada vez que acertar, aperte logo o botão seguinte!',
   // 설정
   '언어 (Language)': 'Idioma (Language)', '글과 진행자 목소리의 언어예요': 'O idioma do texto e do locutor',
@@ -188,11 +188,11 @@ export const PT: Readonly<Record<string, string>> = {
   // 온라인
   '방 만들기': 'Criar sala', '방 들어가기': 'Entrar na sala', '내 이름': 'Meu nome', '방을 만들고 상대를 기다려요': 'Crie uma sala e espere seu amigo', '상대가 만든 방에 들어가요': 'Entre na sala do seu amigo', '지금 이름: {0}': 'Nome atual: {0}', '대전할 때 보일 이름을 정해요': 'Escolha o nome que os outros vão ver',
   '곧 공룡 고르기로 넘어가요': 'Agora escolham seus dinos', '들어갈 방을 골라 주세요': 'Escolha uma sala para entrar', '상대가 방을 만들면 여기에 나와요': 'As salas vão aparecer aqui',
-  '다른 기기에서 온라인 대전을 누르고 방 들어가기를 눌러 주세요': 'No outro aparelho, escolha On-line e depois Entrar na sala',
+  '다른 기기에서 온라인 대전을 누르고 방 들어가기를 눌러 주세요': 'No outro aparelho, escolha Online e depois Entrar na sala',
   '이어졌어요!': 'Conectados!', '방을 만드는 중': 'Criando sala', '상대를 기다리는 중': 'Esperando', '방을 찾는 중': 'Buscando salas', '그만두기': 'Parar',
   '비밀번호가 달라요': 'Senha errada', '대전할 때 보일 이름': 'Nome que os outros vão ver', '정하기': 'Salvar', '{0}의 방': 'Sala de {0}', '공룡 방': 'Sala Dino', '방 이름': 'Nome da sala', '비밀번호 (없어도 돼요)': 'Senha (opcional)', '만들기': 'Criar', '비밀번호': 'Senha', '들어가기': 'Entrar',
   '연결이 끊어졌어요': 'A conexão caiu', '상대가 나갔어요': 'O outro jogador saiu', '두 기기 모두 새로고침한 다음 다시 이어 주세요': 'Recarregue os dois aparelhos e conecte de novo', '두 화면이 서로 달라져서 그만해요. 다시 이어 주세요': 'As duas telas ficaram diferentes. Conecte de novo',
-  '나': 'Eu', '상대': 'Amigo', '이어지지 않아요. 와이파이를 확인해 주세요': 'Sem conexão. Confira o Wi-Fi', '지금은 방을 만들 수 없어요. 조금 있다가 해 보세요': 'Não dá para criar agora. Tente mais tarde', '이 브라우저에서는 이어서 할 수 없어요': 'On-line não funciona neste navegador',
+  '나': 'Eu', '상대': 'Amigo', '이어지지 않아요. 와이파이를 확인해 주세요': 'Sem conexão. Confira o Wi-Fi', '지금은 방을 만들 수 없어요. 조금 있다가 해 보세요': 'Não dá para criar agora. Tente mais tarde', '이 브라우저에서는 이어서 할 수 없어요': 'Online não funciona neste navegador',
   // 스토리 화면
   '처음 이야기 보기': 'Primeira história', '마지막 이야기 보기': 'Última história', '건너뛰기': 'Pular', '길게 누르면 건너뛰기': 'Segure para pular', '확인: 다음 · 취소 길게: 건너뛰기': 'OK: próximo · Segure Voltar: pular', '건너뛰기는 길게 누르세요': 'Segure Pular para passar',
   '태양의 돌을 찾아서': 'Ache a Pedra do Sol', '조각을 모두 찾았어요! 이야기는 언제든 다시 할 수 있어요': 'Você achou todos os pedaços! Repita as histórias quando quiser', '주인공을 골라 조각을 찾아 주세요': 'Escolha um herói e ache os pedaços',
