@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bodyColumns, puff, spike } from './KiAura';
+import { bodyColumns, FLARE_FRAMES, puff, rise, spike } from './KiAura';
 import type { SpriteFrame } from './SpeciesSprite';
 
 describe('특수기 준비 기', () => {
@@ -22,5 +22,12 @@ describe('특수기 준비 기', () => {
     const peaks = row.filter((v, i) => i > 0 && i < 159 && v > row[i - 1] && v >= row[i + 1]);
     expect(peaks.length).toBeGreaterThan(10);
     expect(new Set(Array.from({ length: 20 }, (_, t) => spike(6, t))).size).toBeGreaterThan(5);
+  });
+
+  it('막 찼을 때만 크게 타오르고, 그 뒤로는 공룡을 가리지 않게 낮게 깔린다', () => {
+    const peak = Math.max(...Array.from({ length: FLARE_FRAMES }, (_, t) => rise(t)));
+    expect(peak).toBeGreaterThan(20);
+    for (const age of [FLARE_FRAMES, 200, 2000]) expect(rise(age)).toBeLessThan(8);
+    expect(rise(200)).toBeGreaterThan(0);
   });
 });
