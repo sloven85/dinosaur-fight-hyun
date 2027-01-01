@@ -6,7 +6,7 @@ import { BaseScene } from './BaseScene';
 import { guideKeys } from './guideKeys';
 import { ModeScene } from './ModeScene';
 import { StageSelectScene } from './StageSelectScene';
-import { moveListIndex } from '../ui/menu';
+import { SHOW_PICK, moveListIndex, randomIndex } from '../ui/menu';
 import { drawMovesScreen } from '../rendering/pixel/MovesScreen';
 import { drawSelectScreen, type SelectPickView } from '../rendering/pixel/PixelScreens';
 
@@ -15,16 +15,21 @@ interface PlayerPick {
   locked: boolean;
 }
 
+/** 공룡 줄 맨 앞에 놓이는 랜덤 칸(번호로는 공룡들 다음). */
+const RANDOM = CHARACTERS.length;
+
 /** 공룡 고르기. 아래 얼굴 줄에서 고르면 위에 크게 마주 선다. */
 export class CharacterSelectScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'CharacterSelectScene';
   private readonly picks: [PlayerPick, PlayerPick] = [
-    { cursor: 0, locked: false },
-    { cursor: 1, locked: false },
+    { cursor: RANDOM, locked: false },
+    { cursor: RANDOM, locked: false },
   ];
   private cpuTimer = 0;
   private cpuPicked = false;
+  /** 둘 다 고른 뒤 흐른 시간. 누가 골라졌는지 보고 넘어가게 잠깐 머문다. */
+  private readyTime = 0;
   /** 특수 단추로 펼치는 기술표. 펼친 동안에는 고르기가 멈춘다. */
   private showingMoves = false;
   private time = 0;
@@ -51,7 +56,8 @@ export class CharacterSelectScene extends BaseScene {
     }
     // 패드에서는 특수와 취소가 같은 단추라서 위쪽(강) 단추로 연다. 취소로도 읽히는 입력은 언제나 '뒤로'다.
     if (!input.anyPressed('cancel') && (input.anyPressed('special') || input.anyPressed('heavy'))) {
-      this.showingMoves = true;
+      // 랜덤 칸에는 보여 줄 기술표가 없다.
+      this.showingMoves = (session.mode === 'cpu' ? [this.picks[0]] : this.picks).every((pick) => pick.cursor !== RANDOM);
       return;
     }
 
@@ -72,16 +78,13 @@ export class CharacterSelectScene extends BaseScene {
       const pick = this.picks[player];
       if (pick.locked) continue;
 
-      if (input.isPressed(player, 'left')) pick.cursor = moveListIndex(pick.cursor, CHARACTERS.length, -1);
-      if (input.isPressed(player, 'right')) pick.cursor = moveListIndex(pick.cursor, CHARACTERS.length, 1);
+      if (input.isPressed(player, 'left')) pick.cursor = moveListIndex(pick.cursor, RANDOM + 1, -1);
+      if (input.isPressed(player, 'right')) pick.cursor = moveListIndex(pick.cursor, RANDOM + 1, 1);
 
       if (input.isPressed(player, 'confirm')) {
-        const character = CHARACTERS[pick.cursor];
-        if (character && this.isLocked(character.id)) this.context.audio.playSfx('ui_cancel');
-        else if (character) {
-          session.characters[player] = character.id;
-          pick.locked = true;
-        }
+        if (pick.cursor === RANDOM) pick.cursor = randomIndex(CHARACTERS, (id) => this.isLocked(id));
+        if (this.isLocked(CHARACTERS[pick.cursor].id)) this.context.audio.playSfx('ui_cancel');
+        else this.lockIn(player);
       }
     }
 
@@ -96,15 +99,21 @@ export class CharacterSelectScene extends BaseScene {
       }
     }
 
-    if (this.picks[0].locked && this.picks[1].locked) {
+    if (this.picks[0].locked && this.picks[1].locked && (this.readyTime += dt) >= SHOW_PICK) {
       this.context.setScene(new StageSelectScene());
     }
   }
 
+  private lockIn(player: 0 | 1): void {
+    const pick = this.picks[player];
+    this.context.session.characters[player] = CHARACTERS[pick.cursor].id;
+    pick.locked = true;
+  }
+
   private pickView(player: 0 | 1): SelectPickView {
-    const { cursor, locked } = this.picks[player], one = CHARACTERS[cursor];
+    const { cursor, locked } = this.picks[player], one = CHARACTERS[cursor] ?? CHARACTERS[0];
     return {
-      cursor, locked,
+      cursor, locked, random: cursor === RANDOM,
       speed: statLevel(one.speedScale, 0.68, 1.24), power: statLevel(one.damageScale, 0.9, 1.2), toughness: statLevel(one.baseHealth, 158, 228),
     };
   }
@@ -113,7 +122,7 @@ export class CharacterSelectScene extends BaseScene {
     const settings = this.context.settings.value;
     const cpuMode = this.context.session.mode === 'cpu';
     // 잠긴 공룡을 가리킨 쪽의 여는 방법을 적는다. 둘 다면 1P 것.
-    const shut = (cpuMode ? [this.picks[0]] : this.picks).map((pick) => CHARACTERS[pick.cursor].id).find((id) => this.isLocked(id));
+    const shut = (cpuMode ? [this.picks[0]] : this.picks).map((pick) => CHARACTERS[pick.cursor]?.id).find((id) => id && this.isLocked(id));
     drawSelectScreen(g, {
       loader: this.context.assets,
       picks: [this.pickView(0), { ...this.pickView(1), hidden: cpuMode && !this.picks[1].locked }],
@@ -147,6 +156,7 @@ export class CharacterSelectScene extends BaseScene {
 
   private resetPicks(): void {
     for (const pick of this.picks) pick.locked = false;
+    this.readyTime = 0;
     this.cpuPicked = false;
     this.cpuTimer = 0;
   }
