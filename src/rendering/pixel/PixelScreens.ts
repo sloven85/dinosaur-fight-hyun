@@ -328,7 +328,7 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
     if (view.guides[1]) menuKeys(c, view.guides[1], words, W - 14 - 126, 322);
     const pick = CHARACTERS[view.picks[0].cursor];
     if (view.lockNote) textCenter(c, clipText(view.lockNote, 12, 340), W / 2, 338, { size: 12, color: DOT.gold });
-    else if (!pick) textCenter(c, '열린 공룡 가운데 하나가 나와요', W / 2, 338, { size: 12, color: DOT.white });
+    else if (!pick) textCenter(c, '어떤 공룡이 나올지는 비밀!', W / 2, 338, { size: 12, color: DOT.white });
     else {
       textCenter(c, clipText(pick.description, 12, view.guides[1]?.pad ? 230 : 320), W / 2, 331, { size: 12, color: DOT.white });
       textCenter(c, `특수기 · ${getMove(pick.moves.special).name}`, W / 2, 348, { size: 11, color: DOT.gold });
