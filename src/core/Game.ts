@@ -57,7 +57,7 @@ export class Game {
     this.input = new InputManager(window, this.settings.value.keyMapping);
     this.assets = new AssetLoader();
     this.audio = new AudioManager(this.assets.resolve(''), undefined, new Set(AUDIO_FILES));
-    this.audio.setVolume(this.settings.value.volume);
+    this.audio.setVolume(this.settings.value.sfxVolume, this.settings.value.musicVolume);
     // 그림을 먼저 받고 소리는 그다음에 받는다. 소리가 앞서면 공룡 사진이 늦게 뜬다.
     this.audio.preload(true);
     this.installAudioUnlock();
