@@ -320,10 +320,32 @@ describe('대전 잠금', () => {
       const { context, pressed, tick, id } = world();
       context.session.mode = 'cpu';
       context.setScene(new CharacterSelectScene());
-      pressed.add('confirm'); tick(); pressed.clear(); tick(60);
+      pressed.add('confirm'); tick(); pressed.clear(); tick(120);
       expect(id()).toBe('StageSelectScene');
+      expect(STARTERS).toContain(context.session.characters[0]);
       expect(STARTERS).toContain(context.session.characters[1]);
     }
+  });
+  it('랜덤은 1P·2P 모두 처음부터 가리키고, 열린 공룡과 경기장만 나온다', () => {
+    for (let round = 0; round < 8; round++) {
+      const { context, pressed, tick, id } = world();
+      context.session.mode = 'versus';
+      context.input.isPressed = (_player, action) => pressed.has(action);
+      context.setScene(new CharacterSelectScene());
+      pressed.add('confirm'); tick(); pressed.clear(); tick(70);
+      expect(id()).toBe('StageSelectScene');
+      for (const one of context.session.characters) expect(STARTERS).toContain(one);
+      pressed.add('confirm'); tick(); pressed.clear(); tick(70);
+      expect(id()).toBe('VsScene');
+      expect(context.session.stage).toBe('jungle');
+    }
+  });
+  it('경기장은 아래로 내려가 직접 고르고 위로 올라가 랜덤으로 돌아온다', () => {
+    const { context, pressed, tick, scenes } = world();
+    context.settings.update({ unlockAll: true });
+    context.setScene(new StageSelectScene());
+    const at = (key: string) => { pressed.add(key); tick(); pressed.clear(); return (scenes[0] as unknown as { cursor: number }).cursor; };
+    expect([at('down'), at('right'), at('up'), at('down'), at('left')]).toEqual([0, 1, STAGES.length, 1, 0]);
   });
   it.each(['cpu', 'versus'] as const)('안 연 경기장은 고를 수 없다(%s)', (mode) => {
     const { context, pressed, tick, id, scenes } = world();
