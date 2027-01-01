@@ -10,6 +10,7 @@ import { FIGHT_BUTTONS, MENU_BUTTONS, TouchPad } from '../input/TouchPad';
 import { AssetLoader } from '../rendering/AssetLoader';
 import type { SkinNews } from './progress';
 import { SceneManager } from '../scenes/SceneManager';
+import { ModeScene } from '../scenes/ModeScene';
 import { TitleScene } from '../scenes/TitleScene';
 import { PauseMenu } from '../ui/pauseMenu';
 import { ArcadeSelectScene } from '../scenes/ArcadeSelectScene';
@@ -217,7 +218,7 @@ export class Game {
   private advance(dt: number): void {
     if (this.input.isPaused) {
       if (this.scenes.pausable) {
-        // 대전 중: 계속하기 / 기술표 / 캐릭터 다시 고르기 / 메인 화면으로(나가기는 한 번 더 확인).
+        // 대전 중: 계속하기 / 기술표 / 캐릭터 다시 고르기 / 메인 메뉴로(나가기는 한 번 더 확인).
         this.handlePauseMenu();
       } else if (this.input.anyPressed('confirm') || this.input.anyPressed('pause')) {
         // 메뉴 화면: 연결 해제·포커스 이탈은 확인 버튼으로 재개한다(계획서 1절).
@@ -248,7 +249,10 @@ export class Game {
     });
     if (!choice) return;
     if (choice === 'characterSelect') this.scenes.change(this.scenes.context.session.arcade ? new ArcadeSelectScene() : new CharacterSelectScene());
-    else if (choice === 'title') this.scenes.change(new TitleScene());
+    else if (choice === 'title') {
+      const { arcade, mode } = this.scenes.context.session;
+      this.scenes.change(new ModeScene(arcade ? 'arcade' : mode));
+    }
     this.pauseMenu.reset();
     this.input.resume();
   }

@@ -192,7 +192,7 @@ describe('타이틀', () => {
   it('타이틀 화면이 예외 없이 그려진다', () => {
     const { ctx, calls } = recorder();
     drawTitleScreen(ctx, {
-      loader: fakeLoader(), options: ['시작', '어른 설정'], index: 0,
+      loader: fakeLoader(), 
       padHint: '패드 2개 보임', p1: '참가', p2: '미참가', sound: '소리 켜짐',
     });
     expect(calls.filter((call) => call.name === 'fillRect').length).toBeGreaterThan(20);

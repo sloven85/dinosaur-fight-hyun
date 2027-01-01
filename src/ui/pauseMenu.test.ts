@@ -45,7 +45,7 @@ describe('대전 일시정지 메뉴', () => {
     }
   });
 
-  it('메인 화면으로도 확인 후 나가고, 확인 중 취소하면 메뉴로 돌아온다', () => {
+  it('메인 메뉴로도 확인 후 나가고, 확인 중 취소하면 메뉴로 돌아온다', () => {
     const menu = new PauseMenu();
     menu.update(press('up')); // 위로 감아 마지막 항목
     menu.update(press('confirm'));

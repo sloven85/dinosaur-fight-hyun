@@ -106,8 +106,6 @@ const breath = (time: number): number => Math.floor(time * 5);
 
 export interface TitleView {
   loader: AssetLoader;
-  options: string[];
-  index: number;
   padHint: string;
   p1: string;
   p2: string;
@@ -146,7 +144,8 @@ export function drawTitleScreen(g: CanvasRenderingContext2D, view: TitleView): v
     const fall = Math.min(1, Math.max(0, (time - 0.25) / (LOGO_LANDS - 0.25)));
     if (fall > 0) title(c, '다이노 파이터즈', W / 2, Math.round(287 - 330 * (1 - fall * fall)), 54, DOT.white, { align: 'center', two: DOT.gold, rim: 4, drop: 4 });
     if (since > 0 && since < 0.08) box(c, 0, 0, W, H, 'rgba(255, 246, 220, 0.5)');
-    tabRow(c, view.options.map((label) => ({ label })), view.index, W / 2, 318, 24);
+    // 제목이 떨어진 뒤 천천히 깜빡인다.
+    if (since > 0.3 && since % 1.2 < 0.85) title(c, '아무거나 눌러서 시작!', W / 2, 327, 19, DOT.white, { align: 'center', rim: 3 });
     text(c, `1P ${view.p1}  ·  2P ${view.p2}  ·  ${view.sound}`, 12, 346, { size: 9, color: DOT.dim });
     text(c, clipText(view.padHint, 9, 330), W - 12, 346, { size: 9, color: DOT.dim, align: 'right' });
   });
@@ -170,27 +169,67 @@ export function drawModeScreen(g: CanvasRenderingContext2D, view: ModeView): voi
     box(c, 0, 0, W, H, 'rgba(18, 13, 28, 0.3)');
     const time = view.time ?? 0;
     if (view.index === 0) storyArt(c, sprites, time);
+    else if (view.index === 4) dexArt(c, sprites, time);
+    else if (view.index === 5) settingsArt(c, time);
     else duelArt(c, sprites, time, view.index === 1);
     if (view.index === 3) wifi(c, 456, 190, 4, time);
     sidePlate(c, 200);
-    title(c, '모드', 26, 34, 28, DOT.white, { rim: 0 });
-    listRows(c, view.options, view.index, 32, 64, 262, 44, 22);
-    textLines(c, wrap(view.hint, 12, 170), 26, 246, { size: 12 }, 6);
+    title(c, '메인 메뉴', 26, 28, 24, DOT.white, { rim: 0 });
+    listRows(c, view.options, view.index, 32, 50, 262, 34, 20);
+    textLines(c, wrap(view.hint, 12, 170), 26, 262, { size: 12 }, 6);
     menuKeys(c, view.guide, [['confirm', '고르기'], ['cancel', '뒤로']], 26, 314);
   });
 }
 
-/** 스토리 모드: 세 주인공이 태양의 돌을 찾아 함께 걷는다. */
+/** 스토리 모드: 세 주인공이 태양의 돌 아래 모였다. */
 function storyArt(c: CanvasRenderingContext2D, sprites: DotSpritesApi, time: number): void {
   c.save();
   c.translate(452, 84);
   c.scale(2, 2);
   drawSunStone(c, 0, 0, null, true, time);
   c.restore();
-  const walk = Math.floor(time * 8);
-  bigDino(c, sprites, 'triceratops', 'walk', walk, 560, 306, 1, 3);
-  bigDino(c, sprites, 'velociraptor', 'walk', walk + 3, 348, 312, 1, 3);
-  bigDino(c, sprites, 'tyrannosaurus', 'walk', walk + 5, 452, 338, 1, 3);
+  // 뒷줄에 트리케라와 티라노가 마주 보고, 작은 벨로는 앞줄에서 둘을 번갈아 본다.
+  const step = breath(time);
+  bigDino(c, sprites, 'triceratops', 'idle', step, 346, 258, 1, 3);
+  bigDino(c, sprites, 'tyrannosaurus', 'idle', step + 5, 546, 258, -1, 3);
+  bigDino(c, sprites, 'velociraptor', 'idle', step + 3, 456, 338, time % 6 < 3 ? 1 : -1, 3);
+}
+
+/** 도감: 열두 마리의 얼굴 카드. 한 장씩 차례로 들썩인다. */
+function dexArt(c: CanvasRenderingContext2D, sprites: DotSpritesApi, time: number): void {
+  const size = 72, gap = 10, up = Math.floor(time * 2.5) % CHARACTERS.length;
+  CHARACTERS.forEach(({ id }, i) => {
+    const x = 296 + (i % 4) * (size + gap), y = 58 + Math.floor(i / 4) * (size + gap) - (i === up ? 5 : 0);
+    sprites.request(id);
+    box(c, x - 3, y - 3, size + 6, size + 6, i === up ? DOT.gold : DOT.ink);
+    box(c, x, y, size, size, FACE_INKS[id]);
+    drawFace(c, sprites, id, x, y, size);
+  });
+}
+
+/** 설정: 도는 톱니바퀴와 소리 크기 막대. */
+function settingsArt(c: CanvasRenderingContext2D, time: number): void {
+  gear(c, 440, 128, 15, time * 0.5, DOT.gold);
+  gear(c, 538, 182, 10, -time * 0.75 + 0.2, DOT.p2);
+  for (let i = 0; i < 3; i++) {
+    const y = 258 + i * 24, at = Math.round(110 + Math.sin(time * 1.3 + i * 2) * 70);
+    box(c, 346, y, 224, 8, DOT.ink);
+    box(c, 348, y + 2, at, 4, i % 2 ? DOT.p2 : DOT.gold);
+    box(c, 344 + at, y - 5, 10, 18, DOT.white);
+  }
+}
+
+function gear(c: CanvasRenderingContext2D, x: number, y: number, r: number, turn: number, color: string): void {
+  const dot = 4, edge = r + 2;
+  // 톱니 사이는 각도로 잰다. 한 칸 큰 먹색을 먼저 깔아 테두리로 쓴다.
+  const solid = (dx: number, dy: number): boolean => {
+    const far = Math.hypot(dx, dy), tooth = Math.cos((Math.atan2(dy, dx) + turn) * 8) > 0;
+    return far >= r * 0.36 && far <= (tooth ? r : r * 0.78);
+  };
+  for (const rim of [true, false]) for (let dy = -edge; dy <= edge; dy++) for (let dx = -edge; dx <= edge; dx++) {
+    const on = rim ? solid(dx - 1, dy) || solid(dx + 1, dy) || solid(dx, dy - 1) || solid(dx, dy + 1) : solid(dx, dy);
+    if (on) box(c, x + dx * dot, y + dy * dot, dot, dot, rim ? DOT.ink : color);
+  }
 }
 
 /** 대전: 내 쪽은 빨강, 상대 쪽은 파랑. 1인 대전의 상대는 누가 나올지 모르는 그림자다. */
@@ -658,7 +697,7 @@ export function drawResultScreen(g: CanvasRenderingContext2D, view: ResultView):
   });
 }
 
-// --- 어른 설정 ---
+// --- 설정 ---
 
 export interface SettingsView {
   loader: AssetLoader;

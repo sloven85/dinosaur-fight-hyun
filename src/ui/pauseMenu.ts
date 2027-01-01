@@ -1,6 +1,6 @@
 /**
- * 대전 중 일시정지 메뉴(jk 요청 2026-10-01: 게임 중간에 캐릭터 고르기·메인 화면으로 나갈 수 있어야 한다).
- * 계속하기 / 기술표 / 캐릭터 다시 고르기 / 메인 화면으로. 나가는 항목은 실수 방지를 위해 한 번 더 확인한다.
+ * 대전 중 일시정지 메뉴(jk 요청 2026-10-01: 게임 중간에 캐릭터 고르기·메인 메뉴로 나갈 수 있어야 한다).
+ * 계속하기 / 기술표 / 캐릭터 다시 고르기 / 메인 메뉴로. 나가는 항목은 실수 방지를 위해 한 번 더 확인한다.
  * 화면 전환은 하지 않고 "무엇을 골랐는지"만 돌려준다(Game이 실제 전환을 맡는다).
  */
 export type PauseChoice = 'resume' | 'moves' | 'characterSelect' | 'title';
@@ -20,7 +20,7 @@ export const PAUSE_ITEMS: ReadonlyArray<{ choice: PauseChoice; label: string }> 
   { choice: 'resume', label: '계속하기' },
   { choice: 'moves', label: '기술표' },
   { choice: 'characterSelect', label: '캐릭터 다시 고르기' },
-  { choice: 'title', label: '메인 화면으로' },
+  { choice: 'title', label: '메인 메뉴로' },
 ];
 
 export class PauseMenu {
