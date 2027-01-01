@@ -44,6 +44,11 @@ export class ModeScene extends BaseScene {
     if (input.anyPressed('down')) this.index = moveListIndex(this.index, OPTIONS.length, 1);
     if (input.anyPressed('confirm')) {
       const { id } = OPTIONS[this.index];
+      // 화면 버튼은 한 사람 몫뿐이다.
+      if (id === 'versus' && input.touching) {
+        this.context.audio.playSfx('ui_cancel');
+        return;
+      }
       if (id === 'arcade') {
         openArcade(this.context);
         return;
@@ -59,7 +64,7 @@ export class ModeScene extends BaseScene {
       loader: this.context.assets,
       options: OPTIONS.map((option) => option.label),
       index: this.index,
-      hint: OPTIONS[this.index].hint,
+      hint: this.context.input.touching && OPTIONS[this.index].id === 'versus' ? '2인 대전은 컴퓨터나 게임패드로 할 수 있어요' : OPTIONS[this.index].hint,
       time: this.time,
       guide: guideKeys(this.context)[0],
     });

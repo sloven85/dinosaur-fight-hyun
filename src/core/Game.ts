@@ -4,6 +4,7 @@ import { createSettings, type SettingsStore } from './settings';
 import { AudioManager } from '../audio/AudioManager';
 import { AUDIO_FILES } from 'virtual:asset-version';
 import { InputManager } from '../input/InputManager';
+import { FIGHT_BUTTONS, MENU_BUTTONS, TouchPad } from '../input/TouchPad';
 import { AssetLoader } from '../rendering/AssetLoader';
 import { SceneManager } from '../scenes/SceneManager';
 import { TitleScene } from '../scenes/TitleScene';
@@ -38,6 +39,7 @@ export class Game {
   private readonly settings: SettingsStore;
   private readonly scenes: SceneManager;
   private readonly pauseMenu = new PauseMenu();
+  private readonly touchPad: TouchPad;
   private running = false;
   private accumulator = 0;
   private lastTime = 0;
@@ -62,6 +64,7 @@ export class Game {
     this.audio.preload(true);
     this.installAudioUnlock();
     this.scenes = new SceneManager(this.input, createSession(), this.assets, this.settings, this.audio);
+    this.touchPad = new TouchPad(this.input, canvas);
     this.scenes.change(new TitleScene());
     void this.warmUp();
   }
@@ -86,6 +89,8 @@ export class Game {
   private installAudioUnlock(): void {
     const unlock = (): void => this.audio.unlock();
     window.addEventListener('pointerdown', unlock, { once: true });
+    // 손가락은 떼는 순간에야 '사용자가 눌렀다'로 쳐 준다.
+    window.addEventListener('pointerup', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
   }
 
@@ -112,6 +117,7 @@ export class Game {
       this.accumulator -= FIXED_DT;
     }
 
+    this.syncTouchPad();
     this.scenes.render(this.ctx, DESIGN_WIDTH, DESIGN_HEIGHT);
     if (this.input.isPaused && this.scenes.pausable && this.pauseMenu.showingMoves) {
       const [p1, p2] = this.scenes.context.session.characters;
@@ -145,6 +151,18 @@ export class Game {
 
     requestAnimationFrame(this.frame);
   };
+
+  private syncTouchPad(): void {
+    const { scene, pausable, context } = this.scenes;
+    const fighting = pausable && !this.input.isPaused;
+    this.touchPad.sync({
+      visible: this.input.touching && !(pausable && context.session.mode === 'versus'),
+      fighting,
+      buttons: fighting ? FIGHT_BUTTONS : this.input.isPaused ? MENU_BUTTONS : scene?.touchButtons ?? MENU_BUTTONS,
+      special: fighting && !!scene?.specialReady,
+      tapConfirm: !this.input.isPaused && !!scene?.tapConfirm,
+    });
+  }
 
   private step(dt: number): void {
     this.input.update();

@@ -55,6 +55,11 @@ export class SceneManager {
     this.current?.render(g, width, height);
   }
 
+  /** 지금 화면(화면 버튼이 맞춰 바뀐다). */
+  get scene(): Scene | null {
+    return this.current;
+  }
+
   get pausable(): boolean {
     return this.current?.pausable === true;
   }

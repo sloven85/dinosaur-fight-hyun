@@ -463,7 +463,7 @@ function drawHints(c: CanvasRenderingContext2D, view: StoryView): void {
   if (key) {
     const x = 16 + drawKeyHint(c, [key.confirm[0] ?? ''], '다음', 16, 3) + 14;
     drawKeyHint(c, [key.cancel[0] ?? ''], '길게 누르면 건너뛰기', x, 3);
-  } else text(c, '확인: 다음 · 취소 길게: 건너뛰기', 16, 5, { size: 11, color: DOT.dim });
+  } else text(c, view.guides.length ? '확인: 다음 · 취소 길게: 건너뛰기' : '건너뛰기는 길게 누르세요', 16, 5, { size: 11, color: DOT.dim });
   if (view.skip > 0) {
     outline(c, 520, 6, 102, 8, DOT.stoneLight);
     box(c, 521, 7, Math.round(100 * view.skip), 6, DOT.gold);
