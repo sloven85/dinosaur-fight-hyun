@@ -83,7 +83,7 @@ export class ComboShow {
     if (e.type !== 'hit') return;
     const x = contact?.x ?? e.dot?.x ?? e.x, y = ground + (contact?.y ?? e.dot?.y ?? e.y);
     if ((e.streak ?? 0) > 1) this.counts.set(1 - e.player, { n: e.streak!, age: 0 });
-    const look = e.moveId === 'rise' ? 'rise' : comboLook(e.moveId) ?? airArt(e.moveId ?? '')?.look;
+    const look = e.moveId === 'rise' ? 'rise' : comboLook(e.moveId, e.opening) ?? airArt(e.moveId ?? '')?.look;
     const id = e.attackerId ?? '';
     if (!look || !e.combo) {
       const first = HEAVY_LOOKS[e.moveId ?? ''];
@@ -91,7 +91,7 @@ export class ComboShow {
       if (first && (first === 'bite' || onlyOnHit(e.moveId!, first))) this.put({ x, y, dir: e.direction, look: first, id, owner: 1 - e.player, ground, size: 1.3, age: 4 });
       return;
     }
-    const last = isFinisher(e.combo), big = e.combo === 'HHH' || (last && e.combo[0] === 'R');
+    const last = isFinisher(e.combo) && !e.opening, big = last && (e.combo === 'HHH' || e.combo[0] === 'R');
     // 멈춘 화면에서도 궤적이 이미 펼쳐져 있도록 조금 진행된 상태로 시작한다.
     this.put({ x, y, dir: e.direction, look, id, owner: 1 - e.player, ground, size: big ? 1.5 : last ? 1.25 : 0.95, age: 4 });
     if (last) this.banner = { name: e.moveName ?? '', big, fromLeft: e.player === 1, age: 0 };

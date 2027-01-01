@@ -74,7 +74,7 @@ const ends: Record<string, AirSpec> = {
     hit: smash(200, 1), events: [fx(-10, 'flash', 1.2), fx(0, 'flash', 0.8)] },
   brachiosaurus: { name: '긴 목 내리치기', look: 'chop', way: 'ground', start: 15, poses: [53, 54, 54, 55, 64, 56, 58, 59], windup: [53, 54, 54, 55], tip: [120, -100],
     hit: smash(180, 1.8), events: [fx(-8, 'dust'), fx(0, 'shake', 0.8)] },
-  pteranodon: { name: '낚아채 내리꽂기', look: 'dive', way: 'over', start: 15, poses: HEAVY, windup: [30, 32, 33, 24, 25], tip: [44, -4],
+  pteranodon: { name: '날아올라 내리꽂기', look: 'dive', way: 'over', start: 15, poses: HEAVY, windup: [30, 32, 33, 24, 25], tip: [44, -4],
     hit: smash(260, 1), events: [fx(-10, 'feathers', 1.2), fx(0, 'feathers', 1.4)] },
 };
 

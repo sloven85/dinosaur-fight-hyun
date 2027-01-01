@@ -372,7 +372,9 @@ export class BattleScene extends BaseScene {
       // 음악에 묻히지 않을 만큼 키우되, 연타가 겹쳐도 찌그러지지 않는 크기다.
       const gain = blocked ? 0.8 : event.kind === 'light' ? 1 : 0.46;
       // 물고 흔들기처럼 한 기술이 잇달아 때리면 첫 번째만 크게 낸다.
-      const again = event.type === 'hit' && event.moveId === this.lastHit.move && this.elapsed - this.lastHit.at < 0.6;
+      // 두 번 때리는 연속기는 거꾸로 둘째 타가 크다.
+      const again = (event.combo?.length ?? 0) > 1 ? !!event.opening
+        : event.type === 'hit' && event.moveId === this.lastHit.move && this.elapsed - this.lastHit.at < 0.6;
       if (event.type === 'hit') this.lastHit = { move: event.moveId, at: this.elapsed, special: event.kind === 'special' };
       const own = event.type === 'hit' ? moveSound(event, again) : undefined;
       if (own) this.context.audio.playSfx(own.id, own.gain);
