@@ -124,6 +124,9 @@ async function readSpecies(loader: AssetLoader, folder: string): Promise<SpriteA
   return { manifest, image, p2, outlines, pixels, jawPixels, bite: bite ?? undefined };
 }
 
+/** 때리는 끝점에서 차례로 확인할 자리(뒤로, 아래로. 아트 px). */
+const WEAPON = [[0, 0], [0, 6], [4, 12], [8, 18], [8, 24], [-7, 0], [-7, 10], [14, 6]] as const;
+
 /**
  * 12종 도트 대전 화면.
  * 실제 Match를 그대로 그리고, 그림만 갈아 끼운다 — 판정·피해·사거리·이동은 건드리지 않는다.
@@ -146,8 +149,13 @@ export class SpriteStage {
     };
     match.strikeContact=target=>{
       const p=this.poses.get(target),tip=this.contact(target.player),h=target.hurtbox();
-      if(!p||!tip||tip.x<h.left||tip.x>h.right||tip.y<h.top||tip.y>h.bottom)return;
-      return inkAt(p,tip.x,tip.y)?tip:undefined;
+      if(!p||!tip)return;
+      // 뿔과 꼬리에는 두께가 있다. 끝점이 머리 위나 목 틈으로 지나가면 바로 아래 몸통까지 확인한다.
+      for(const [back,down] of WEAPON){
+        const x=tip.x+Math.sign(tip.x-target.x)*back*PIXEL_ART_SCALE,y=tip.y+down*PIXEL_ART_SCALE;
+        if(x>=h.left&&x<=h.right&&y>=h.top&&y<=h.bottom&&inkAt(p,x,y))return {x,y};
+      }
+      return undefined;
     };
   }
   sampleMotion(match:Match) {this.prepare(match);this.sampled=true;}

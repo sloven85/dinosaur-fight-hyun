@@ -2,6 +2,8 @@ import { comboLook, isFinisher, type ComboLook } from '../../combat/combos';
 import { contactWindows } from '../../combat/contactBeat';
 import type { Fighter } from '../../combat/Fighter';
 import type { MatchEvent } from '../../combat/Match';
+import { drawHit, hitColors } from './HitArt';
+import { Ink } from './Ink';
 import { PIXEL_ART_SCALE as S } from './PixelBackground';
 import { DOT, DOT_K_BATTLE, DOT_K_UI, dotTextWidth, inDotGrid, inDotScale, slab, title } from './PixelStyle';
 
@@ -9,27 +11,19 @@ import { DOT, DOT_K_BATTLE, DOT_K_UI, dotTextWidth, inDotGrid, inDotScale, slab,
  * 연속기가 눈에 보이게 하는 연출: 때린 쪽 옆의 연타 숫자와 기술 이름, 때린 자리의 기술별 궤적.
  * 화면에만 쓴다 — 판정과 피해는 건드리지 않는다.
  */
-const INK = '#120a1c';
-/** 종별 궤적 색(밝은 속 → 가운데 → 끝). */
-const INKS: Record<string, readonly [string, string, string]> = {
-  velociraptor: ['#ffffdf', '#ffb13d', '#e0402a'],
-  ankylosaurus: ['#ffffdf', '#ffdf46', '#b0702c'],
-  dilophosaurus: ['#ffffdf', '#ffe85a', '#ff60bd'],
-  tyrannosaurus: ['#ffffdf', '#ff8a3c', '#c8202a'],
-  triceratops: ['#ffffff', '#ffd98a', '#c87828'],
-  spinosaurus: ['#ffffff', '#6fe6ff', '#2a78e0'],
-  stegosaurus: ['#ffffdf', '#c4f05a', '#e0522a'],
-  carnotaurus: ['#ffffdf', '#ff6a4a', '#a01830'],
-  pachycephalosaurus: ['#ffffff', '#ffe9a0', '#d09040'],
-  therizinosaurus: ['#ffffff', '#f0a8ff', '#8a3cd0'],
-  brachiosaurus: ['#ffffff', '#a8f0ff', '#4a90b8'],
-  pteranodon: ['#ffffff', '#c8b0ff', '#6a4ae0'],
-};
 /** 첫 약공격의 궤적 모양. 빗나가도 휘두른 자리에 남는다. */
 const LIGHT_LOOKS: Record<string, ComboLook> = {
   tyrannosaurus: 'bite', triceratops: 'stab', velociraptor: 'claw', spinosaurus: 'claw', ankylosaurus: 'push', stegosaurus: 'stab',
   carnotaurus: 'stab', pachycephalosaurus: 'push', therizinosaurus: 'claw', dilophosaurus: 'stab', brachiosaurus: 'kick', pteranodon: 'stab',
 };
+/** 첫 강공격과 특수기. 돌진처럼 오래 밀고 가는 기술과 특수기는 맞은 자리에만 나온다. */
+const HEAVY_LOOKS: Record<string, ComboLook> = {
+  tyrannosaurus_heavy: 'bite', triceratops_heavy: 'rise', velociraptor_heavy: 'kick', spinosaurus_heavy: 'sweep', ankylosaurus_heavy: 'chop',
+  carnotaurus_heavy: 'dash', pachycephalosaurus_heavy: 'push', therizinosaurus_heavy: 'claw', brachiosaurus_heavy: 'slam', pteranodon_heavy: 'dive',
+  triceratops_special: 'dash', velociraptor_special: 'claw', spinosaurus_special: 'bite', ankylosaurus_special: 'burst', carnotaurus_special: 'dash',
+  pachycephalosaurus_special: 'burst', therizinosaurus_special: 'spin', dilophosaurus_special: 'stab', brachiosaurus_special: 'slam', pteranodon_special: 'sweep',
+};
+const onlyOnHit = (id: string, look: ComboLook): boolean => look === 'dash' || id.endsWith('_special');
 /** 연타 숫자의 위·아래 색. 이을수록 뜨거워진다. */
 const COUNT_INKS = [[DOT.white, '#ffd98a'], [DOT.gold, '#ff9a1e'], [DOT.gold, '#ff5a1e'], ['#ffd0f0', '#ff40a8']] as const;
 export const TRAIL_LIFE = 20;
@@ -37,7 +31,7 @@ const COUNT_LIFE = 48;
 const TAG_TOP = 345;
 export const BANNER_LIFE = 56;
 
-interface Trail { x: number; y: number; dir: 1 | -1; look: ComboLook; size: number; inks: readonly string[]; ground: number; age: number }
+interface Trail { x: number; y: number; dir: 1 | -1; look: ComboLook; size: number; id: string; owner: number; ground: number; age: number }
 interface Count { n: number; age: number }
 /** 막던 쪽이 뒤집은 순간 머리 위에 뜨는 말. */
 interface Tag { x: number; y: number; word: string; ink: string; age: number }
@@ -89,30 +83,49 @@ export class ComboShow {
     const x = contact?.x ?? e.dot?.x ?? e.x, y = ground + (contact?.y ?? e.dot?.y ?? e.y);
     if ((e.streak ?? 0) > 1) this.counts.set(1 - e.player, { n: e.streak!, age: 0 });
     const look = comboLook(e.moveId);
-    if (!look || !e.combo) return;
-    const inks = INKS[e.attackerId ?? ''] ?? INKS.velociraptor;
+    const id = e.attackerId ?? '';
+    if (!look || !e.combo) {
+      const first = HEAVY_LOOKS[e.moveId ?? ''];
+      // 물고 흔드는 동안은 흔들 때마다 다시 문다.
+      if (first && (first === 'bite' || onlyOnHit(e.moveId!, first))) this.put({ x, y, dir: e.direction, look: first, id, owner: 1 - e.player, ground, size: 1.3, age: 4 });
+      return;
+    }
     const last = isFinisher(e.combo);
     // 멈춘 화면에서도 궤적이 이미 펼쳐져 있도록 조금 진행된 상태로 시작한다.
-    this.trails.push({ x, y, dir: e.direction, look, inks, ground, size: e.combo === 'HHH' ? 1.7 : last ? 1.3 : 0.8, age: 4 });
+    this.put({ x, y, dir: e.direction, look, id, owner: 1 - e.player, ground, size: e.combo === 'HHH' ? 1.5 : last ? 1.25 : 0.95, age: 4 });
     if (last) this.banner = { name: e.moveName ?? '', big: e.combo === 'HHH', fromLeft: e.player === 1, age: 0 };
   }
 
-  /** 이번에 막 휘두른 첫 약공격마다 궤적을 하나씩 남긴다. 여러 번 때리는 공격은 때마다 나온다. */
+  /** 이번에 막 휘두른 첫 공격마다 궤적을 하나씩 남긴다. 여러 번 때리는 공격은 때마다 나온다. */
   swings(match: { fighters: readonly Fighter[] }, contact: (player: number) => { x: number; y: number } | undefined, ground: number): void {
     for (const f of match.fighters) {
       const a = f.attack, id = a?.move.id;
-      if (!a || !id?.endsWith('_light')) { this.swung.delete(f.player); continue; }
+      const ward = a?.move.script?.counter;
+      if (a && ward && a.frame >= ward.from && a.frame <= ward.to) {
+        const turn = `${a.attackId}:w${Math.floor((a.frame - ward.from) / 15)}`;
+        if (this.swung.get(f.player) !== turn) this.put({ x: f.x + f.facing * (f.bodyFront - 10), y: ground - f.bodyHeight * 0.5, dir: f.facing, look: 'ward', id: f.data.id, owner: f.player, ground, size: 1, age: 0 });
+        this.swung.set(f.player, turn);
+        continue;
+      }
+      const heavy = HEAVY_LOOKS[id ?? ''];
+      if (!a || !id || (!id.endsWith('_light') && (!heavy || onlyOnHit(id, heavy)))) { this.swung.delete(f.player); continue; }
       const beat = contactWindows(a.move).findIndex((h) => a.frame >= h.from && a.frame <= h.to), at = contact(1 - f.player);
       const key = `${a.attackId}:${beat}`;
       if (beat < 0 || !at || this.swung.get(f.player) === key) continue;
       this.swung.set(f.player, key);
-      this.swing(f.data.id, at.x, ground + at.y, f.facing, ground);
+      this.swing(f.data.id, at.x, ground + at.y, f.data.id === 'therizinosaurus' && beat === 1 ? (-f.facing as 1 | -1) : f.facing, ground, f.player, heavy);
     }
   }
 
-  /** 첫 약공격을 휘두르는 순간의 궤적. x·y는 때리는 끝점(무대 좌표). */
-  swing(id: string, x: number, y: number, dir: 1 | -1, ground: number): void {
-    this.trails.push({ x, y, dir, look: LIGHT_LOOKS[id] ?? 'stab', inks: INKS[id] ?? INKS.velociraptor, ground, size: id === 'brachiosaurus' ? 1.3 : 1.05, age: 3 });
+  /** 첫 공격을 휘두르는 순간의 궤적. x·y는 때리는 끝점(무대 좌표). */
+  swing(id: string, x: number, y: number, dir: 1 | -1, ground: number, owner = 0, heavy?: ComboLook): void {
+    this.put({ x, y, dir, look: heavy ?? LIGHT_LOOKS[id] ?? 'stab', id, owner, ground, size: heavy ? 1.25 : 1, age: 3 });
+  }
+
+  /** 같은 공룡의 이빨은 한 쌍만 보이게 앞의 것을 지운다. */
+  private put(trail: Trail): void {
+    if (trail.look === 'bite') this.trails = this.trails.filter((t) => t.owner !== trail.owner || t.look !== 'bite');
+    this.trails.push(trail);
   }
 
   /** 캐릭터 앞, 무대 좌표. */
@@ -153,61 +166,15 @@ export class ComboShow {
   }
 }
 
-type Stroke = { at: (t: number) => [number, number]; width: number; delay?: number };
-
-const arc = (r: number, from: number, to: number, width: number, squash = 1, cx = 0, cy = 0, delay = 0): Stroke => ({
-  at: (t) => { const a = from + (to - from) * t; return [cx + Math.cos(a) * r, cy + Math.sin(a) * r * squash]; }, width, delay });
-const line = (x0: number, y0: number, x1: number, y1: number, width: number, delay = 0): Stroke => ({
-  at: (t) => [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t], width, delay });
-const rays = (n: number, from: number, to: number, width: number): Stroke[] => Array.from({ length: n }, (_, i) => {
-  const a = (i + 0.5) * Math.PI * 2 / n, k = i % 2 ? 0.7 : 1;
-  return line(Math.cos(a) * from, Math.sin(a) * from, Math.cos(a) * to * k, Math.sin(a) * to * k, width);
-});
-
-/** 때린 점 기준 궤적(오른쪽을 볼 때, 아트 px). floor는 바닥까지의 거리. */
-export function strokes(look: ComboLook, floor: number): Stroke[] {
-  switch (look) {
-    case 'stab': return [line(-34, 0, 20, 0, 5), line(-24, -7, 8, -3, 2, 0.1), line(-24, 7, 8, 3, 2, 0.1)];
-    case 'claw': return [-11, 0, 11].map((o, i) => ({ at: (t: number): [number, number] => [-16 + o + 34 * t + Math.sin(t * Math.PI) * 9, -30 + 58 * t], width: 5, delay: i * 0.08 }));
-    case 'kick': return [arc(40, Math.PI * 0.62, -Math.PI * 0.3, 8, 1, -26, 4)];
-    case 'sweep': return [arc(58, Math.PI * 1.02, -Math.PI * 0.06, 8, 0.28, -10, floor - 12), arc(46, Math.PI, 0, 3, 0.28, -10, floor - 12, 0.12)];
-    case 'rise': return [line(0, 26, 6, -58, 10), line(-12, 22, -24, -36, 6, 0.12), line(12, 22, 36, -34, 6, 0.12), line(-20, 16, -44, -12, 4, 0.24), line(20, 16, 54, -10, 4, 0.24)];
-    case 'push': return [0, 13, 26].map((x, i) => ({ at: (t: number): [number, number] => [x + 12 - Math.abs(t - 0.5) * 34, -30 + 60 * t], width: 5 - i, delay: i * 0.12 }));
-    case 'dash': return [line(-60, 0, 74, -2, 7), line(-44, -13, 60, -12, 3, 0.1), line(-50, 12, 66, 10, 3, 0.15)];
-    case 'slam': return [line(-4, -60, 2, floor - 2, 9), ...[-1, 1].flatMap((d) => [
-      line(d * 4, floor - 2, d * 48, floor - 5, 4, 0.2), line(d * 12, floor - 3, d * 26, floor - 26, 4, 0.25), line(d * 26, floor - 3, d * 46, floor - 18, 3, 0.3)])];
-    case 'spin': return [arc(60, Math.PI * 1.5, -Math.PI * 0.45, 9, 0.5, -16, 0), arc(46, Math.PI * 1.7, -Math.PI * 0.2, 4, 0.5, -16, 0, 0.1), ...rays(8, 14, 38, 3)];
-    // 위아래 이빨이 맞물린다.
-    case 'bite': return [-1, 1].flatMap((d) => [
-      { at: (t: number): [number, number] => [-34 + 68 * t, d * (30 - 22 * t)], width: 5 },
-      ...[0, 1, 2, 3].map((i) => line(-22 + i * 15, d * (26 - i * 5), -18 + i * 15, d * (6 - i), 5, 0.1 + i * 0.05))]);
-    case 'rays': return rays(12, 14, 46, 4);
-    case 'burst': return [...rays(14, 16, 56, 5), arc(34, 0, Math.PI * 2, 4)];
-  }
-}
+const page = new Ink(300, 260);
 
 function drawTrail(g: CanvasRenderingContext2D, t: Trail): void {
   const life = t.age / TRAIL_LIFE;
-  const list = strokes(t.look, Math.max(6, (t.ground - t.y) / S / t.size));
+  page.clear();
+  drawHit(page, t.look, t.id, life, t.size, Math.max(8, (t.ground - t.y) / S));
   g.save();
   g.translate(Math.round(t.x / S) * S, Math.round(t.y / S) * S);
   g.scale(S * t.dir, S);
-  for (const rim of [true, false]) for (const s of list) {
-    // 앞끝이 먼저 뻗고 꼬리가 뒤따라 사라진다.
-    const head = Math.min(1, Math.max(0, life * 3.2 - (s.delay ?? 0))), tail = Math.max(0, life * 1.9 - 0.75);
-    if (head <= tail) continue;
-    const [ax, ay] = s.at(0), [mx, my] = s.at(0.5), [bx, by] = s.at(1);
-    const steps = Math.max(8, Math.ceil((Math.hypot(mx - ax, my - ay) + Math.hypot(bx - mx, by - my)) * t.size));
-    for (let i = 0; i <= steps; i++) {
-      const u = i / steps;
-      if (u < tail || u > head) continue;
-      const near = (u - tail) / (head - tail);
-      const w = Math.max(1, Math.round(s.width * t.size * Math.sin(Math.PI * Math.min(0.94, 0.12 + near * 0.82)) * (1 - life * 0.5)));
-      const [x, y] = s.at(u);
-      const size = w + (rim ? 2 : 0);
-      g.fillStyle = rim ? INK : t.inks[near > 0.62 ? 0 : near > 0.3 ? 1 : 2];
-      g.fillRect(Math.round(x * t.size - size / 2), Math.round(y * t.size - size / 2), size, size);
-    }
-  }
+  page.paint(g, hitColors(t.id), Math.max(0, (life - 0.6) / 0.4));
   g.restore();
 }

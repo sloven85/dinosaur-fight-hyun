@@ -7,7 +7,7 @@ import type { MoveData } from './types';
  * 앞 공격이 막히지 않고 맞았을 때만 다음 단으로 이어진다. 첫 단은 원래 약·강공격이고,
  * 여기에는 둘째·셋째 단만 적는다. 판정은 짧은 전진 타격 하나씩, 그림은 있는 프레임을 골라 쓴다.
  */
-export type ComboLook = 'stab' | 'claw' | 'kick' | 'sweep' | 'rise' | 'push' | 'dash' | 'slam' | 'spin' | 'rays' | 'burst' | 'bite';
+export type ComboLook = 'stab' | 'claw' | 'kick' | 'sweep' | 'rise' | 'push' | 'dash' | 'slam' | 'spin' | 'rays' | 'burst' | 'bite' | 'chop' | 'dive' | 'ward';
 
 interface ComboSpec {
   name: string;
@@ -80,7 +80,7 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
     HHL: { name: '뒤로 돌아 할퀴기', look: 'dash', start: 7, frames: 34, drive: 60, reach: 110, damage: 11, push: 50, stun: 18, poses: LIGHT, tip: [46, -21], passThrough: true,
       keys: [{ f: 0, x: 0, xo: 0 }, { f: 7, x: 60, xo: 0, ease: 'in' }, { f: 10, x: 60, xo: 0 }, { f: 21, x: 280, xo: 1, ease: 'out' }, { f: 22, face: -1 }],
       events: [slash(7), dust(12)] },
-    HHH: { name: '두 발 내려찍기', look: 'slam', start: 24, frames: 70, drive: 200, reach: 130, damage: 22, push: 60, stun: 20, poses: HEAVY, windup: [22, 23, 23, 24, 24, 25], tip: [63, -70],
+    HHH: { name: '공중 두 발차기', look: 'burst', start: 24, frames: 70, drive: 200, reach: 130, damage: 22, push: 60, stun: 20, poses: HEAVY, windup: [22, 23, 23, 24, 24, 25], tip: [63, -70],
       keys: [{ f: 0, x: 0, y: 0 }, { f: 4, y: 0 }, { f: 15, x: 90, y: -300, ease: 'out' }, { f: 25, x: 200, y: -40, ease: 'in' }, { f: 28, y: 0 }],
       hit: { launch: { vx: 820, vy: -720 }, knockdown: 44 }, events: [dust(4), dust(28, 1.5), shake(26, 0.8)] },
   },
@@ -101,8 +101,8 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
   dilophosaurus: {
     LL: { name: '물러나며 할퀴기', look: 'claw', start: 5, frames: 27, drive: 50, reach: 100, damage: 6, push: 40, stun: 16, poses: [52, 53, 53, 53, 56, 57, 58, 59], tip: [43, -44],
       keys: [{ f: 0, x: 0 }, { f: 5, x: 50, ease: 'in' }, { f: 14, x: 50 }, { f: 24, x: -60, ease: 'out' }] },
-    LH: { name: '볏 들이밀기', look: 'stab', start: 7, frames: 34, drive: 70, reach: 100, damage: 8, push: 40, stun: 20, poses: LUNGE, tip: [50, -45] },
-    HH: { name: '목 휘둘러치기', look: 'claw', start: 7, frames: 36, drive: 110, reach: 110, damage: 8, push: 40, stun: 16, poses: SWIPE, tip: [53, -47] },
+    LH: { name: '볏 들이밀기', look: 'push', start: 7, frames: 34, drive: 70, reach: 100, damage: 8, push: 40, stun: 20, poses: LUNGE, tip: [50, -45] },
+    HH: { name: '목 휘둘러치기', look: 'kick', start: 7, frames: 36, drive: 110, reach: 110, damage: 8, push: 40, stun: 16, poses: SWIPE, tip: [53, -47] },
     LLL: { name: '볏으로 밀어내기', look: 'push', start: 6, frames: 25, drive: 60, reach: 100, damage: 8, push: 200, stun: 14, poses: LUNGE, tip: [50, -45] },
     LLH: { name: '두 발톱 내리치기', look: 'claw', start: 9, frames: 42, drive: 60, reach: 110, damage: 12, push: 120, stun: 20, poses: CLAW, tip: [43, -44], hit: { knockdown: 34 }, events: [slash(9)] },
     LHH: { name: '뛰어올라 할퀴기', look: 'rise', start: 11, frames: 52, drive: 90, reach: 120, damage: 14, push: 60, stun: 20, poses: CLAW, tip: [43, -44],
@@ -116,7 +116,7 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
   },
   tyrannosaurus: {
     LL: { ...STEP.LL, name: '덥석 물기', look: 'bite', poses: LUNGE, tip: [80, -60], damage: 6 },
-    LH: { ...STEP.LH, name: '머리 내리찍기', look: 'slam', poses: CLAW, tip: [69, -34] },
+    LH: { ...STEP.LH, name: '머리 내리찍기', look: 'chop', poses: CLAW, tip: [69, -34] },
     HH: { ...STEP.HH, name: '고개 쳐올리기', look: 'rise', poses: [26, 27, 27, 26, 33, 32, 36, 37], tip: [60, -98], damage: 10 },
     LLL: { ...STEP.LLL, name: '머리로 밀어내기', look: 'push', poses: LIGHT, tip: [79, -78], push: 210, events: [dust(6)] },
     LLH: { ...STEP.LLH, name: '물어서 내팽개치기', look: 'bite', poses: LUNGE, tip: [80, -60], damage: 15 },
@@ -145,7 +145,7 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
     HHH: { ...STEP.HHH, name: '꼬리 회오리', look: 'spin', poses: HEAVY, tip: [87, -46], windup: [22, 24, 26, 28, 22, 24, 26, 28, 24], events: [splash(12), splash(24), shake(24, 0.8)] },
   },
   stegosaurus: {
-    LL: { ...STEP.LL, name: '앞몸 찍기', look: 'slam', poses: [52, 53, 53, 34, 35, 35, 36, 37], tip: [74, -32] },
+    LL: { ...STEP.LL, name: '가시 되돌려 치기', look: 'claw', poses: [60, 61, 62, 17, 64, 65, 66, 67], tip: [82, -48] },
     LH: { ...STEP.LH, name: '앞몸 내리찍기', look: 'slam', poses: [52, 53, 53, 33, 34, 35, 36, 37], tip: [74, -32] },
     HH: { ...STEP.HH, name: '가시 휘두르기', look: 'claw', poses: LIGHT, tip: [82, -48], damage: 4 },
     LLL: { ...STEP.LLL, name: '몸으로 밀기', look: 'push', poses: [22, 23, 25, 25, 26, 27, 28, 29], tip: [84, -38], push: 230, events: [dust(6)] },
@@ -155,9 +155,9 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
     HHH: { ...STEP.HHH, name: '일어서서 내려찍기', look: 'slam', poses: [52, 53, 53, 33, 34, 35, 36, 37], tip: [74, -32], damage: 14, windup: [53, 54, 54, 58, 54, 58, 54, 55], events: [dust(24, 1.6), shake(24, 1)] },
   },
   carnotaurus: {
-    LL: { ...STEP.LL, name: '낮게 한 번 더', look: 'stab', poses: [22, 23, 25, 25, 26, 27, 28, 29], tip: [64, -55] },
+    LL: { ...STEP.LL, name: '낮은 뿔 찌르기', look: 'stab', poses: [22, 23, 25, 25, 26, 27, 28, 29], tip: [64, -55] },
     LH: { ...STEP.LH, name: '머리 받기', look: 'push', poses: HEAVY, tip: [64, -55] },
-    HH: { ...STEP.HH, name: '낮은 박치기', look: 'stab', poses: LUNGE, tip: [65, -43], damage: 4 },
+    HH: { ...STEP.HH, name: '몸 던져 박치기', look: 'push', poses: LUNGE, tip: [65, -43], damage: 4 },
     LLL: { ...STEP.LLL, name: '뿔로 밀어내기', look: 'push', poses: LIGHT, tip: [70, -64], push: 200 },
     LLH: { ...STEP.LLH, name: '몸 날려 들이받기', look: 'dash', poses: LUNGE, tip: [65, -43], drive: 110, events: [dust(3)] },
     LHH: { ...STEP.LHH, name: '뿔 걸어 올리기', look: 'rise', poses: [26, 27, 27, 26, 18, 24, 28, 29], tip: [70, -64] },
@@ -175,8 +175,8 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
     HHH: { ...STEP.HHH, name: '공중제비 박치기', look: 'slam', poses: HEAVY, tip: [45, -25], windup: [22, 23, 31, 36, 32, 25], drive: 200, frames: 70, keys: LEAP, damage: 14, events: [dust(4), dust(28, 1.5), shake(26, 0.8)] },
   },
   therizinosaurus: {
-    LL: { ...STEP.LL, name: '되돌려 할퀴기', look: 'claw', poses: [52, 53, 54, 55, 56, 57, 58, 59], tip: [52, -38], events: [slash(5)] },
-    LH: { ...STEP.LH, name: '내려 베기', look: 'claw', poses: CLAW, tip: [52, -38], events: [slash(7)] },
+    LL: { ...STEP.LL, name: '되돌려 할퀴기', look: 'claw', drive: 90, poses: [52, 53, 54, 55, 56, 57, 58, 59], tip: [52, -38], events: [slash(5)] },
+    LH: { ...STEP.LH, name: '내려 베기', look: 'claw', drive: 90, poses: CLAW, tip: [52, -38], events: [slash(7)] },
     HH: { ...STEP.HH, name: '손끝 찌르기', look: 'stab', poses: LIGHT, tip: [74, -45] },
     LLL: { ...STEP.LLL, name: '발톱 찌르기', look: 'stab', poses: SWIPE, tip: [74, -45], push: 150 },
     LLH: { ...STEP.LLH, name: '무릎 베기', look: 'sweep', poses: HEAVY, tip: [62, -20], drive: 130, reach: 170, events: [slash(9)] },
@@ -185,8 +185,8 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
     HHH: { ...STEP.HHH, name: '발톱 돌개바람', look: 'spin', poses: LUNGE, tip: [59, -41], windup: [31, 32, 33, 34, 35, 36, 31, 32, 33], events: [feathers(10), feathers(18), shake(24, 0.7)] },
   },
   brachiosaurus: {
-    LL: { ...STEP.LL, name: '앞발 치기', look: 'kick', poses: [22, 28, 27, 27, 26, 27, 28, 29], tip: [80, -23] },
-    LH: { ...STEP.LH, name: '머리 내리찍기', look: 'slam', poses: CLAW, tip: [90, -12] },
+    LL: { ...STEP.LL, name: '앞발 치기', look: 'kick', drive: 90, poses: [22, 28, 27, 27, 26, 27, 28, 29], tip: [80, -23] },
+    LH: { ...STEP.LH, name: '머리 내리찍기', look: 'chop', poses: CLAW, tip: [90, -12] },
     HH: { ...STEP.HH, name: '앞발 밀치기', look: 'push', poses: HEAVY, tip: [80, -23] },
     LLL: { ...STEP.LLL, name: '목으로 밀어내기', look: 'push', poses: LIGHT, tip: [121, -100], push: 230 },
     LLH: { ...STEP.LLH, name: '목 휩쓸기', look: 'sweep', poses: CLAW, tip: [90, -12], events: [dust(9)] },
