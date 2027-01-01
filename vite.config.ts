@@ -53,7 +53,7 @@ function computeAssetVersion(): string {
  * 에셋 버전을 코드에 넘기는 가상 모듈. Vite의 `define`은 개발 서버에서
  * 적용되지 않으므로, dev·build 양쪽에서 동작하는 가상 모듈로 주입한다.
  */
-function assetVersionPlugin(version: string, audioFiles: readonly string[]): Plugin {
+function assetVersionPlugin(version: string, code: string, audioFiles: readonly string[]): Plugin {
   const virtualId = 'virtual:asset-version';
   const resolvedId = `\0${virtualId}`;
   return {
@@ -63,7 +63,7 @@ function assetVersionPlugin(version: string, audioFiles: readonly string[]): Plu
     },
     load(id) {
       return id === resolvedId
-        ? `export const ASSET_VERSION = ${JSON.stringify(version)};\nexport const AUDIO_FILES = ${JSON.stringify(audioFiles)};`
+        ? `export const ASSET_VERSION = ${JSON.stringify(version)};\nexport const CODE_VERSION = ${JSON.stringify(code)};\nexport const AUDIO_FILES = ${JSON.stringify(audioFiles)};`
         : null;
     },
   };
@@ -92,13 +92,28 @@ function listAudioFiles(): string[] {
   return files;
 }
 
+/** 코드가 같은지 가리는 해시. 두 기기 대전은 계산이 똑같은 것끼리만 이어진다. */
+function computeCodeVersion(): string {
+  const hash = createHash('sha1');
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir).sort()) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) walk(full);
+      else hash.update(name).update(readFileSync(full));
+    }
+  };
+  walk(join(process.cwd(), 'src'));
+  return hash.digest('hex').slice(0, 12);
+}
+
 const assetVersion = computeAssetVersion();
+const codeVersion = computeCodeVersion();
 
 // base: './' keeps asset paths relative so the build works both on the
 // dev server and from a GitHub Pages project sub-path (e.g., /dinosaur-fight-hyun/).
 export default defineConfig({
   base: './',
-  plugins: [assetVersionPlugin(assetVersion, listAudioFiles())],
+  plugins: [assetVersionPlugin(assetVersion, codeVersion, listAudioFiles())],
   server: {
     host: true,
     allowedHosts,

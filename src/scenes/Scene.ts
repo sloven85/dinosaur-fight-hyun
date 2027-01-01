@@ -9,7 +9,13 @@ export interface Scene {
   readonly touchButtons?: readonly TouchButton[];
   /** 터치 화면에서 화면 아무 데나 눌러도 확인으로 치는지. */
   readonly tapConfirm?: boolean;
-  /** 1P가 특수기를 쓸 수 있는지(화면 버튼이 빛난다). */
+  /** 혼자 보는 화면. 들어가면 다른 기기와 이어 둔 것을 끊는다. */
+  readonly local?: boolean;
+  /** 두 기기로 할 때, 받을 것을 다 받아 함께 시작해도 되는지(없으면 바로 된다). */
+  readonly netReady?: boolean;
+  /** 두 기기의 계산이 같은지 맞춰 볼 숫자들. */
+  netState?(): number[];
+  /** 이 기기의 사람이 특수기를 쓸 수 있는지(화면 버튼이 빛난다). */
   readonly specialReady?: boolean;
   enter(context: GameContext): void;
   exit(): void;

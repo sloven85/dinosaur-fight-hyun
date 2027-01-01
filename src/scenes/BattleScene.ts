@@ -17,6 +17,7 @@ import { COLORS, FONTS } from '../ui/theme';
 import type { SpriteStage } from '../rendering/pixel/SpriteStage';
 import { drawPixelCallout, drawPixelHud } from '../rendering/pixel/PixelHud';
 import { dotSprites } from '../rendering/pixel/DotSprites';
+import { drawMine } from '../rendering/pixel/NetMarks';
 import { ComboShow } from '../rendering/pixel/ComboShow';
 import { drawShot } from '../rendering/pixel/ShotArt';
 import { ImpactDots } from '../rendering/pixel/ImpactDots';
@@ -45,7 +46,14 @@ export class BattleScene extends BaseScene {
   readonly sceneId = 'BattleScene';
   readonly pausable = true;
   get specialReady(): boolean {
-    return !!this.match?.p1.isMeterFull();
+    return !!this.match?.fighters[this.context.net?.me ?? 0].isMeterFull();
+  }
+  get netReady(): boolean {
+    return !!this.spriteStage;
+  }
+  netState(): number[] {
+    const { fighters, roundNumber, phaseFrames } = this.match;
+    return [roundNumber, phaseFrames, ...fighters.flatMap((f) => [f.x, f.y, f.health, f.meter])];
   }
 
   private match!: Match;
@@ -86,18 +94,7 @@ export class BattleScene extends BaseScene {
   enter(context: GameContext): void {
     super.enter(context);
     this.disposed = false;
-    void import('../rendering/pixel/SpriteStage').then(async ({ SpriteStage }) => {
-      if (this.disposed) return;
-      const stage = new SpriteStage(context.assets);
-      stage.snow = fightSnow(context);
-      try { await stage.prime(this.match); }
-      catch (error) { stage.dispose(); throw error; }
-      if (this.disposed) stage.dispose();
-      else this.spriteStage = stage;
-    }).catch(async () => {
-      const { VsScene } = await import('./VsScene');
-      if (!this.disposed) context.setScene(new VsScene());
-    });
+    this.loadStage(context);
     const { session, settings } = context;
     this.elapsed = 0;
     this.effects.clear();
@@ -120,6 +117,24 @@ export class BattleScene extends BaseScene {
     this.koLogoAt = -1;
     this.announcedRound = 0;
     this.announcedFight = 0;
+  }
+
+  private loadStage(context: GameContext): void {
+    void import('../rendering/pixel/SpriteStage').then(async ({ SpriteStage }) => {
+      if (this.disposed) return;
+      const stage = new SpriteStage(context.assets);
+      stage.snow = fightSnow(context);
+      try { await stage.prime(this.match); }
+      catch (error) { stage.dispose(); throw error; }
+      if (this.disposed) stage.dispose();
+      else this.spriteStage = stage;
+    }).catch(async () => {
+      const { VsScene } = await import('./VsScene');
+      if (this.disposed) return;
+      // 두 기기로 할 때 혼자 화면을 바꾸면 어긋난다. 제자리에서 다시 받는다.
+      if (context.net) setTimeout(() => { if (!this.disposed) this.loadStage(context); }, 1500);
+      else context.setScene(new VsScene());
+    });
   }
 
   exit(): void {
@@ -535,6 +550,12 @@ export class BattleScene extends BaseScene {
       this.dots.render(g);
       this.combo.renderWorld(g);
       this.decoys.renderWords(g, stage.groundY);
+    }
+
+    const mine = this.context.net && this.match.fighters[this.context.net.me];
+    if (mine && this.match.phase !== 'roundOver' && mine.state !== 'fallen') {
+      const top = stage.groundY + mine.y - mine.data.displayHeight - 24;
+      inDotScale(g, DOT_K_UI, () => drawMine(g, mine.player, Math.round(mine.x / DOT_K_UI), Math.round(top / DOT_K_UI)));
     }
 
     if (this.debugBoxes) {
