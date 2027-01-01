@@ -5,6 +5,7 @@
  *  - 글씨는 굵은 글꼴을 화면 해상도로 굽는다. 테두리 상자 대신 크기·색·비스듬한 띠로 중요한 것을 가른다.
  *  - 둥근 모서리·그라디언트·흐린 그림자는 쓰지 않는다.
  */
+import { tr } from '../../i18n';
 import type { AssetLoader } from '../AssetLoader';
 import { BODY_FONT, TITLE_FONT, faceFor } from './PixelFont';
 
@@ -135,6 +136,8 @@ export interface DotTextStyle {
   align?: 'left' | 'center' | 'right';
   /** 크게 쓰더라도 읽기 편한 설명 글꼴로(대사). */
   body?: boolean;
+  /** 이 폭(아트 px)을 넘으면 글자를 줄인다. 말이 길어지는 언어를 위한 것이다. */
+  max?: number;
 }
 
 export interface TitleStyle {
@@ -145,6 +148,8 @@ export interface TitleStyle {
   rim?: number;
   drop?: number;
   lean?: number;
+  /** 이 폭(아트 px)을 넘으면 글자를 줄인다. 말이 길어지는 언어를 위한 것이다. */
+  max?: number;
 }
 
 /** 크기와 여백은 모두 아트 px. inset은 그림 왼쪽·위쪽에서 글자 잉크까지의 거리. */
@@ -168,12 +173,19 @@ export function dotTextWidth(value: string, size: number, body = false): number 
   return bake(value, size, DOT.white, body).width;
 }
 
+/** max 안에 들어갈 때까지 줄인 글자 크기. */
+export function fitSize(value: string, size: number, max = Infinity, body = false): number {
+  while (size > 8 && dotTextWidth(value, size, body) > max) size--;
+  return size;
+}
+
 /** 글자 높이(아트 px, 잉크 기준). */
 export function dotTextHeight(value: string, size: number): number {
   return bake(value, size, DOT.white).height;
 }
 
-function bake(value: string, size: number, color: string, body = false, fx?: TitleStyle): BakedText {
+function bake(korean: string, size: number, color: string, body = false, fx?: TitleStyle): BakedText {
+  const value = tr(korean);
   const k = gridK;
   const key = `${k}|${size}|${color}|${body}|${fx ? `${fx.two}/${fx.rim}/${fx.drop}/${fx.lean}` : ''}|${value}`;
   const hit = baked.get(key);
@@ -236,18 +248,18 @@ function stamp(g: CanvasRenderingContext2D, b: BakedText, x: number, y: number, 
 
 /** 글씨. (x, y)는 style.align 기준의 **글자 잉크 위쪽**이다. */
 export function text(g: CanvasRenderingContext2D, value: string, x: number, y: number, style: DotTextStyle = {}): void {
-  stamp(g, bake(value, style.size ?? 12, style.color ?? DOT.white, style.body), x, y, style.align);
+  stamp(g, bake(value, fitSize(value, style.size ?? 12, style.max, style.body), style.color ?? DOT.white, style.body), x, y, style.align);
 }
 
 /** 가운데 정렬 글자(잉크 높이의 세로 중앙 기준). */
 export function textCenter(g: CanvasRenderingContext2D, value: string, cx: number, cy: number, style: DotTextStyle = {}): void {
-  const b = bake(value, style.size ?? 12, style.color ?? DOT.white, style.body);
+  const b = bake(value, fitSize(value, style.size ?? 12, style.max, style.body), style.color ?? DOT.white, style.body);
   stamp(g, b, cx, cy - b.height / 2, 'center');
 }
 
 /** 기울이고 테두리를 두른 큰 글씨(제목·이름·연타). cy는 세로 가운데. */
 export function title(g: CanvasRenderingContext2D, value: string, x: number, cy: number, size: number, color: string, style: TitleStyle = {}): void {
-  const b = bake(value, size, color, false, { two: style.two, rim: style.rim ?? 2, drop: style.drop ?? 2, lean: style.lean ?? 0.14 });
+  const b = bake(value, fitSize(value, size, style.max), color, false, { two: style.two, rim: style.rim ?? 2, drop: style.drop ?? 2, lean: style.lean ?? 0.14 });
   stamp(g, b, x, cy - b.height / 2, style.align);
 }
 
@@ -261,7 +273,7 @@ export function textLines(
   lineGap = 4,
 ): void {
   const size = style.size ?? 12;
-  value.split('\n').forEach((line, i) => {
+  tr(value).split('\n').forEach((line, i) => {
     text(g, line, x, y + i * (size + lineGap), style);
   });
 }

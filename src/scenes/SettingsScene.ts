@@ -1,3 +1,4 @@
+import { LANGUAGES, language, setLanguage, tr } from '../i18n';
 import { ACTIONS, type Action } from '../input/actions';
 import { ACTION_LABELS, KEYBOARD_BINDINGS, bindingKeyFor, keyCodeLabel } from '../input/bindings';
 import type { PlayerIndex } from '../input/InputManager';
@@ -17,6 +18,7 @@ type RowKind =
   | 'vibration'
   | 'fullscreen'
   | 'keyGuide'
+  | 'language'
   | 'unlockAll'
   | 'keys1'
   | 'keys2'
@@ -32,6 +34,7 @@ interface Row {
 }
 
 const ROWS: Row[] = [
+  { kind: 'language', label: '언어 (Language)', note: '메뉴와 이야기 글의 언어예요. 목소리는 한국어로 나와요' },
   { kind: 'difficulty', label: 'CPU 난이도', note: '컴퓨터가 얼마나 잘 싸우는지 정해요' },
   { kind: 'assist', label: '어린이 도움 설정', note: '컴퓨터와 싸울 때 체력이 늘고 막기가 쉬워져요' },
   { kind: 'musicVolume', label: '음악 크기', note: '뒤에 깔리는 음악의 크기예요' },
@@ -45,7 +48,7 @@ const ROWS: Row[] = [
   { kind: 'keys2', label: '2P 키 재지정', note: '오른쪽 사람이 쓰는 키를 바꿔요' },
   { kind: 'resetKeys', label: '키 재지정 초기화', note: '바꾼 키를 모두 처음으로 되돌려요' },
   { kind: 'resetArcade', label: '스토리 처음부터', note: '이야기 기록을 지우고 처음부터 해요. 색은 남아요' },
-  { kind: 'back', label: '돌아가기', note: '첫 화면으로 가요' },
+  { kind: 'back', label: '돌아가기', note: '메뉴로 가요' },
 ];
 
 const VOLUME_STEP = 0.1;
@@ -98,6 +101,13 @@ export class SettingsScene extends BaseScene {
   private adjust(kind: RowKind, direction: 1 | -1): void {
     const settings = this.context.settings;
     switch (kind) {
+      case 'language': {
+        const at = LANGUAGES.findIndex((one) => one.id === language());
+        const next = LANGUAGES[(at + direction + LANGUAGES.length) % LANGUAGES.length].id;
+        settings.update({ language: next });
+        setLanguage(next);
+        break;
+      }
       case 'difficulty':
         settings.update({ cpuDifficulty: settings.difficulty === 'easy' ? 'normal' : 'easy' });
         break;
@@ -136,6 +146,7 @@ export class SettingsScene extends BaseScene {
 
   private activate(kind: RowKind): void {
     switch (kind) {
+      case 'language':
       case 'difficulty':
       case 'assist':
       case 'musicVolume':
@@ -258,8 +269,8 @@ export class SettingsScene extends BaseScene {
     ];
     drawSettingsScreen(g, {
       loader: this.context.assets,
-      title: `${this.keyPlayer + 1}P 키 재지정`,
-      hint: this.capturing ? `"${ACTION_LABELS[this.capturing]}" 에 쓸 키를 누르세요` : '동작을 고르고 확인을 누른 뒤 새 키를 누릅니다',
+      title: this.keyPlayer === 0 ? '1P 키 재지정' : '2P 키 재지정',
+      hint: this.capturing ? tr('"{0}" 에 쓸 키를 누르세요', ACTION_LABELS[this.capturing]) : '동작을 고르고 확인을 누른 뒤 새 키를 누릅니다',
       rows,
       values,
       index: this.keyIndex,
@@ -270,6 +281,8 @@ export class SettingsScene extends BaseScene {
   private rowValue(kind: RowKind): string {
     const settings = this.context.settings.value;
     switch (kind) {
+      case 'language':
+        return LANGUAGES.find((one) => one.id === language())!.name;
       case 'difficulty':
         return settings.cpuDifficulty === 'easy' ? '쉬움' : '보통';
       case 'assist':
@@ -304,7 +317,7 @@ export class SettingsScene extends BaseScene {
   private codesLabel(player: PlayerIndex, action: Action): string {
     const override = this.context.input.currentKeyMapping[bindingKeyFor(player, action)];
     const codes = override && override.length > 0 ? override : KEYBOARD_BINDINGS[player][action];
-    return codes.map(keyCodeLabel).join(' / ');
+    return codes.map((code) => tr(keyCodeLabel(code))).join(' / ');
   }
 }
 

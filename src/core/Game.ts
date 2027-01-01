@@ -1,3 +1,4 @@
+import { deviceLanguage, setLanguage } from '../i18n';
 import { DESIGN_HEIGHT, DESIGN_WIDTH, FIXED_DT, MAX_FRAME_DELTA } from './constants';
 import { createSession } from './session';
 import { createSettings, type SettingsStore } from './settings';
@@ -63,6 +64,7 @@ export class Game {
     // 저장된 설정이 없거나 저장소를 못 쓰면 기본값으로 시작한다.
     // 키 재지정을 InputManager 생성 시점에 반영해야 첫 화면부터 적용된다.
     this.settings = createSettings();
+    setLanguage(this.settings.value.language ?? deviceLanguage());
     this.input = new InputManager(window, this.settings.value.keyMapping);
     this.assets = new AssetLoader();
     const deck = SoundDeck.create();
