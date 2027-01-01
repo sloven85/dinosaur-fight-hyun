@@ -1,8 +1,9 @@
 /** 스토리 대본의 포르투갈어. 어린이가 소리 내어 읽기 쉽게 짧은 문장과 쉬운 낱말만 쓴다. */
 export const STORY_PT: Readonly<Record<string, string>> = {
   // 처음 이야기
-  '반짝반짝 태양의 돌은\n공룡 나라의 난로예요.': 'A brilhante Pedra do Sol\naquece a Terra dos Dinos.',
-  '정글 섬도, 사막 섬도, 바닷가 섬도\n모두 따뜻하게 해 줘요.': 'Ela aquece a selva, o deserto,\na praia e todas as outras ilhas.',
+  '반짝반짝 태양의 돌은\n공룡 나라를 지키는 보물이에요.': 'A brilhante Pedra do Sol é um tesouro\nque protege a Terra dos Dinos.',
+  '돌 속에는 해님, 나뭇잎, 바람,\n세 가지 힘이 들어 있어요.': 'Dentro dela há três poderes:\no Sol, a Folha e o Vento.',
+  '그 힘으로 섬마다 햇살이 비치고\n꽃이 피고, 바람이 불어요.': 'Graças a eles, cada ilha\ntem sol, flores e uma brisa gostosa.',
   '내가 제일 세! 비켜!': 'Eu sou o mais forte! Saiam da frente!',
   '밀지 마!': 'Não me empurre!',
   '어, 어어…?': 'Ah... ah, não...!',
@@ -10,7 +11,7 @@ export const STORY_PT: Readonly<Record<string, string>> = {
   '어? 돌이 부들부들 떨려!': 'Hã? A pedra está tremendo!',
   '펑! 햇빛이 터지면서\n돌이 세 조각으로 깨졌어요!': 'Bum! Toda a luz saiu,\ne a pedra se partiu em três pedaços!',
   '조각은 별똥별처럼 날아가서\n다른 섬까지 멀리멀리 떨어졌어요.': 'Os pedaços voaram como estrelas cadentes\ne caíram muito, muito longe.',
-  '난로가 꺼져서 섬마다 눈이 와요.\n더운 사막 섬에도요!': 'Agora está nevando em todas as ilhas.\nAté no deserto!',
+  '세 힘이 모두 잠들어서\n섬마다 눈이 와요. 더운 사막 섬에도요!': 'Os três poderes dormiram e agora está nevando\nem todas as ilhas. Até no deserto!',
   '으, 추워! 조각 세 개를 모두 모아야\n다시 따뜻해져요.': 'Brr, que frio! É preciso juntar os três pedaços\npara o calor voltar.',
 
   // 티라노
@@ -157,7 +158,10 @@ export const STORY_PT: Readonly<Record<string, string>> = {
   '아니야! 다 같이 살살 하자.': 'Não! Vamos devagarinho, todos juntos.',
   '좋아! 하나, 둘…': 'Certo! Um, dois...',
   '셋!': 'Três!',
-  '태양의 돌이 다시 반짝!\n공룡 나라의 난로가 켜졌어요!': 'A Pedra do Sol brilha de novo!\nA Terra dos Dinos está esquentando!',
+  '태양의 돌이 다시 반짝!\n잠자던 세 힘이 깨어나요!': 'A Pedra do Sol brilha de novo!\nOs três poderes estão acordando!',
+  '해님의 힘이 깨어나\n구름 사이로 햇살이 비쳐요!': 'O poder do Sol acorda,\ne a luz brilha entre as nuvens!',
+  '나뭇잎의 힘이 깨어나\n눈 사이로 꽃이 활짝 피어요!': 'O poder da Folha acorda,\ne flores se abrem no meio da neve!',
+  '바람의 힘이 깨어나\n눈구름을 멀리멀리 날려 보내요!': 'O poder do Vento acorda\ne leva as nuvens de neve para bem longe!',
   '모든 섬에 눈이 그쳤어요.\n이제 어디나 따뜻해요!': 'Parou de nevar em todas as ilhas.\nAgora está quentinho em todo lugar!',
   '와, 따뜻하다! 이제 안 추워!': 'Que quentinho! Acabou o frio!',
   '그런데 우리 중에 누가 제일 세?': 'Então... quem é o mais forte de nós três?',

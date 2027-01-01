@@ -639,7 +639,7 @@ const RESULT_DOCK_TOP = 300;
 
 /** 결과 화면 뒤에 깔 도트 배경(경기장 3레이어). 없으면 어두운 도트 판으로 대신한다. */
 export interface ResultBackdrop {
-  renderArt(g: CanvasRenderingContext2D, stage: string, focusX: number, width: number): boolean;
+  renderArt(g: CanvasRenderingContext2D, stage: string, focusX: number, width: number, parallax?: { far: number; mid: number; ground: number }, shade?: number): boolean;
 }
 
 export interface ResultView {

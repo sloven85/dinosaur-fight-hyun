@@ -8,7 +8,7 @@ import { PROLOGUE, ROUTES, SHORT_NAMES, TRUE_ENDING, type StoryScript } from '..
 import { AUDIO_TRACKS } from '../audio/tracks';
 import type { AssetLoader } from '../rendering/AssetLoader';
 import { drawArcadeSelect, drawUnlockScreen } from '../rendering/pixel/ArcadeScreens';
-import { drawStoryScreen, stateAfter, CAPTION_WIDTH, wrapLine } from '../rendering/pixel/StoryShow';
+import { drawStoryScreen, stateAfter, CAPTION_WIDTH, worldAt, wrapLine } from '../rendering/pixel/StoryShow';
 import { Match } from '../combat/Match';
 import type { Scene } from './Scene';
 import { currentStrength, openArcade, startRoute, winFight } from './arcadeFlow';
@@ -108,6 +108,16 @@ describe('아케이드 대본', () => {
       }
     });
     expect(popped).toEqual([]);
+  });
+
+  it('돌이 깨지면 세 힘이 잠들고, 셋이 다시 붙은 마지막 이야기에서만 모두 깨어난다', () => {
+    const first = (script: StoryScript) => worldAt(script, 0, 0), last = (script: StoryScript) => worldAt(script, script.beats.length - 1, 9);
+    expect([first(PROLOGUE), last(PROLOGUE)]).toEqual([[1, 1, 1], [0, 0, 0]]);
+    for (const route of ROUTES) for (const fight of route.fights) expect([last(fight.before), last(fight.after)]).toEqual([[0, 0, 0], [0, 0, 0]]);
+    expect([first(TRUE_ENDING), last(TRUE_ENDING)]).toEqual([[0, 0, 0], [1, 1, 1]]);
+    const joined = TRUE_ENDING.beats.findIndex((beat) => beat.props?.stone), woken = TRUE_ENDING.beats.findIndex((beat) => beat.wake !== undefined);
+    expect(joined).toBeGreaterThan(0);
+    expect(woken).toBeGreaterThan(joined);
   });
 
   it('모든 장면이 정수 도트 격자에 그려진다', () => {

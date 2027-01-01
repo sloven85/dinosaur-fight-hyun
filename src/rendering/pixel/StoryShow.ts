@@ -6,7 +6,7 @@ import type { AssetLoader } from '../AssetLoader';
 import { dotSprites, drawFace } from './DotSprites';
 import { drawKeyHint, type GuideKeys } from './KeyGuide';
 import { board, fallbackBackdrop, type ResultBackdrop } from './PixelScreens';
-import { SNOW_TINT, drawSnowfall } from './Snowfall';
+import { drawBreeze, drawChill, drawIslePowers, drawMeadow, drawSnowfall, drawSunDust, type World } from './Weather';
 import { DOT, DOT_K_UI, box, dotTextWidth, linePieces, inDotGrid, outline, panel, text, textCenter } from './PixelStyle';
 
 const W = 640;
@@ -87,30 +87,47 @@ export interface StoryView {
   guides: readonly GuideKeys[];
 }
 
+/** index번째 박자의 세계. 깨어나는 박자에서는 힘이 서서히 퍼진다. */
+export function worldAt(script: StoryScript, index: number, beatTime: number): World {
+  const start = script.whole ? 1 : 0;
+  let levels: [number, number, number] = [start, start, start];
+  script.beats.slice(0, index + 1).forEach((beat, i) => {
+    if (beat.sleep) levels = [0, 0, 0];
+    if (beat.wake !== undefined) levels[beat.wake] = i < index ? 1 : Math.min(1, beatTime / moveSeconds(beat));
+  });
+  return levels;
+}
+
 export function drawStoryScreen(g: CanvasRenderingContext2D, view: StoryView): void {
   const { script, index, beatTime, time } = view;
   const beat = script.beats[index];
   const from = stateAfter(script, index), to = stateAfter(script, index + 1);
   const t = Math.min(1, beatTime / moveSeconds(beat));
+  const world = worldAt(script, index, beatTime);
 
   inDotGrid(g, DOT_K_UI, (c) => {
     const shake = beat.shake && beatTime < 0.35 ? Math.round(5 * (1 - beatTime / 0.35)) * (Math.floor(time * 30) % 2 ? 1 : -1) : 0;
     const drawStage = (): void => {
       c.save();
       if (to.mirror) { c.translate(W, 0); c.scale(-1, 1); }
-      if (!view.background.renderArt(c, script.stage, 0, W)) fallbackBackdrop(c, DOT.shade);
+      if (!view.background.renderArt(c, script.stage, 0, W, undefined, 1 - world[0])) fallbackBackdrop(c, DOT.shade);
       c.restore();
       // 돌이 깨진 뒤로는 어디나 푸르스름하게 식어 있다.
-      if (to.snow) box(c, -8, 0, W + 16, 360, SNOW_TINT);
+      if (to.snow) drawChill(c, world, -8, 0, W + 16, 360);
+      drawSunDust(c, world, time);
+      drawMeadow(c, world, time);
       drawProps(c, beat, from, to, t, time, false);
       for (const id of Object.keys(to.actors)) drawActor(c, view, id, beat, from.actors[id], to.actors[id], t);
       drawProps(c, beat, from, to, t, time, true);
-      if (to.snow) drawSnowfall(c, time);
+      drawBreeze(c, world, time);
+      // 바람이 깨어나며 눈구름을 밀어낸다.
+      if (to.snow) drawSnowfall(c, time, world, W, beat.wake === 2 ? 1 - t : 1);
     };
     c.save();
     c.translate(shake, 0);
-    if (beat.map || beat.trip) drawMap(c, view, beat, t);
+    if (beat.map || beat.trip) drawMap(c, view, beat, t, world);
     else drawStage();
+    if (beat.closeup) drawCloseup(c, time);
 
     c.restore();
     if (beat.flash && beatTime < 0.3) {
@@ -192,10 +209,17 @@ const MAP_FALLS = [SPOTS.jungleEnd, SPOTS.meadow, SPOTS.lagoon] as const;
 const FACE = 40;
 
 /** 지도 장면. 제목과 눈은 같이 그리고, 그 위에 장면마다 다른 것을 얹는다. */
-function drawMap(c: CanvasRenderingContext2D, view: StoryView, beat: Beat, t: number): void {
+function drawMap(c: CanvasRenderingContext2D, view: StoryView, beat: Beat, t: number, world: World): void {
   board(c, view.loader, 'stage', DOT.shade);
   // 떠돌아다니는 동안은 늘 돌이 깨진 뒤라, 눈 없는 동굴·화산으로 갈 때도 바깥은 춥다.
-  if (beat.trip || beat.map === 'cold') { box(c, -8, 0, W + 16, 360, SNOW_TINT); drawSnowfall(c, view.time); }
+  const cold = !!beat.trip || beat.map === 'cold';
+  if (cold) drawChill(c, world, -8, 0, W + 16, 360);
+  // 온전한 돌의 힘은 정글 섬에서 시작해 섬마다 차례로 퍼진다.
+  if (beat.map === 'warm') ISLES.forEach((spot, i) => {
+    const level = Math.max(0, Math.min(1, t * ISLES.length - i));
+    drawIslePowers(c, SPOTS[spot][0], SPOTS[spot][1], [level, level, level], view.time, i);
+  });
+  if (cold) drawSnowfall(c, view.time, world);
   textCenter(c, beat.map === 'fly' ? '조각은 어디로 갔을까?' : beat.map === 'cold' ? '모두 꽁꽁!' : '공룡 나라', W / 2, 30, { size: 18, color: DOT.ink });
   if (beat.map === 'fly') drawMapFlight(c, view, t);
   else if (beat.map === 'warm') drawMapWarm(c, view, t);
@@ -290,9 +314,18 @@ function drawMapFlight(c: CanvasRenderingContext2D, view: StoryView, t: number):
 /** 태양의 돌의 세 조각: 기준점(돌의 한가운데)에서 본 각도 구간. 색은 이야기마다 다르다. */
 const PIECE_INKS = [['#e0533f', '#ff9a5c'], ['#7fae72', '#c3e07a'], ['#3f8fd0', '#8fd0f0']] as const;
 const STONE_R = 25;
+/** 조각마다 새겨진 힘의 문양: 해님·나뭇잎·바람. 제목 그림의 돌과 같다. */
+const MARKS = [
+  ['#..#..#', '.#...#.', '..###..', '#.###.#', '..###..', '.#...#.', '#..#..#'],
+  ['....###', '..#####', '.####.#', '.###.##', '.##.##.', '.#.##..', '#......'],
+  ['..###..', '.#...#.', '.....#.', '#####..', '.......', '######.', '.....##'],
+];
+const MARK_AT = [[17, -9], [0, 19], [-17, -9]] as const;
+const BIG_MARK_SHADES = ['#a8341f', '#2f6a35', '#1f5f9e'] as const;
+const MARK_INKS = ['#fff3d6', '#2f6a35', '#fff3d6'] as const;
 
 /** 돌의 한 조각을 도트로 채운다. only가 없으면 온전한 돌. */
-export function drawSunStone(c: CanvasRenderingContext2D, cx: number, cy: number, only: number | null, glow: boolean, time: number): void {
+export function drawSunStone(c: CanvasRenderingContext2D, cx: number, cy: number, only: number | null, glow: boolean, time: number, marked = true): void {
   if (glow) {
     const pulse = Math.floor(time * 4) % 2;
     for (let i = 0; i < 12; i++) {
@@ -313,6 +346,28 @@ export function drawSunStone(c: CanvasRenderingContext2D, cx: number, cy: number
       box(c, cx + x, cy + y, 1, 1, ink);
     }
   }
+  if (marked) MARKS.forEach((mark, i) => {
+    if (only !== null && only !== i) return;
+    const [mx, my] = MARK_AT[i];
+    mark.forEach((row, r) => [...row].forEach((dot, k) => { if (dot === '#') box(c, cx + mx - 3 + k, cy + my - 3 + r, 1, 1, MARK_INKS[i]); }));
+  });
+}
+
+/** 문양이 보이게 돌을 네 배로 비춘다. */
+function drawCloseup(c: CanvasRenderingContext2D, time: number): void {
+  box(c, -8, 0, W + 16, 360, 'rgba(18, 13, 28, 0.72)');
+  c.save();
+  c.translate(W / 2, 222);
+  c.scale(4, 4);
+  drawSunStone(c, 0, 0, null, true, time, false);
+  c.restore();
+  // 문양은 한 칸 4px로 크게, 그림자를 깔아 또렷하게.
+  MARKS.forEach((mark, i) => {
+    const mx = W / 2 + [67, 0, -67][i] - 14, my = 222 + [-39, 77, -39][i] - 14;
+    for (const [d, ink] of [[2, BIG_MARK_SHADES[i]], [0, DOT.white]] as const) {
+      mark.forEach((row, r) => [...row].forEach((dot, k) => { if (dot === '#') box(c, mx + k * 4 + d, my + r * 4 + d, 4, 4, ink); }));
+    }
+  });
 }
 
 /** 한 조각의 무게중심이 기준점에 오도록 옮긴다. */
