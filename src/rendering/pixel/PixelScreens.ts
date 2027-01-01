@@ -188,11 +188,11 @@ function storyArt(c: CanvasRenderingContext2D, sprites: DotSpritesApi, time: num
   c.scale(2, 2);
   drawSunStone(c, 0, 0, null, true, time);
   c.restore();
-  // 양옆의 둘은 가운데를 보고, 티라노는 둘을 번갈아 본다.
+  // 뒷줄에 트리케라와 티라노가 마주 보고, 작은 벨로는 앞줄에서 둘을 번갈아 본다.
   const step = breath(time);
-  bigDino(c, sprites, 'tyrannosaurus', 'idle', step + 5, 456, 270, time % 6 < 3 ? 1 : -1, 3);
-  bigDino(c, sprites, 'triceratops', 'idle', step, 342, 338, 1, 3);
-  bigDino(c, sprites, 'velociraptor', 'idle', step + 3, 568, 338, -1, 3);
+  bigDino(c, sprites, 'triceratops', 'idle', step, 346, 258, 1, 3);
+  bigDino(c, sprites, 'tyrannosaurus', 'idle', step + 5, 546, 258, -1, 3);
+  bigDino(c, sprites, 'velociraptor', 'idle', step + 3, 456, 338, time % 6 < 3 ? 1 : -1, 3);
 }
 
 /** 도감: 열두 마리의 얼굴 카드. 한 장씩 차례로 들썩인다. */
