@@ -357,8 +357,8 @@ export const STAGE_THUMBS = 'dev-art/ui/stage_thumbs.png';
 const STAGE_THUMB_W = 56;
 const STAGE_THUMB_H = 34;
 
-/** 지도 그림에서 섬 여섯 개의 자리와, 아래 줄에 가리지 않게 지도를 올리는 높이. */
-const STAGE_ISLES = [[134, 129], [316, 133], [480, 134], [567, 222], [420, 268], [211, 249]] as const;
+/** 지도 그림에서 싸울 수 있는 9곳(정글·박물관·화산·꽃밭·설원·해변·늪·동굴·사막)과, 아래 줄에 가리지 않게 지도를 올리는 높이. */
+const STAGE_SPOTS = [[134, 129], [184, 172], [316, 133], [300, 176], [480, 134], [567, 222], [420, 268], [246, 222], [211, 249]] as const;
 const MAP_UP = 34;
 
 export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): void {
@@ -378,15 +378,15 @@ export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): v
     c.restore();
     if (picked.locked) box(c, 0, 0, W, H, secret ? DOT.deep : 'rgba(18, 13, 28, 0.7)');
 
-    // 랜덤을 가리키면 공룡 나라 지도가 펼쳐지고, 섬마다 물음표가 차례로 통통 뛴다.
+    // 랜덤을 가리키면 공룡 나라 지도가 펼쳐지고, 곳곳에서 물음표가 차례로 통통 뛴다.
     if (random) {
       c.save();
       c.translate(0, -MAP_UP);
       board(c, view.loader, 'stage', picked.tint);
       c.restore();
-      STAGE_ISLES.forEach(([x, y], i) => {
-        const hop = Math.max(0, Math.sin((view.time ?? 0) * 3 - i * 0.9)) * 7;
-        title(c, '?', x, Math.round(y - MAP_UP - hop), 30, DOT.gold, { align: 'center', two: DOT.goldDark });
+      STAGE_SPOTS.forEach(([x, y], i) => {
+        const hop = Math.max(0, Math.sin((view.time ?? 0) * 3 - i * 0.7)) * 7;
+        title(c, '?', x, Math.round(y - MAP_UP - hop), 26, DOT.gold, { align: 'center', two: DOT.goldDark });
       });
     }
     const rx = W / 2 - 42;
