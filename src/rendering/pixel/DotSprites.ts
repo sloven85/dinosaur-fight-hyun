@@ -34,6 +34,8 @@ export interface DotSpritesApi {
     x: number, footY: number, facing: 1 | -1, alternatePalette?: boolean,
   ): boolean;
   has(characterId: string): boolean;
+  /** 서 있는 그림의 크기와, 그 안에서 발이 놓인 자리. */
+  frameSize(characterId: string): { w: number; h: number; x: number; y: number } | null;
 }
 
 /** 초상 상자(아트 px). 머리가 잘리지 않는 크기(보드 슬롯 49px보다 조금 크게 그린다). */
@@ -137,6 +139,11 @@ class DotSpriteSet implements DotSpritesApi {
 
   has(characterId: string): boolean {
     return !!this.sheets.get(characterId);
+  }
+
+  frameSize(characterId: string): { w: number; h: number; x: number; y: number } | null {
+    const manifest = this.manifests.get(characterId), frame = manifest?.frames[manifest.clips.idle.frames[0]];
+    return frame && this.has(characterId) ? { w: frame.w, h: frame.h, x: frame.anchor.x, y: frame.anchor.y } : null;
   }
 
   private sheet(characterId: string, alternatePalette: boolean): CanvasImageSource | null {
