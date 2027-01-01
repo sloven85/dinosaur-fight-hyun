@@ -4,6 +4,7 @@ import { createSettings, type SettingsStore } from './settings';
 import { AudioManager } from '../audio/AudioManager';
 import { AUDIO_FILES } from 'virtual:asset-version';
 import { InputManager } from '../input/InputManager';
+import { OnlineScene } from '../scenes/OnlineScene';
 import { FIGHT_BUTTONS, MENU_BUTTONS, TouchPad } from '../input/TouchPad';
 import { AssetLoader } from '../rendering/AssetLoader';
 import { SceneManager } from '../scenes/SceneManager';
@@ -12,6 +13,7 @@ import { PauseMenu } from '../ui/pauseMenu';
 import { ArcadeSelectScene } from '../scenes/ArcadeSelectScene';
 import { CharacterSelectScene } from '../scenes/CharacterSelectScene';
 import { guideKeys } from '../scenes/guideKeys';
+import { drawNetWait } from '../rendering/pixel/OnlineScreen';
 import { STAGE_THUMBS, drawPauseScreen } from '../rendering/pixel/PixelScreens';
 import { warmBoards } from '../rendering/pixel/PixelStyle';
 import { dotSprites } from '../rendering/pixel/DotSprites';
@@ -43,6 +45,8 @@ export class Game {
   private running = false;
   private accumulator = 0;
   private lastTime = 0;
+  /** 두 기기로 할 때 상대를 기다리기 시작한 때. */
+  private waitingSince: number | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext('2d');
@@ -66,6 +70,8 @@ export class Game {
     this.scenes = new SceneManager(this.input, createSession(), this.assets, this.settings, this.audio);
     this.touchPad = new TouchPad(this.input, canvas);
     this.scenes.change(new TitleScene());
+    // 창을 닫으면 상대에게 바로 알린다.
+    window.addEventListener('pagehide', () => this.scenes.context.net?.leave());
     void this.warmUp();
   }
 
@@ -113,7 +119,8 @@ export class Game {
 
     this.accumulator += elapsed;
     while (this.accumulator >= FIXED_DT) {
-      this.step(FIXED_DT);
+      // 상대 버튼이 아직이면 밀린 시간을 쌓지 않고 다음 프레임에 이어 한다.
+      if (!this.step(FIXED_DT)) { this.accumulator = FIXED_DT; break; }
       this.accumulator -= FIXED_DT;
     }
 
@@ -149,6 +156,8 @@ export class Game {
       });
     }
 
+    if (this.waitingSince !== null && now - this.waitingSince > 700) drawNetWait(this.ctx, now / 1000);
+
     requestAnimationFrame(this.frame);
   };
 
@@ -156,7 +165,7 @@ export class Game {
     const { scene, pausable, context } = this.scenes;
     const fighting = pausable && !this.input.isPaused;
     this.touchPad.sync({
-      visible: this.input.touching && !(pausable && context.session.mode === 'versus'),
+      visible: this.input.touching && !(pausable && context.session.mode === 'versus' && !context.net),
       fighting,
       buttons: fighting ? FIGHT_BUTTONS : this.input.isPaused ? MENU_BUTTONS : scene?.touchButtons ?? MENU_BUTTONS,
       special: fighting && !!scene?.specialReady,
@@ -164,9 +173,27 @@ export class Game {
     });
   }
 
-  private step(dt: number): void {
-    this.input.update();
+  /** 한 틱을 나아간다. 두 기기로 할 때 상대 버튼을 기다려야 하면 false. */
+  private step(dt: number): boolean {
+    const { net } = this.scenes.context;
+    if (net) {
+      const masks = net.advance(this.scenes.scene?.netReady !== false, () => this.input.sample());
+      if (!masks) {
+        this.waitingSince ??= performance.now();
+        if (net.over) this.scenes.change(new OnlineScene(net.over));
+        return false;
+      }
+      this.input.setMasks(masks);
+    } else this.input.update();
+    this.waitingSince = null;
 
+    this.advance(dt);
+    const { scene, context } = this.scenes;
+    context.net?.check(() => scene?.netState?.() ?? []);
+    return true;
+  }
+
+  private advance(dt: number): void {
     if (this.input.isPaused) {
       if (this.scenes.pausable) {
         // 대전 중: 계속하기 / 기술표 / 캐릭터 다시 고르기 / 메인 화면으로(나가기는 한 번 더 확인).

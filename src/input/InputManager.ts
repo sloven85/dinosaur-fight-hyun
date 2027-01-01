@@ -86,6 +86,10 @@ export class InputManager {
   private keyMapping: KeyMapping;
   /** 키 재지정 화면에서 다음 키 입력을 가로챌 때 쓴다. */
   private keyCapture: ((code: string) => void) | null = null;
+  /** 두 기기로 할 때 내가 맡은 쪽. 이때 두 사람의 동작은 setMasks로만 들어온다. */
+  private online: PlayerIndex | null = null;
+  /** 두 기기로 할 때 마지막으로 보낸 내 버튼(새 누름을 가린다). */
+  private readonly sentHeld = createHeldMap();
   /** 화면 전환 직후 새 누름을 무시할 남은 틱 수. */
   private blockFrames = 0;
 
@@ -135,7 +139,10 @@ export class InputManager {
       }
       this.commit(slot, next, tapped);
     }
+    this.holdBack();
+  }
 
+  private holdBack(): void {
     if (this.blockFrames > 0) {
       // 막는 동안 들어온 새 누름은 버린다. held는 남겨 두어, 막기가 끝난 뒤에도
       // 계속 누르고 있던 키는 '새 누름'이 되지 않는다(다시 눌러야 한다).
@@ -151,6 +158,52 @@ export class InputManager {
   blockInput(frames: number): void {
     this.blockFrames = Math.max(this.blockFrames, frames);
     this.clearEdges();
+  }
+
+  // --- 두 기기로 하기 ---
+
+  /** 두 기기가 똑같은 빈손으로 시작하게 한다. */
+  startOnline(me: PlayerIndex): void {
+    this.online = me;
+    this.pause = null;
+    this.blockFrames = 0;
+    this.clearAll();
+    for (const action of ACTIONS) this.sentHeld[action] = false;
+  }
+
+  stopOnline(): void {
+    this.online = null;
+    this.clearAll();
+  }
+
+  /** 지금 이 기기에서 누르고 있는 것을 숫자 하나로 담는다. 화면 버튼·키보드·패드 어느 것이든 내 것이다. */
+  sample(): number {
+    const held = createHeldMap(), tapped = this.pendingPresses;
+    this.pendingPresses = new Set();
+    for (const slot of this.players) this.applyKeyboard(slot, held, tapped);
+    for (const pad of this.readPads()) if (pad?.connected) this.applyGamepad(held, pad);
+    let mask = 0;
+    ACTIONS.forEach((action, i) => {
+      const again = this.players.some((slot) => slot.keyboard[action].some((code) => tapped.has(code)));
+      if (held[action]) mask |= 1 << i;
+      if (held[action] && (!this.sentHeld[action] || again)) mask |= 1 << (i + ACTIONS.length);
+      this.sentHeld[action] = held[action];
+    });
+    return mask;
+  }
+
+  /** 두 사람의 버튼(sample이 만든 숫자)으로 이번 틱의 동작을 정한다. */
+  setMasks(masks: readonly [number, number]): void {
+    for (const player of PLAYERS) {
+      const slot = this.players[player];
+      ACTIONS.forEach((action, i) => {
+        const state = slot.states[action], held = (masks[player] >> i & 1) === 1;
+        state.pressed = (masks[player] >> (i + ACTIONS.length) & 1) === 1;
+        state.released = !held && slot.held[action];
+        state.held = slot.held[action] = held;
+      });
+    }
+    this.holdBack();
   }
 
   get isInputBlocked(): boolean {
@@ -278,10 +331,11 @@ export class InputManager {
 
   /** 패드 진동. 미지원 패드·미참가 플레이어면 조용히 넘어간다. */
   rumble(player: PlayerIndex, strength = 0.6, durationMs = 120): void {
-    const padIndex = this.players[player].padIndex;
+    if (this.online !== null && player !== this.online) return;
+    const padIndex = this.players[this.online === null ? player : 0].padIndex;
     if (padIndex === null) {
       // 안드로이드는 기기 자체를 떨게 할 수 있다(애플 기기는 지원하지 않는다).
-      if (player === 0 && this.touching && typeof navigator !== 'undefined') navigator.vibrate?.(Math.round(durationMs * strength / 2));
+      if ((player === 0 || this.online !== null) && this.touching && typeof navigator !== 'undefined') navigator.vibrate?.(Math.round(durationMs * strength / 2));
       return;
     }
     try {
@@ -447,16 +501,21 @@ export class InputManager {
     this.keys.delete(event.code);
   };
 
-  private readonly onWindowBlur = (): void => {
+  private readonly onWindowBlur = (): void => this.loseFocus();
+
+  private loseFocus(): void {
+    // 두 기기로 할 때 혼자 멈추면 둘이 어긋난다. 손만 뗀 것으로 한다.
+    if (this.online !== null) {
+      this.keys.clear();
+      this.pendingPresses.clear();
+      return;
+    }
     this.pause = 'focus-lost';
     this.clearAll();
-  };
+  }
 
   private readonly onVisibilityChange = (): void => {
-    if (document.visibilityState === 'hidden') {
-      this.pause = 'focus-lost';
-      this.clearAll();
-    }
+    if (document.visibilityState === 'hidden') this.loseFocus();
   };
 
   private readonly onGamepadDisconnected = (event: GamepadEvent): void => {
@@ -464,6 +523,7 @@ export class InputManager {
     const slot = this.players.find((player) => player.padIndex === index);
     if (!slot) return;
     slot.padIndex = null;
+    if (this.online !== null) return;
     this.clearSlot(slot);
     this.pause = 'gamepad-disconnected';
   };

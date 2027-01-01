@@ -58,7 +58,8 @@ export class StageSelectScene extends BaseScene {
 
   /** 1인·2인 대전 모두 아케이드로 연 경기장만 고를 수 있다. */
   private isLocked(id: string): boolean {
-    const { settings, progress } = this.context;
+    const { settings, progress, net } = this.context;
+    if (net) return !net.isOpen(id);
     return !settings.value.unlockAll && !progress.stages().has(id);
   }
 

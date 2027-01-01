@@ -11,6 +11,7 @@ import { drawKeyCard, drawMenuKeys, type GuideKeys } from './KeyGuide';
 import { dotSprites, drawFace, type DotSpritesApi } from './DotSprites';
 import type { SpriteState } from './SpeciesSprite';
 import { drawVsActor, drawVsBackdrop, drawVsMark, vsShake } from './VsShow';
+import { drawMine, wifi } from './NetMarks';
 import { drawSunStone } from './StoryShow';
 import { renderDotBackdropArt } from './PixelStageFallback';
 import {
@@ -66,7 +67,7 @@ export function tabRow(
 }
 
 /** 세로 메뉴. 고른 줄은 화면 왼쪽 끝에서 뻗어 나온 노란 띠가 된다. */
-function listRows(g: CanvasRenderingContext2D, items: string[], index: number, x: number, y: number, right: number, rowH: number, size: number): void {
+export function listRows(g: CanvasRenderingContext2D, items: string[], index: number, x: number, y: number, right: number, rowH: number, size: number): void {
   items.forEach((label, i) => {
     const cy = y + i * rowH + rowH / 2, selected = i === index, h = Math.round(rowH * 0.8);
     if (selected) slab(g, -20, Math.round(cy - h / 2), right + 20, h, DOT.gold);
@@ -75,14 +76,14 @@ function listRows(g: CanvasRenderingContext2D, items: string[], index: number, x
 }
 
 /** 왼쪽의 비스듬한 메뉴 판과 두 줄 띠. */
-function sidePlate(g: CanvasRenderingContext2D, right: number): void {
+export function sidePlate(g: CanvasRenderingContext2D, right: number): void {
   slab(g, -130, 0, right + 130, H, DOT.ink, 0.28);
   slab(g, right + 7, 0, 7, H, DOT.p1, 0.28);
   slab(g, right + 18, 0, 3, H, DOT.gold, 0.28);
 }
 
 /** 공룡을 정수 화면 배율로 키워 그린다(grain = 도트 한 칸의 화면 px). 그림이 아직이면 false. */
-function bigDino(
+export function bigDino(
   g: CanvasRenderingContext2D, sprites: DotSpritesApi, id: string, state: SpriteState, step: number,
   x: number, ground: number, facing: 1 | -1, grain: number, alternate = false,
 ): boolean {
@@ -168,9 +169,10 @@ export function drawModeScreen(g: CanvasRenderingContext2D, view: ModeView): voi
     const time = view.time ?? 0;
     if (view.index === 0) storyArt(c, sprites, time);
     else duelArt(c, sprites, time, view.index === 1);
+    if (view.index === 3) wifi(c, 456, 190, 4, time);
     sidePlate(c, 200);
     title(c, '모드', 26, 34, 28, DOT.white, { rim: 0 });
-    listRows(c, view.options, view.index, 32, 66, 262, 54, 25);
+    listRows(c, view.options, view.index, 32, 64, 262, 44, 22);
     textLines(c, wrap(view.hint, 12, 170), 26, 246, { size: 12 }, 6);
     menuKeys(c, view.guide, [['confirm', '고르기'], ['cancel', '뒤로']], 26, 314);
   });
@@ -227,7 +229,7 @@ function shadowDino(c: CanvasRenderingContext2D, sprites: DotSpritesApi, id: str
 }
 
 /** 키보드로 하는 사람에게만 키보드 모양 안내를 보여 준다. 패드는 단추 자리를 말로 적는다. */
-function menuKeys(c: CanvasRenderingContext2D, keys: GuideKeys | undefined, words: Parameters<typeof drawMenuKeys>[2], x: number, y: number): number {
+export function menuKeys(c: CanvasRenderingContext2D, keys: GuideKeys | undefined, words: Parameters<typeof drawMenuKeys>[2], x: number, y: number): number {
   if (!keys) return 0;
   if (!keys.pad) return drawMenuKeys(c, keys.binding, words, x, y);
   const at = { confirm: '아래', cancel: '오른쪽', special: '위' };
@@ -238,7 +240,7 @@ function menuKeys(c: CanvasRenderingContext2D, keys: GuideKeys | undefined, word
 }
 
 /** 아주 단순한 도트 줄바꿈(공백 기준). */
-function wrap(value: string, size: number, maxWidth: number): string {
+export function wrap(value: string, size: number, maxWidth: number): string {
   const words = value.split(' ');
   const lines: string[] = [];
   let line = '';
@@ -281,6 +283,8 @@ export interface SelectView {
   lockNote?: string;
   guides: readonly GuideKeys[];
   time?: number;
+  /** 두 기기로 할 때 이 기기의 사람이 맡은 쪽. */
+  mine?: 0 | 1;
 }
 
 /** 아래 얼굴 줄에서 한 칸의 폭과 얼굴 크기. */
@@ -345,6 +349,7 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
       });
       if (pick.locked) title(c, '준비!', at(left ? 210 : 210), 210, 28, DOT.gold, { align: 'center', two: DOT.goldDark });
     });
+    if (view.mine !== undefined) drawMine(c, view.mine, view.mine === 0 ? 30 : W - 30, 138);
     title(c, 'VS', W / 2, 128, 42, DOT.gold, { align: 'center', two: DOT.goldDark, rim: 3 });
     textCenter(c, selectSettingsChip(view.settings, view.twoPlayer), W / 2, 176, { size: 9, color: DOT.dim });
 

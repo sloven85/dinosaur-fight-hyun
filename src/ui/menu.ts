@@ -1,3 +1,5 @@
+import { random } from '../core/random';
+
 export type Direction = 'left' | 'right' | 'up' | 'down';
 
 /** 3행 4열 같은 격자 커서를 가장자리에서 반대편으로 감아 이동한다. */
@@ -17,7 +19,7 @@ export const SHOW_PICK = 0.9;
 /** 열린 칸 가운데 아무거나 하나. */
 export function randomIndex(items: readonly { id: string }[], isLocked: (id: string) => boolean): number {
   const open = items.flatMap((one, i) => isLocked(one.id) ? [] : [i]);
-  return open[Math.floor(Math.random() * open.length)];
+  return open[Math.floor(random() * open.length)];
 }
 
 /** 세로 목록 커서를 감아 이동한다. */

@@ -25,7 +25,7 @@ describe('화면 글꼴', () => {
   });
 
   it('화면 코드에 적힌 한글이 두 글꼴에 모두 들어 있다', () => {
-    const sources = ['rendering/pixel', 'scenes', 'ui', 'core', 'data', 'combat', 'input'].flatMap((folder) => readdirSync(`src/${folder}`)
+    const sources = ['rendering/pixel', 'scenes', 'ui', 'core', 'data', 'combat', 'input', 'net'].flatMap((folder) => readdirSync(`src/${folder}`)
       .filter((name) => /\.(ts|json)$/.test(name) && !name.includes('.test')).map((name) => readFileSync(`src/${folder}/${name}`, 'utf8')));
     const hangul = new Set(sources.join('').match(/[가-힣]/g));
     for (const { file } of LETTERS) {

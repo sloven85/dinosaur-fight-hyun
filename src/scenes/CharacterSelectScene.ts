@@ -40,6 +40,8 @@ export class CharacterSelectScene extends BaseScene {
   /** 특수 단추로 펼치는 기술표. 펼친 동안에는 고르기가 멈춘다. */
   private showingMoves = false;
   private time = 0;
+  /** 두 기기로 할 때, 이때까지 뒤로를 또 누르면 나간다. */
+  private leaveUntil = -1;
   /** 아직 부르지 않은 이름과, 지금 부르는 이름이 끝나는 때. */
   private calls: string[] = [];
   private callUntil = 0;
@@ -83,7 +85,9 @@ export class CharacterSelectScene extends BaseScene {
     // 난이도·도움 설정은 이 화면에서 보여만 주고, 바꾸기는 제목 화면의 '어른 설정'에서 한다.
     // (확인·취소가 F·G로 바뀌어 예전의 약·강공격 버튼 단축키와 겹치기 때문.)
 
-    if (input.anyPressed('cancel')) {
+    if (this.context.net) {
+      if (this.undoOnline()) return;
+    } else if (input.anyPressed('cancel')) {
       if (anyLocked) {
         this.resetPicks();
       } else {
@@ -124,6 +128,21 @@ export class CharacterSelectScene extends BaseScene {
     }
   }
 
+  /** 두 기기로 할 때의 뒤로: 자기가 고른 것만 무르고, 무를 게 없으면 두 번 눌러야 나간다. */
+  private undoOnline(): boolean {
+    for (const player of PLAYERS) {
+      if (!this.context.input.isPressed(player, 'cancel')) continue;
+      if (this.picks[player].locked) {
+        this.picks[player].locked = false;
+        this.readyTime = 0;
+      } else if (this.time < this.leaveUntil) {
+        this.context.setScene(new ModeScene());
+        return true;
+      } else this.leaveUntil = this.time + 2.5;
+    }
+    return false;
+  }
+
   private lockIn(player: 0 | 1): void {
     const pick = this.picks[player];
     this.context.session.characters[player] = CHARACTERS[pick.cursor].id;
@@ -135,7 +154,7 @@ export class CharacterSelectScene extends BaseScene {
     const { cursor, locked } = this.picks[player], one = CHARACTERS[cursor] ?? CHARACTERS[0];
     return {
       cursor, locked, random: cursor === RANDOM,
-      speed: statLevel(one.speedScale, 0.68, 1.24), power: statLevel(one.damageScale, 0.9, 1.2), toughness: statLevel(one.baseHealth, 158, 228),
+      speed: statLevel(one.speedScale, 0.68, 1.24), power: statLevel(one.damageScale, 0.9, 1.2), toughness: statLevel(one.baseHealth, 214, 320),
     };
   }
 
@@ -151,12 +170,13 @@ export class CharacterSelectScene extends BaseScene {
       settings: [
         `난이도 ${settings.cpuDifficulty === 'easy' ? '쉬움' : '보통'}`,
         `도움 ${settings.assist ? '켜짐' : '꺼짐'}`,
-        cpuMode ? '1인 대전' : '2인 대전',
+        cpuMode ? '1인 대전' : this.context.net ? '와이파이 대전' : '2인 대전',
       ],
       twoPlayer: !cpuMode,
       locked: CHARACTERS.map((character) => this.isLocked(character.id)),
-      lockNote: shut ? unlockHint(shut) : undefined,
+      lockNote: this.time < this.leaveUntil ? '뒤로를 한 번 더 누르면 대전을 끝내고 나가요' : shut ? unlockHint(shut) : undefined,
       guides: guideKeys(this.context),
+      mine: this.context.net?.me,
     });
     if (this.showingMoves) {
       const players = cpuMode ? [0 as const] : [0 as const, 1 as const];
@@ -171,7 +191,9 @@ export class CharacterSelectScene extends BaseScene {
 
   /** 1인·2인 대전 모두 아케이드로 연 공룡만 고를 수 있다. */
   private isLocked(id: string): boolean {
-    const { settings, progress } = this.context;
+    const { settings, progress, net } = this.context;
+    // 둘 중 한 사람만 열었어도 함께 쓴다.
+    if (net) return !net.isOpen(id);
     return !settings.value.unlockAll && !progress.characters().has(id);
   }
 
