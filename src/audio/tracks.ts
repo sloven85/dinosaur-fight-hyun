@@ -15,6 +15,9 @@ export interface AudioTrack {
 export const AUDIO_TRACKS: readonly AudioTrack[] = [
   // 배경음: 제목·메뉴 곡, 경기장마다 한 곡, 승리 징글. 끊김 없이 반복되게 자른 파일이다.
   { id: 'title', path: 'assets/audio/bgm/title.mp3', kind: 'bgm' },
+  { id: 'story', path: 'assets/audio/bgm/story.mp3', kind: 'bgm' },
+  // 마지막 이야기는 전용 곡이 오기 전까지 밝은 제목 곡을 쓴다.
+  { id: 'ending', path: 'assets/audio/bgm/title.mp3', kind: 'bgm' },
   { id: 'bgm_jungle', path: 'assets/audio/bgm/jungle.mp3', kind: 'bgm' },
   { id: 'bgm_volcano', path: 'assets/audio/bgm/volcano.mp3', kind: 'bgm' },
   { id: 'bgm_desert', path: 'assets/audio/bgm/desert.mp3', kind: 'bgm' },
