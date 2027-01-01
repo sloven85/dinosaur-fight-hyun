@@ -172,7 +172,7 @@ export const ES: Readonly<Record<string, string>> = {
   '반격!': '¡CONTRA!', '밀쳐내기': 'EMPUJÓN', '가드': 'BLOQUEO', '잡기 방어': 'SIN AGARRE', '게이지 부족': 'AÚN NO', '특수기 준비': '¡ESPECIAL!', '딱 막기!': '¡PERFECTO!', '밀쳐내기!': '¡EMPUJÓN!', '연타': 'GOLPES', '속았지!': '¡TE ENGAÑÉ!',
   '맞을 때마다 다음 단추를 바로 누르면 이어져요!': '¡Cada vez que aciertes, pulsa enseguida el botón siguiente!',
   // 설정
-  '언어 (Language)': 'Idioma (Language)', '글과 진행자 목소리의 언어예요': 'El idioma del texto. La voz habla en inglés',
+  '언어 (Language)': 'Idioma (Language)', '글과 진행자 목소리의 언어예요': 'El idioma del texto y del presentador',
   'CPU 난이도': 'Nivel de la computadora', '컴퓨터가 얼마나 잘 싸우는지 정해요': 'Qué tan bien pelea la computadora', '어린이 도움 설정': 'Ayuda para niños', '컴퓨터와 싸울 때 체력이 늘고 막기가 쉬워져요': 'Más vida y bloqueo más fácil contra la computadora',
   '음악 크기': 'Volumen de la música', '뒤에 깔리는 음악의 크기예요': 'Qué tan fuerte suena la música', '효과음·목소리 크기': 'Volumen de sonidos y voz', '때리는 소리와 진행자 목소리의 크기예요': 'Qué tan fuerte suenan los golpes y el presentador',
   '화면 흔들림': 'Temblor de pantalla', '세게 맞으면 화면이 흔들려요. 어지러우면 끄세요': 'Tiembla con los golpes grandes. Apágalo si te mareas', '패드 진동': 'Vibración del mando', '게임 패드를 쓸 때 맞으면 손에 떨림이 와요': 'El mando vibra cuando te pegan',
