@@ -27,23 +27,25 @@ type RowKind =
 interface Row {
   kind: RowKind;
   label: string;
+  /** 고르고 있을 때 아래에 나오는 한 줄 설명. */
+  note: string;
 }
 
 const ROWS: Row[] = [
-  { kind: 'difficulty', label: 'CPU 난이도' },
-  { kind: 'assist', label: '어린이 도움 설정' },
-  { kind: 'musicVolume', label: '음악 크기' },
-  { kind: 'sfxVolume', label: '효과음·목소리 크기' },
-  { kind: 'shake', label: '화면 흔들림' },
-  { kind: 'vibration', label: '패드 진동' },
-  { kind: 'fullscreen', label: '전체화면' },
-  { kind: 'keyGuide', label: '싸울 때 키 안내' },
-  { kind: 'unlockAll', label: '공룡·경기장 모두 열기' },
-  { kind: 'keys1', label: '1P 키 재지정' },
-  { kind: 'keys2', label: '2P 키 재지정' },
-  { kind: 'resetKeys', label: '키 재지정 초기화' },
-  { kind: 'resetArcade', label: '스토리 처음부터' },
-  { kind: 'back', label: '돌아가기' },
+  { kind: 'difficulty', label: 'CPU 난이도', note: '컴퓨터가 얼마나 잘 싸우는지 정해요' },
+  { kind: 'assist', label: '어린이 도움 설정', note: '컴퓨터와 싸울 때 체력이 늘고 막기가 쉬워져요' },
+  { kind: 'musicVolume', label: '음악 크기', note: '뒤에 깔리는 음악의 크기예요' },
+  { kind: 'sfxVolume', label: '효과음·목소리 크기', note: '때리는 소리와 진행자 목소리의 크기예요' },
+  { kind: 'shake', label: '화면 흔들림', note: '세게 맞으면 화면이 흔들려요. 어지러우면 끄세요' },
+  { kind: 'vibration', label: '패드 진동', note: '게임 패드를 쓸 때 맞으면 손에 떨림이 와요' },
+  { kind: 'fullscreen', label: '전체화면', note: '주소창을 숨기고 화면에 꽉 채워요' },
+  { kind: 'keyGuide', label: '싸울 때 키 안내', note: '싸우는 동안 아래에 누를 키를 보여 줘요' },
+  { kind: 'unlockAll', label: '공룡·경기장 모두 열기', note: '스토리를 깨지 않아도 모두 고를 수 있어요' },
+  { kind: 'keys1', label: '1P 키 재지정', note: '왼쪽 사람이 쓰는 키를 바꿔요' },
+  { kind: 'keys2', label: '2P 키 재지정', note: '오른쪽 사람이 쓰는 키를 바꿔요' },
+  { kind: 'resetKeys', label: '키 재지정 초기화', note: '바꾼 키를 모두 처음으로 되돌려요' },
+  { kind: 'resetArcade', label: '스토리 처음부터', note: '이야기 기록을 지우고 처음부터 해요' },
+  { kind: 'back', label: '돌아가기', note: '첫 화면으로 가요' },
 ];
 
 const VOLUME_STEP = 0.1;
@@ -119,7 +121,7 @@ export class SettingsScene extends BaseScene {
         settings.update({ vibration: !settings.value.vibration });
         break;
       case 'fullscreen':
-        this.setFullscreen(!settings.value.fullscreen);
+        this.setFullscreen(!isFullscreen());
         break;
       case 'keyGuide':
         settings.update({ keyGuide: !settings.value.keyGuide });
@@ -212,9 +214,9 @@ export class SettingsScene extends BaseScene {
     try {
       if (typeof document === 'undefined') return;
       if (next && !document.fullscreenElement) {
-        void document.documentElement.requestFullscreen?.();
+        document.documentElement.requestFullscreen?.()?.catch(() => undefined);
       } else if (!next && document.fullscreenElement) {
-        void document.exitFullscreen?.();
+        document.exitFullscreen?.()?.catch(() => undefined);
       }
     } catch {
       // 브라우저가 거부해도 설정만 저장하고 넘어간다.
@@ -242,7 +244,7 @@ export class SettingsScene extends BaseScene {
         rows: ROWS.map((row) => row.label),
         values: ROWS.map((row) => this.rowValue(row.kind)),
         index: this.index,
-        footer: '바꾼 값은 바로 저장합니다',
+        footer: ROWS[this.index].kind === 'fullscreen' && !canFullscreen() ? '이 기기에서는 전체화면을 쓸 수 없어요' : ROWS[this.index].note,
       });
     }
   }
@@ -280,7 +282,9 @@ export class SettingsScene extends BaseScene {
       case 'vibration':
         return settings.vibration ? '켜짐' : '꺼짐';
       case 'fullscreen':
-        return settings.fullscreen ? '켜짐' : '꺼짐';
+        // Esc나 새로고침으로도 꺼지므로 저장한 값이 아니라 지금 화면을 본다.
+        if (!canFullscreen()) return '쓸 수 없음';
+        return isFullscreen() ? '켜짐' : '꺼짐';
       case 'keyGuide':
         return settings.keyGuide ? '켜짐' : '꺼짐';
       case 'unlockAll':
@@ -302,6 +306,14 @@ export class SettingsScene extends BaseScene {
     const codes = override && override.length > 0 ? override : KEYBOARD_BINDINGS[player][action];
     return codes.map(keyCodeLabel).join(' / ');
   }
+}
+
+function isFullscreen(): boolean {
+  return typeof document !== 'undefined' && !!document.fullscreenElement;
+}
+
+function canFullscreen(): boolean {
+  return typeof document !== 'undefined' && !!document.documentElement?.requestFullscreen;
 }
 
 function clamp01(value: number): number {
