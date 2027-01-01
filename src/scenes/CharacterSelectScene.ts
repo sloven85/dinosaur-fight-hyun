@@ -1,3 +1,5 @@
+import { nameCall } from '../audio/tracks';
+import type { GameContext } from '../core/GameContext';
 import { CHARACTERS, type CharacterData } from '../data';
 import { ROUTES, SHORT_NAMES } from '../data/story';
 import type { Action } from '../input/actions';
@@ -18,6 +20,9 @@ interface PlayerPick {
 /** 공룡 줄 맨 앞에 놓이는 랜덤 칸(번호로는 공룡들 다음). */
 const RANDOM = CHARACTERS.length;
 
+/** 진행자가 이름 하나를 부르는 시간(초). 둘이 한꺼번에 골라도 차례로 부른다. */
+const CALL_SECONDS = 1.3;
+
 /** 공룡 고르기. 아래 얼굴 줄에서 고르면 위에 크게 마주 선다. */
 export class CharacterSelectScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
@@ -33,9 +38,21 @@ export class CharacterSelectScene extends BaseScene {
   /** 특수 단추로 펼치는 기술표. 펼친 동안에는 고르기가 멈춘다. */
   private showingMoves = false;
   private time = 0;
+  /** 아직 부르지 않은 이름과, 지금 부르는 이름이 끝나는 때. */
+  private calls: string[] = [];
+  private callUntil = 0;
+
+  enter(context: GameContext): void {
+    super.enter(context);
+    context.audio.playBgm('title');
+  }
 
   protected tick(dt: number): void {
     this.time += dt;
+    if (this.calls.length && this.time >= this.callUntil) {
+      this.context.audio.playSfx(nameCall(this.calls.shift()!));
+      this.callUntil = this.time + CALL_SECONDS;
+    }
     const input = this.context.input;
     const session = this.context.session;
     const anyLocked = this.picks[0].locked || this.picks[1].locked;
@@ -96,10 +113,11 @@ export class CharacterSelectScene extends BaseScene {
         this.picks[1].cursor = CHARACTERS.indexOf(choice);
         this.picks[1].locked = true;
         this.cpuPicked = true;
+        this.calls.push(choice.id);
       }
     }
 
-    if (this.picks[0].locked && this.picks[1].locked && (this.readyTime += dt) >= SHOW_PICK) {
+    if (this.picks[0].locked && this.picks[1].locked && (this.readyTime += dt) >= SHOW_PICK && !this.calls.length) {
       this.context.setScene(new StageSelectScene());
     }
   }
@@ -108,6 +126,7 @@ export class CharacterSelectScene extends BaseScene {
     const pick = this.picks[player];
     this.context.session.characters[player] = CHARACTERS[pick.cursor].id;
     pick.locked = true;
+    this.calls.push(CHARACTERS[pick.cursor].id);
   }
 
   private pickView(player: 0 | 1): SelectPickView {
@@ -157,6 +176,7 @@ export class CharacterSelectScene extends BaseScene {
   private resetPicks(): void {
     for (const pick of this.picks) pick.locked = false;
     this.readyTime = 0;
+    this.calls = [];
     this.cpuPicked = false;
     this.cpuTimer = 0;
   }

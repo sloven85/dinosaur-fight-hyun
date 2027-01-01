@@ -35,6 +35,10 @@ function defaultFactory(src: string): AudioElementLike | null {
   }
 }
 
+/** 음악은 효과음 뒤에 깔린다: 전체 음량에 이만큼을 곱하고, 큰 장면에서는 더 줄인다. */
+export const MUSIC_LEVEL = 0.42;
+export const MUSIC_DUCKED = 0.16;
+
 /** 효과음 하나당 동시에 울릴 수 있는 수. */
 const SFX_VOICES = 3;
 
@@ -46,6 +50,9 @@ export class AudioManager {
   /** 자동재생 정책 등으로 재생이 막혔는지(막히면 "소리 켜기" 버튼을 계속 보여 준다). */
   private blocked = false;
   private currentBgmId: string | null = null;
+  private ducked = false;
+  /** 그림을 다 받아 소리를 받아도 되는지. */
+  private loading = false;
 
   constructor(
     private readonly baseUrl: string = './',
@@ -73,8 +80,9 @@ export class AudioManager {
       const element = this.factory(this.resolve(track.path));
       if (!element) continue;
       element.preload = wait ? 'none' : 'auto';
-      element.loop = track.kind === 'bgm';
-      element.volume = this.volumeValue;
+      // 승리 음악은 한 번만 울린다.
+      element.loop = track.kind === 'bgm' && track.id !== 'victory';
+      element.volume = this.levelOf(track.id);
       const entry = { element, ids: [track.id] };
       byPath.set(track.path, entry);
       const markReady = () => {
@@ -93,9 +101,17 @@ export class AudioManager {
     }
   }
 
-  /** 미뤄 둔 음원을 받기 시작한다(그림을 먼저 받은 뒤 부른다). */
+  /** 미뤄 둔 음원을 받기 시작한다(그림을 먼저 받은 뒤 부른다). 곡은 커서 제목·이야기 곡만 받고 나머지는 쓸 때 받는다. */
   startLoading(): void {
-    for (const element of new Set(this.elements.values())) this.fetch(element);
+    this.loading = true;
+    for (const id of ['title', 'story', this.currentBgmId]) if (id) this.prepareBgm(id);
+    for (const [id, element] of this.elements) if (trackById(id)?.kind === 'sfx') this.fetch(element);
+  }
+
+  /** 곧 나올 곡을 미리 받는다. */
+  prepareBgm(id: string): void {
+    const element = this.elements.get(id);
+    if (element) this.fetch(element);
   }
 
   private fetch(element: AudioElementLike): void {
@@ -140,7 +156,20 @@ export class AudioManager {
 
   setVolume(value: number): void {
     this.volumeValue = Math.min(1, Math.max(0, value));
-    for (const element of this.elements.values()) element.volume = this.volumeValue;
+    for (const [id, element] of this.elements) element.volume = this.levelOf(id);
+  }
+
+  /** 특수기·KO처럼 소리가 돋보여야 하는 동안 음악을 더 줄인다. */
+  duckBgm(on: boolean): void {
+    if (this.ducked === on) return;
+    this.ducked = on;
+    // 울리고 있는 효과음의 크기는 건드리지 않는다.
+    for (const [id, element] of this.elements) if (trackById(id)?.kind === 'bgm') element.volume = this.levelOf(id);
+  }
+
+  private levelOf(id: string): number {
+    if (trackById(id)?.kind !== 'bgm') return this.volumeValue;
+    return this.volumeValue * (this.ducked ? MUSIC_DUCKED : MUSIC_LEVEL);
   }
 
   /** 같은 효과음이 겹쳐 울릴 수 있게 효과음마다 복제본을 몇 개 돌려 쓴다(연타 때 앞소리가 끊기지 않게). */
@@ -151,7 +180,9 @@ export class AudioManager {
     if (!pool) {
       pool = { list: [base], next: 0 };
       const track = trackById(id);
-      for (let i = 0; i < SFX_VOICES - 1 && track; i++) {
+      // 진행자 목소리는 겹쳐 울릴 일이 없어 하나면 된다.
+      const voices = track?.path.includes('/voice/') ? 1 : SFX_VOICES;
+      for (let i = 0; i < voices - 1 && track; i++) {
         const extra = this.factory(this.resolve(track.path));
         if (!extra) break;
         extra.preload = 'auto';
@@ -186,8 +217,16 @@ export class AudioManager {
     for(const [id,base] of this.elements)if(trackById(id)?.kind==='sfx')this.sfxElement(id,base);
   }
 
+  /** 배경음은 한 번에 한 곡만. 같은 곡이면 이어서, 다른 곡이면 앞 곡을 끄고 처음부터 튼다. */
   playBgm(id: string): void {
+    const before = this.currentBgmId ? this.elements.get(this.currentBgmId) : undefined, next = this.elements.get(id);
+    if (before !== next) {
+      this.stopBgm();
+      if (next) next.currentTime = 0;
+    }
     this.currentBgmId = id;
+    // 아직 안 받은 곡이면 받기 시작하고, 도착하는 대로 markReady가 튼다.
+    if (next && this.loading) this.fetch(next);
     if (!this.unlocked) return;
     const track = trackById(id);
     const element = this.elements.get(id);
