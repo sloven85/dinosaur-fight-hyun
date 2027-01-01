@@ -4818,7 +4818,7 @@
     {
       "id": "pachycephalosaurus_special",
       "kind": "special",
-      "name": "박치기 로켓",
+      "name": "쿵쿵쿵 박치기",
       "startupFrames": 24,
       "activeFrames": 10,
       "recoveryFrames": 38,
@@ -4838,13 +4838,14 @@
         }
       ],
       "script": {
-        "frames": 70,
+        "frames": 104,
         "reach": 900,
         "passThrough": true,
         "keys": [
           {
             "f": 0,
             "x": 0,
+            "xo": 0,
             "rot": 0,
             "sx": 1,
             "sy": 1,
@@ -4863,138 +4864,180 @@
             }
           },
           {
-            "f": 10,
+            "f": 9,
             "ease": "out",
             "sy": 0.75,
             "sx": 1.15
           },
           {
-            "f": 14,
+            "f": 11,
             "sy": 0.8
           },
           {
-            "f": 30,
+            "f": 24,
             "ease": "out",
-            "xo": 0.6,
-            "y": -720,
-            "rot": -0.4,
-            "sy": 1.25,
-            "sx": 0.85,
+            "xo": 0.9,
+            "y": -700,
+            "rot": 0,
+            "sy": 1.2,
+            "sx": 0.86,
             "ghost": 1
           },
           {
-            "f": 36,
-            "xo": 0.95,
-            "y": -700,
-            "rot": 0.26,
-            "sy": 1.18,
-            "sx": 0.86,
-            "ghost": 0.3
+            "f": 28,
+            "xo": 0.98,
+            "y": -690
           },
           {
-            "f": 38,
-            "ease": "out",
-            "parts": {
-              "head": -22,
-              "jaw": 0,
-              "nearleg": -10,
-              "farleg": 8,
-              "neararm": 20,
-              "fararm": 16
-            }
-          },
-          {
-            "f": 42,
-            "ease": "out",
-            "parts": {
-              "head": 26,
-              "jaw": 0,
-              "nearleg": 18,
-              "farleg": -14,
-              "neararm": -40,
-              "fararm": -32
-            }
-          },
-          {
-            "f": 46,
+            "f": 34,
             "ease": "in",
             "xo": 0.98,
-            "y": -333.45,
-            "rot": 0.26,
-            "sy": 1.3,
-            "sx": 0.82,
+            "y": -350,
+            "rot": 0,
+            "sy": 1.2,
+            "sx": 0.86,
             "ghost": 1
           },
           {
-            "f": 47,
-            "ease": "out",
-            "parts": {
-              "head": 15.6,
-              "jaw": 0,
-              "nearleg": 10.8,
-              "farleg": -8.4,
-              "neararm": -24.0,
-              "fararm": -19.2
-            }
-          },
-          {
-            "f": 50,
+            "f": 37,
             "ease": "out",
             "xo": 0.98,
-            "y": -368.55,
-            "rot": 0.1,
-            "sy": 0.8,
-            "sx": 1.18,
+            "y": -360,
+            "rot": 0,
+            "sy": 0.78,
+            "sx": 1.2,
             "ghost": 0
           },
           {
-            "f": 58,
+            "f": 46,
+            "ease": "out",
+            "xo": 0.98,
+            "y": -600,
+            "rot": 0,
+            "sy": 1.1,
+            "sx": 0.92,
+            "ghost": 0.5
+          },
+          {
+            "f": 54,
             "ease": "in",
-            "xo": 0.55,
+            "xo": 0.98,
+            "y": -350,
+            "rot": 0,
+            "sy": 1.2,
+            "sx": 0.86,
+            "ghost": 1
+          },
+          {
+            "f": 57,
+            "ease": "out",
+            "xo": 0.98,
+            "y": -360,
+            "rot": 0,
+            "sy": 0.78,
+            "sx": 1.2,
+            "ghost": 0
+          },
+          {
+            "f": 69,
+            "ease": "out",
+            "xo": 0.98,
+            "y": -760,
+            "rot": 0,
+            "sy": 1.1,
+            "sx": 0.92,
+            "ghost": 0.5
+          },
+          {
+            "f": 73,
+            "xo": 0.98,
+            "y": -750
+          },
+          {
+            "f": 79,
+            "ease": "in",
+            "xo": 0.98,
+            "y": -350,
+            "rot": 0,
+            "sy": 1.2,
+            "sx": 0.86,
+            "ghost": 1
+          },
+          {
+            "f": 83,
+            "ease": "out",
+            "xo": 0.98,
+            "y": -360,
+            "rot": 0,
+            "sy": 0.78,
+            "sx": 1.2,
+            "ghost": 0
+          },
+          {
+            "f": 94,
+            "ease": "in",
+            "xo": 0.5,
             "y": 0,
             "rot": 0,
             "sy": 0.88,
-            "sx": 1.1
+            "sx": 1.1,
+            "ghost": 0
           },
           {
-            "f": 58,
-            "ease": "out",
-            "parts": {
-              "head": 0,
-              "jaw": 0,
-              "nearleg": 0,
-              "farleg": 0,
-              "neararm": 0,
-              "fararm": 0
-            }
-          },
-          {
-            "f": 68,
-            "xo": 0.55,
-            "x": 0,
-            "rot": 0,
+            "f": 102,
             "sx": 1,
-            "sy": 1,
-            "y": 0
+            "sy": 1
           }
         ],
         "hits": [
           {
-            "from": 42,
-            "to": 50,
+            "from": 33,
+            "to": 37,
             "box": {
-              "x": -120,
+              "x": -130,
               "y": -40,
-              "w": 240,
-              "h": 220,
+              "w": 260,
+              "h": 240,
               "anchor": "center"
             },
-            "damage": 24,
+            "damage": 6,
+            "knockback": 20,
+            "hitstun": 34,
+            "hitstop": 6,
+            "fx": "special"
+          },
+          {
+            "from": 53,
+            "to": 57,
+            "box": {
+              "x": -130,
+              "y": -40,
+              "w": 260,
+              "h": 240,
+              "anchor": "center"
+            },
+            "damage": 6,
+            "knockback": 20,
+            "hitstun": 38,
+            "hitstop": 6,
+            "fx": "special"
+          },
+          {
+            "from": 78,
+            "to": 83,
+            "box": {
+              "x": -130,
+              "y": -40,
+              "w": 260,
+              "h": 240,
+              "anchor": "center"
+            },
+            "damage": 13,
             "knockback": 40,
             "hitstun": 24,
-            "hitstop": 10,
+            "hitstop": 12,
             "fx": "special",
-            "stun": 80
+            "stun": 100
           }
         ],
         "events": [
@@ -5007,13 +5050,25 @@
             "y": 0
           },
           {
-            "f": 46,
+            "f": 34,
             "type": "fx",
             "fx": "shake",
-            "strength": 1.4
+            "strength": 0.7
           },
           {
-            "f": 46,
+            "f": 54,
+            "type": "fx",
+            "fx": "shake",
+            "strength": 0.8
+          },
+          {
+            "f": 79,
+            "type": "fx",
+            "fx": "shake",
+            "strength": 1.6
+          },
+          {
+            "f": 79,
             "type": "fx",
             "fx": "flash",
             "strength": 1
