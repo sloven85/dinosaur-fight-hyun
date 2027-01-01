@@ -1,6 +1,6 @@
 import { CHARACTERS, STAGES } from '../data';
 import { ROUTES, routeById, type RouteId } from '../data/story';
-import { FEATS, SKINS, SKIN_GOALS, type Feat } from '../data/skins';
+import { FEATS, SKINS, SKIN_GOALS, type Feat, type GoalFeat } from '../data/skins';
 import { safeLocalStorage, type SettingsStorage } from './settings';
 
 /** 처음부터 열려 있는 공룡과 경기장. 나머지는 아케이드로 연다. */
@@ -16,6 +16,8 @@ interface ProgressData {
   ending: boolean;
   /** 공룡마다 그 공룡으로 해낸 횟수. 공룡 색을 연다. */
   feats: Record<string, Partial<Record<Feat, number>>>;
+  /** 공룡마다 지금까지 싸워 본 다른 공룡들. */
+  met: Record<string, string[]>;
 }
 
 export interface SkinNews { characterId: string; skin: string }
@@ -27,8 +29,11 @@ function sanitize(raw: unknown): ProgressData {
   const cleared = Array.isArray(value.cleared) ? value.cleared : [];
   const at = (value.at && typeof value.at === 'object' ? value.at : {}) as Record<string, unknown>;
   const feats = (value.feats && typeof value.feats === 'object' ? value.feats : {}) as Record<string, Record<string, unknown> | null>;
-  const data: ProgressData = { cleared: [], at: {}, prologue: value.prologue === true, ending: value.ending === true, feats: {} };
+  const data: ProgressData = { cleared: [], at: {}, prologue: value.prologue === true, ending: value.ending === true, feats: {}, met: {} };
+  const met = (value.met && typeof value.met === 'object' ? value.met : {}) as Record<string, unknown>;
   for (const { id } of CHARACTERS) {
+    const foes = met[id];
+    if (Array.isArray(foes)) data.met[id] = CHARACTERS.map((one) => one.id).filter((one) => one !== id && foes.includes(one));
     for (const feat of FEATS) {
       const times = feats[id]?.[feat];
       if (typeof times === 'number' && Number.isInteger(times) && times > 0) (data.feats[id] ??= {})[feat] = times;
@@ -102,15 +107,17 @@ export class ProgressStore {
     }));
   }
 
-  times(characterId: string, feat: Feat): number { return this.data.feats[characterId]?.[feat] ?? 0; }
+  times(characterId: string, feat: GoalFeat): number {
+    return feat === 'foes' ? this.data.met[characterId]?.length ?? 0 : this.data.feats[characterId]?.[feat] ?? 0;
+  }
 
-  /** 이 공룡으로 한 판 싸우며 해낸 것들. 꼭 맞게 채운 색이 있으면 알릴 것으로 적어 둔다. */
-  recordFight(characterId: string, feats: readonly Feat[]): void {
-    const kept = this.data.feats[characterId] ??= {};
-    for (const feat of feats) kept[feat] = (kept[feat] ?? 0) + 1;
-    for (const [skin, { feat, need }] of Object.entries(SKIN_GOALS)) {
-      if (feats.includes(feat) && kept[feat] === need) this.news.push({ characterId, skin });
-    }
+  /** 이 공룡으로 한 판 싸우며 해낸 것들. 이번에 다 채운 색이 있으면 알릴 것으로 적어 둔다. */
+  recordFight(characterId: string, foe: string, done: Partial<Record<Feat, number>>): void {
+    const before = this.skins(characterId), kept = this.data.feats[characterId] ??= {};
+    for (const feat of FEATS) if (done[feat]) kept[feat] = (kept[feat] ?? 0) + done[feat];
+    const met = this.data.met[characterId] ??= [];
+    if (foe !== characterId && !met.includes(foe)) met.push(foe);
+    for (const skin of this.skins(characterId)) if (!before.has(skin)) this.news.push({ characterId, skin });
     this.persist();
   }
 
@@ -134,7 +141,7 @@ export class ProgressStore {
 
   /** 이야기 기록과 열린 공룡·경기장을 처음으로 되돌린다. 싸워서 얻은 색은 남는다. */
   reset(): void {
-    this.data = { ...sanitize(null), feats: this.data.feats };
+    this.data = { ...sanitize(null), feats: this.data.feats, met: this.data.met };
     this.persist();
   }
 

@@ -407,7 +407,7 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
 
 /** 열릴 때까지 무슨 색인지 숨기는 색인지. */
 const hiddenSkin = (pick: SelectPickView, skin?: number): boolean => (
-  skin !== undefined && !!pick.lockedSkins?.[skin] && !!SKIN_GOALS[SKINS[skin].id]?.hint
+  skin !== undefined && !!pick.lockedSkins?.[skin] && !!SKIN_GOALS[SKINS[skin].id]?.secret
 );
 
 /** 공룡 이름 아래에 색 열 개를 두 줄로 늘어놓는다. */
