@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AudioManager, type AudioElementLike } from './AudioManager';
+import { AudioManager, MUSIC_DUCKED, MUSIC_LEVEL, type AudioElementLike } from './AudioManager';
 import { AUDIO_TRACKS, trackById } from './tracks';
 
 /** 트랙 id가 쓰는 요소(같은 파일을 여러 id가 같이 쓴다). */
@@ -109,7 +109,7 @@ describe('사운드 매니저 (프롬프트 6)', () => {
     audio.playSfx('light');
     expect(light.playCalls).toBe(1);
     expect(light.volume).toBeCloseTo(0.4, 5);
-    expect(created[0].volume).toBeCloseTo(0.4, 5);
+    expect(created[0].volume).toBeCloseTo(0.4 * MUSIC_LEVEL, 5); // 음악은 효과음보다 작게 깔린다
   });
 
   it('재생이 막히면 소리 켜기 버튼이 다시 필요해진다', async () => {
@@ -158,6 +158,20 @@ describe('사운드 매니저 (프롬프트 6)', () => {
     swamp.currentTime = 9;
     audio.playBgm('bgm_swamp');
     expect([title.pauseCalls, swamp.playCalls, swamp.currentTime]).toEqual([1, 1, 0]);
+  });
+  it('음악은 효과음보다 작게 깔리고, 큰 장면에서만 더 줄었다가 돌아온다', () => {
+    const { created, factory } = collectFactory();
+    const audio = new AudioManager('./', factory);
+    audio.preload();
+    audio.setVolume(0.5);
+    const song = elementFor(created, 'bgm_lagoon'), hit = elementFor(created, 'light');
+    expect([song.volume, hit.volume]).toEqual([0.5 * MUSIC_LEVEL, 0.5]);
+    hit.volume = 0.2;
+    audio.duckBgm(true);
+    expect([song.volume, hit.volume]).toEqual([0.5 * MUSIC_DUCKED, 0.2]);
+    audio.duckBgm(false);
+    expect(song.volume).toBe(0.5 * MUSIC_LEVEL);
+    expect(elementFor(created, 'victory').loop).toBe(false);
   });
   it('실제로 있는 음원 목록이 주어지면 목록 밖 트랙은 요청하지 않는다(404 방지)', () => {
     const { created, factory } = collectFactory();
