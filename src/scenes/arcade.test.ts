@@ -95,8 +95,19 @@ describe('아케이드 대본', () => {
   it('티라노는 돌이 깨진 자리가 아니라 멀리 떨어진 곳에서 조각을 만난다', () => {
     const script = ROUTES[0].fights[0].before, trip = script.beats.findIndex((beat) => beat.trip);
     const piece = script.beats.findIndex((beat) => Object.values(beat.props ?? {}).some((prop) => prop?.kind === 'piece0'));
-    expect(piece).toBeGreaterThan(trip);
+    expect(piece).toBe(trip);
     expect([stateAfter(script, trip).mirror, stateAfter(script, trip + 1).mirror]).toEqual([PROLOGUE.mirror, false]);
+  });
+
+  it('빛나며 나타나는 조각 말고는 물건이 장면 중간에 갑자기 생기지 않는다', () => {
+    const popped: string[] = [];
+    for (const [name, script] of SCRIPTS) script.beats.forEach((beat, index) => {
+      const before = stateAfter(script, index).props;
+      for (const [key, prop] of Object.entries(beat.props ?? {})) {
+        if (prop && !prop.glow && !before[key] && !beat.trip) popped.push(`${name} ${index} ${key}`);
+      }
+    });
+    expect(popped).toEqual([]);
   });
 
   it('모든 장면이 정수 도트 격자에 그려진다', () => {
