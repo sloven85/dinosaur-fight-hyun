@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { CODE_VERSION } from 'virtual:asset-version';
 import type { GameContext } from '../core/GameContext';
 import { seedRandom } from '../core/random';
@@ -99,7 +100,7 @@ export class OnlineScene extends BaseScene {
   }
 
   private askRoom(): void {
-    const usual = this.roomName || cleanName(this.name ? `${this.name}의 방` : '공룡 방');
+    const usual = this.roomName || cleanName(this.name ? tr('{0}의 방', this.name) : tr('공룡 방'));
     this.ask('방 만들기', [
       { label: '방 이름', value: usual, max: NAME_MAX },
       { label: '비밀번호 (없어도 돼요)', value: '', max: PASSWORD_MAX },

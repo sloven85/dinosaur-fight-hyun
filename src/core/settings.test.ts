@@ -136,4 +136,12 @@ describe('어른용 설정 실제 반영 (프롬프트 6)', () => {
     });
     expect(sanitized.keyMapping).toEqual({ '1.light': ['KeyQ'] });
   });
+
+  it('고른 언어를 기억하고, 모르는 언어는 기기 언어를 따르게 둔다', () => {
+    const storage = new FakeStorage();
+    new SettingsStore(storage).update({ language: 'en' });
+    expect(new SettingsStore(storage).value.language).toBe('en');
+    new SettingsStore(storage).update({ language: 'xx' as never });
+    expect(new SettingsStore(storage).value.language).toBeNull();
+  });
 });

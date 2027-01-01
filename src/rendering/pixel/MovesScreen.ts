@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { comboName, type ComboRoute } from '../../combat/combos';
 import { getCharacter, getMove } from '../../data';
 import { GRABS } from '../../combat/grabs';
@@ -60,7 +61,7 @@ export interface MovesView {
 function chip(g: CanvasRenderingContext2D, button: Button, x: number, y: number): void {
   const look = BUTTONS[button];
   panel(g, x, y, 22, 20, { fill: look.fill, top: look.top });
-  textCenter(g, look.label, x + 11, y + 10, { size: 11, color: DOT.white });
+  textCenter(g, tr(look.label)[0], x + 11, y + 10, { size: 11, color: DOT.white });
 }
 
 function card(g: CanvasRenderingContext2D, view: MovesView, player: 0 | 1, id: string, x: number): void {
@@ -92,7 +93,7 @@ function card(g: CanvasRenderingContext2D, view: MovesView, player: 0 | 1, id: s
     text(g, row.name, x + 100, y + 3, { size: 14, color: i === 4 ? DOT.gold : DOT.white });
   });
   ([['light', trait.light], ['grab', trait.grab]] as const).forEach(([button, line], i) => {
-    text(g, BUTTONS[button].label, x + 14, 285 + i * 13, { size: 11, color: BUTTONS[button].top });
+    text(g, tr(BUTTONS[button].label)[0], x + 14, 285 + i * 13, { size: 11, color: BUTTONS[button].top });
     text(g, line, x + 32, 285 + i * 13, { size: 11, color: DOT.white });
   });
   const tip = TIPS[id];

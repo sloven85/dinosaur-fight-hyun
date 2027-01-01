@@ -1,3 +1,5 @@
+import type { Language } from '../i18n';
+
 import type { MatchEvent } from '../combat/Match';
 
 /**
@@ -10,6 +12,8 @@ export interface AudioTrack {
   id: string;
   path: string;
   kind: AudioKind;
+  /** 말이 들어 있으면 그 언어. */
+  language?: Language;
 }
 
 /** 종별 대표 소리(특수기 발동·라운드 승리). */
@@ -30,8 +34,12 @@ export const SPECIES_VOICE: Record<string, string> = {
 
 const SPECIES = Object.keys(SPECIES_VOICE);
 
-function voice(id: string, file: string): AudioTrack {
-  return { id, path: `assets/audio/voice/${file}.mp3`, kind: 'sfx' };
+/** 진행자 목소리 한 마디. 한국어는 이름 그대로, 영어는 뒤에 @en을 붙인 id로 둔다. */
+function voice(id: string, file: string): AudioTrack[] {
+  return [
+    { id, path: `assets/audio/voice/${file}.mp3`, kind: 'sfx', language: 'ko' },
+    { id: `${id}@en`, path: `assets/audio/voice/en/${file}.mp3`, kind: 'sfx', language: 'en' },
+  ];
 }
 
 /** 공룡 이름을 부르는 목소리 id. */
@@ -110,8 +118,8 @@ export const AUDIO_TRACKS: readonly AudioTrack[] = [
   ...['bite', 'bite_big', 'claw', 'claw_big', 'stab', 'bump', 'ram', 'tail', 'stomp'].map((name): AudioTrack => (
     { id: `move_${name}`, path: `assets/audio/sfx/move_${name}.mp3`, kind: 'sfx' })),
   // 진행자 목소리. 공룡 이름은 고를 때 불러 준다.
-  ...['round1', 'round2', 'round3', 'fight', 'ko', 'win', 'draw'].map((name) => voice(`ann_${name}`, name)),
-  ...SPECIES.map((id) => voice(nameCall(id), `name_${id}`)),
+  ...['round1', 'round2', 'round3', 'fight', 'ko', 'win', 'draw'].flatMap((name) => voice(`ann_${name}`, name)),
+  ...SPECIES.flatMap((id) => voice(nameCall(id), `name_${id}`)),
 ];
 
 /** 경기장별 배경음 id. */

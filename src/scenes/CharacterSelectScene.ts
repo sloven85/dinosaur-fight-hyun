@@ -1,3 +1,4 @@
+import { language, tr } from '../i18n';
 import { nameCall } from '../audio/tracks';
 import type { GameContext } from '../core/GameContext';
 import { CHARACTERS, getStage, type CharacterData } from '../data';
@@ -27,7 +28,7 @@ interface PlayerPick {
 const RANDOM = CHARACTERS.length;
 
 /** 진행자가 이름 하나를 부르는 시간(초). 둘이 한꺼번에 골라도 차례로 부른다. */
-const CALL_SECONDS = 1.3;
+const CALL_SECONDS = { ko: 1.3, en: 1.8 };
 
 /** 공룡 고르기. 아래 얼굴 줄에서 고르면 위에 크게 마주 선다. */
 export class CharacterSelectScene extends BaseScene {
@@ -60,7 +61,7 @@ export class CharacterSelectScene extends BaseScene {
     this.time += dt;
     if (this.calls.length && this.time >= this.callUntil) {
       this.context.audio.playSfx(nameCall(this.calls.shift()!));
-      this.callUntil = this.time + CALL_SECONDS;
+      this.callUntil = this.time + CALL_SECONDS[language()];
     }
     const input = this.context.input;
     const session = this.context.session;
@@ -198,8 +199,8 @@ export class CharacterSelectScene extends BaseScene {
       picks: [this.pickView(0), { ...this.pickView(1), hidden: cpuMode && !this.picks[1].locked }],
       time: this.time,
       settings: [
-        `난이도 ${settings.cpuDifficulty === 'easy' ? '쉬움' : '보통'}`,
-        `도움 ${settings.assist ? '켜짐' : '꺼짐'}`,
+        settings.cpuDifficulty === 'easy' ? '난이도 쉬움' : '난이도 보통',
+        settings.assist ? '도움 켜짐' : '도움 꺼짐',
         cpuMode ? '1인 대전' : this.context.net ? '온라인 대전' : '2인 대전',
       ],
       twoPlayer: !cpuMode,
@@ -241,8 +242,9 @@ export class CharacterSelectScene extends BaseScene {
       const pick = this.picks[player], skin = SKINS[pick.skin];
       if (!pick.coloring || pick.locked || !this.isSkinLocked(pick, skin.id)) continue;
       const { id } = CHARACTERS[pick.cursor], { feat, need, text, secret } = SKIN_GOALS[skin.id], count = `(${progress.times(id, feat)}/${need})`;
-      const goal = text.replace('라이벌과', `라이벌 ${SHORT_NAMES[RIVALS[id]]}와`).replace('고향', `고향 ${getStage(DEX[id].stage).name}`);
-      return secret ? `숨은 색: ${text} ${count}` : `${skin.name}: ${SHORT_NAMES[id]}로 ${goal} ${count}`;
+      const goal = feat === 'rivals' ? tr('라이벌 {0}와 {1}번 싸우기', SHORT_NAMES[RIVALS[id]], need)
+        : feat === 'homes' ? tr('고향 {0}에서 {1}번 싸우기', getStage(DEX[id].stage).name, need) : text;
+      return secret ? tr('숨은 색: {0} {1}', text, count) : tr('{0}: {1}로 {2} {3}', skin.name, SHORT_NAMES[id], goal, count);
     }
     return undefined;
   }
@@ -264,7 +266,7 @@ function statLevel(value: number, min: number, max: number): number {
 /** 이 공룡을 여는 방법. */
 function unlockHint(id: string): string {
   const route = ROUTES.find((one) => one.unlocks.includes(id));
-  return route ? `스토리 모드에서 ${SHORT_NAMES[route.hero]}의 「${route.title}」을 찾으면 열려요` : '';
+  return route ? tr('스토리 모드에서 {0}의 「{1}」을 찾으면 열려요', SHORT_NAMES[route.hero], route.title) : '';
 }
 
 function pickCpuCharacter(excludeIndex: number, open: (id: string) => boolean): CharacterData {

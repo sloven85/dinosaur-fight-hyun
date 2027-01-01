@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { ROUTES, SHORT_NAMES } from '../../data/story';
 import { STAGES, getCharacter, getStage } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
@@ -41,7 +42,7 @@ export function drawArcadeSelect(g: CanvasRenderingContext2D, view: ArcadeSelect
       panel(c, x, CARD_Y, CARD_W, CARD_H, { fill: selected ? DOT.panel : DOT.deep, top: selected ? DOT.gold : DOT.stone, border: selected ? DOT.gold : DOT.ink });
       if (selected) box(c, x + 2, CARD_Y + 2, CARD_W - 4, 2, DOT.gold);
       textCenter(c, route.title, middle, CARD_Y + 18, { size: 16, color: selected ? DOT.gold : DOT.white });
-      textCenter(c, route.note, middle, CARD_Y + 36, { size: 11, color: DOT.dim });
+      textCenter(c, route.note, middle, CARD_Y + 36, { size: 11, color: DOT.dim, max: CARD_W - 12 });
       const ground = CARD_Y + 154;
       box(c, x + 14, ground - 2, CARD_W - 28, 3, DOT.ink);
       sprites.request(route.hero);
@@ -55,9 +56,9 @@ export function drawArcadeSelect(g: CanvasRenderingContext2D, view: ArcadeSelect
         box(c, px + 1, CARD_Y + 163, 14, 12, done ? DOT.gold : DOT.panelTop);
         if (n === route.fights.length - 1) box(c, px + 6, CARD_Y + 166, 4, 6, done ? DOT.ink : DOT.p1);
       });
-      const label = state.cleared ? (state.won ? `다시 하는 중 · ${state.won + 1}판부터` : '조각을 찾았어요!') : state.won ? `이어하기 · ${state.won + 1}판부터` : '처음부터';
+      const label = state.cleared ? (state.won ? tr('다시 하는 중 · {0}판부터', state.won + 1) : '조각을 찾았어요!') : state.won ? tr('이어하기 · {0}판부터', state.won + 1) : '처음부터';
       textCenter(c, label, middle, CARD_Y + 187, { size: 11, color: state.cleared ? DOT.gold : DOT.white });
-      textCenter(c, `${state.cleared ? '열림' : '깨면'}: ${route.unlocks.map((id) => SHORT_NAMES[id]).join('·')}`, middle, CARD_Y + 202, { size: 11, color: DOT.moss });
+      textCenter(c, `${tr(state.cleared ? '열림' : '깨면')}: ${route.unlocks.map((id) => tr(SHORT_NAMES[id])).join('·')}`, middle, CARD_Y + 202, { size: 11, color: DOT.moss });
     });
     box(c, 0, 292, W, 68, 'rgba(18, 13, 28, 0.86)');
     tabRow(c, view.buttons.map((label) => ({ label })), view.index - ROUTES.length, W / 2, 300, 26);
