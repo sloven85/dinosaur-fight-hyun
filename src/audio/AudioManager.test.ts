@@ -159,6 +159,15 @@ describe('사운드 매니저 (프롬프트 6)', () => {
     audio.playBgm('bgm_swamp');
     expect([jungle.pauseCalls, swamp.playCalls, swamp.currentTime]).toEqual([1, 1, 0]);
   });
+  it('음악만 꺼도 효과음 크기는 그대로다', () => {
+    const { created, factory } = collectFactory();
+    const audio = new AudioManager('./', factory);
+    audio.preload();
+    audio.setVolume(0.6, 0);
+    expect([elementFor(created, 'title').volume, elementFor(created, 'ko').volume]).toEqual([0, 0.6]);
+    audio.duckBgm(true);
+    expect(elementFor(created, 'title').volume).toBe(0);
+  });
   it('경기장 곡은 처음에 받지 않고, 틀거나 미리 부를 때 받는다', () => {
     const { created, factory } = collectFactory();
     const audio = new AudioManager('./', factory);

@@ -45,7 +45,9 @@ const SFX_VOICES = 3;
 export class AudioManager {
   private readonly elements = new Map<string, AudioElementLike>();
   private readonly readyIds = new Set<string>();
+  /** 효과음·목소리 크기와 음악 크기(0~1). */
   private volumeValue = 0.8;
+  private musicValue = 0.8;
   private unlocked = false;
   /** 자동재생 정책 등으로 재생이 막혔는지(막히면 "소리 켜기" 버튼을 계속 보여 준다). */
   private blocked = false;
@@ -154,8 +156,10 @@ export class AudioManager {
     if (this.currentBgmId) this.playBgm(this.currentBgmId);
   }
 
-  setVolume(value: number): void {
+  /** 효과음(목소리 포함) 크기와 음악 크기. 음악을 안 적으면 같은 크기로 맞춘다. */
+  setVolume(value: number, music = value): void {
     this.volumeValue = Math.min(1, Math.max(0, value));
+    this.musicValue = Math.min(1, Math.max(0, music));
     for (const [id, element] of this.elements) element.volume = this.levelOf(id);
   }
 
@@ -169,7 +173,7 @@ export class AudioManager {
 
   private levelOf(id: string): number {
     if (trackById(id)?.kind !== 'bgm') return this.volumeValue;
-    return this.volumeValue * (this.ducked ? MUSIC_DUCKED : MUSIC_LEVEL);
+    return this.musicValue * (this.ducked ? MUSIC_DUCKED : MUSIC_LEVEL);
   }
 
   /** 같은 효과음이 겹쳐 울릴 수 있게 효과음마다 복제본을 몇 개 돌려 쓴다(연타 때 앞소리가 끊기지 않게). */

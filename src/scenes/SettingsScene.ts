@@ -11,7 +11,8 @@ type Mode = 'main' | 'keys' | 'resetArcade';
 type RowKind =
   | 'difficulty'
   | 'assist'
-  | 'volume'
+  | 'musicVolume'
+  | 'sfxVolume'
   | 'shake'
   | 'vibration'
   | 'fullscreen'
@@ -31,7 +32,8 @@ interface Row {
 const ROWS: Row[] = [
   { kind: 'difficulty', label: 'CPU 난이도' },
   { kind: 'assist', label: '어린이 도움 설정' },
-  { kind: 'volume', label: '음량' },
+  { kind: 'musicVolume', label: '음악 크기' },
+  { kind: 'sfxVolume', label: '효과음·목소리 크기' },
   { kind: 'shake', label: '화면 흔들림' },
   { kind: 'vibration', label: '패드 진동' },
   { kind: 'fullscreen', label: '전체화면' },
@@ -48,7 +50,7 @@ const VOLUME_STEP = 0.1;
 
 /**
  * 계획서 2절 어른용 설정 화면(프롬프트 6: 실제 반영).
- * 난이도·도움·음량·흔들림·진동·전체화면·키 재지정을 바꾸면 즉시 저장·적용된다.
+ * 난이도·도움·소리 크기·흔들림·진동·전체화면·키 재지정을 바꾸면 즉시 저장·적용된다.
  */
 export class SettingsScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
@@ -100,10 +102,14 @@ export class SettingsScene extends BaseScene {
       case 'assist':
         settings.update({ assist: !settings.assist });
         break;
-      case 'volume': {
-        const next = clamp01(settings.value.volume + direction * VOLUME_STEP);
-        settings.update({ volume: next });
-        this.context.audio.setVolume(next);
+      case 'musicVolume':
+      case 'sfxVolume': {
+        const next = clamp01(Math.round((settings.value[kind] + direction * VOLUME_STEP) * 10) / 10);
+        settings.update({ [kind]: next });
+        const { audio } = this.context, { musicVolume, sfxVolume } = settings.value;
+        audio.setVolume(sfxVolume, musicVolume);
+        // 음악은 계속 나오고 있으니, 효과음만 바뀐 크기로 한 번 들려 준다.
+        if (kind === 'sfxVolume') audio.playSfx('move_bite');
         break;
       }
       case 'shake':
@@ -130,7 +136,8 @@ export class SettingsScene extends BaseScene {
     switch (kind) {
       case 'difficulty':
       case 'assist':
-      case 'volume':
+      case 'musicVolume':
+      case 'sfxVolume':
       case 'shake':
       case 'vibration':
       case 'fullscreen':
@@ -235,7 +242,7 @@ export class SettingsScene extends BaseScene {
         rows: ROWS.map((row) => row.label),
         values: ROWS.map((row) => this.rowValue(row.kind)),
         index: this.index,
-        footer: '음원이 없으면 무음으로 진행합니다',
+        footer: '바꾼 값은 바로 저장합니다',
       });
     }
   }
@@ -265,8 +272,9 @@ export class SettingsScene extends BaseScene {
         return settings.cpuDifficulty === 'easy' ? '쉬움' : '보통';
       case 'assist':
         return settings.assist ? '켜짐' : '꺼짐';
-      case 'volume':
-        return `${Math.round(settings.volume * 100)}%`;
+      case 'musicVolume':
+      case 'sfxVolume':
+        return settings[kind] === 0 ? '꺼짐' : `${Math.round(settings[kind] * 100)}%`;
       case 'shake':
         return settings.screenShake ? '켜짐' : '꺼짐';
       case 'vibration':
