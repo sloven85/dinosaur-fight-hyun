@@ -125,7 +125,7 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, _height
       const px = mirrored ? VIEW_W - 50 : 6;
       box(c, px, 6, 44, 44, DOT.ink);
       box(c, px + 2, 8, 40, 40, accent);
-      drawFace(c, sprites, fighter.data.id, px + 2, 8, 40, fighter.useAlternatePalette, mirrored);
+      drawFace(c, sprites, fighter.data.id, px + 2, 8, 40, fighter.look, mirrored);
 
       const align = mirrored ? 'right' : 'left', at = (x: number): number => (mirrored ? VIEW_W - x : x);
       title(c, fighter.data.name, at(55), 48, 15, DOT.white, { align, rim: 1, drop: 1 });

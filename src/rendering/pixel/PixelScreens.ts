@@ -4,6 +4,8 @@
  * 좌표는 640×360 아트 px이고 화면에는 3배(1920×1080)로 그려진다.
  * 테두리 상자 대신 비스듬한 띠와 글씨 크기로 고른 것을 보여 준다. 키 안내는 키보드에 놓인 자리대로 그린다.
  */
+import { SHORT_NAMES } from '../../data/story';
+import { SKINS, SKIN_GOALS, resolveLooks, type Look, type SkinId } from '../../data/skins';
 import { CHARACTERS, getMove, getStage } from '../../data';
 import { TRAITS } from '../../combat/traits';
 import type { AssetLoader } from '../AssetLoader';
@@ -85,14 +87,14 @@ export function sidePlate(g: CanvasRenderingContext2D, right: number): void {
 /** 공룡을 정수 화면 배율로 키워 그린다(grain = 도트 한 칸의 화면 px). 그림이 아직이면 false. */
 export function bigDino(
   g: CanvasRenderingContext2D, sprites: DotSpritesApi, id: string, state: SpriteState, step: number,
-  x: number, ground: number, facing: 1 | -1, grain: number, alternate = false,
+  x: number, ground: number, facing: 1 | -1, grain: number, look: Look = false,
 ): boolean {
   sprites.request(id);
   const zoom = grain / DOT_K_UI;
   box(g, x - 36 * zoom, ground - 3, 72 * zoom, 4, 'rgba(0, 0, 0, 0.4)');
   g.save();
   g.scale(zoom, zoom);
-  const drawn = sprites.drawState(g, id, state, step, x / zoom, ground / zoom, facing, alternate);
+  const drawn = sprites.drawState(g, id, state, step, x / zoom, ground / zoom, facing, look);
   g.restore();
   return drawn;
 }
@@ -262,6 +264,10 @@ export function wrap(value: string, size: number, maxWidth: number): string {
 export interface SelectPickView {
   cursor: number;
   locked: boolean;
+  /** 공룡을 정하고 고르는 중인 색(SKINS 순서). 아직 공룡을 고르는 중이면 없음. */
+  skin?: number;
+  /** 이 공룡에게 아직 열리지 않은 색(SKINS 순서). */
+  lockedSkins?: readonly boolean[];
   /** 맨 앞의 랜덤 칸을 가리킨다. */
   random?: boolean;
   /** 아직 아무것도 가리키지 않는 쪽(1인 대전의 컴퓨터). */
@@ -314,6 +320,10 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
     slab(c, -160, 0, 420, 250, '#7a1f2c', 0.3);
     slab(c, 420, 0, 460, 250, '#173f7d', 0.3);
 
+    const looks = resolveLooks(
+      [view.picks[0].cursor, view.picks[1].cursor].map(String) as [string, string],
+      view.picks.map((pick) => SKINS[hiddenSkin(pick, pick.skin) ? 0 : pick.skin ?? 0].id) as [SkinId, SkinId],
+    );
     view.picks.forEach((pick, player) => {
       const left = player === 0, facing = left ? 1 : -1, x = left ? 140 : W - 140;
       if (pick.hidden) {
@@ -331,11 +341,17 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
       c.save();
       if (shut) c.globalAlpha = 0.3;
       // 확정하면 포효하는 자세로 바뀐다.
-      bigDino(c, sprites, one.id, pick.locked ? 'victory' : 'idle', pick.locked ? 0 : breath(time), x, 240, facing, 4, !left && view.picks[0].cursor === pick.cursor);
+      bigDino(c, sprites, one.id, pick.locked ? 'victory' : 'idle', pick.locked ? 0 : breath(time), x, 240, facing, 4, looks[player]);
       c.restore();
       title(c, one.name, at(14), 23, 25, DOT.white, { align });
       if (shut) {
         drawLock(c, x, 150);
+        return;
+      }
+      if (pick.skin !== undefined) {
+        skinRow(c, pick, left, FACE_INKS[one.id]);
+        if (pick.lockedSkins?.[pick.skin]) drawLock(c, x, 150);
+        if (pick.locked) title(c, '준비!', at(210), 210, 28, DOT.gold, { align: 'center', two: DOT.goldDark });
         return;
       }
       const tag = TRAITS[one.id].tag, tagW = Math.round(dotTextWidth(tag, 12)) + 24;
@@ -380,11 +396,49 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
     if (view.guides[1]) menuKeys(c, view.guides[1], words, W - 14 - 126, 322);
     const pick = CHARACTERS[view.picks[0].cursor];
     if (view.lockNote) textCenter(c, clipText(view.lockNote, 12, 340), W / 2, 338, { size: 12, color: DOT.gold });
+    else if (view.picks.some((one) => one.skin !== undefined && !one.locked && !one.hidden)) textCenter(c, '좌우로 색을 바꾸고 확인을 누르세요', W / 2, 338, { size: 12, color: DOT.white });
     else if (!pick) textCenter(c, '아무 공룡이나 고릅니다', W / 2, 338, { size: 12, color: DOT.white });
     else {
       textCenter(c, clipText(pick.description, 12, view.guides[1]?.pad ? 230 : 320), W / 2, 331, { size: 12, color: DOT.white });
       textCenter(c, `특수기 · ${getMove(pick.moves.special).name}`, W / 2, 348, { size: 11, color: DOT.gold });
     }
+  });
+}
+
+/** 열릴 때까지 무슨 색인지 숨기는 색인지. */
+const hiddenSkin = (pick: SelectPickView, skin?: number): boolean => (
+  skin !== undefined && !!pick.lockedSkins?.[skin] && !!SKIN_GOALS[SKINS[skin].id]?.hint
+);
+
+/** 공룡 이름 아래에 색 열 개를 두 줄로 늘어놓는다. */
+function skinRow(c: CanvasRenderingContext2D, pick: SelectPickView, left: boolean, base: string): void {
+  const x0 = left ? 14 : W - 14 - 108, now = pick.skin!;
+  SKINS.forEach((skin, i) => {
+    const x = x0 + (i % 5) * 22, y = 44 + Math.floor(i / 5) * 22, ramp = 'ramp' in skin ? skin.ramp : null;
+    if (i === now) box(c, x - 3, y - 3, 24, 24, left ? DOT.p1 : DOT.p2);
+    box(c, x - 1, y - 1, 20, 20, i === now ? DOT.white : DOT.ink);
+    box(c, x, y, 18, 18, ramp ? ramp[2] : base);
+    if (ramp) { box(c, x, y, 18, 5, ramp[3]); box(c, x, y + 13, 18, 5, ramp[1]); }
+    if (hiddenSkin(pick, i)) {
+      box(c, x, y, 18, 18, DOT.shade);
+      title(c, '?', x + 9, y + 9, 14, DOT.gold, { align: 'center', rim: 0 });
+    } else if (pick.lockedSkins?.[i]) {
+      box(c, x, y, 18, 18, 'rgba(18, 13, 28, 0.45)');
+      box(c, x + 5, y + 8, 8, 6, DOT.gold); box(c, x + 6, y + 4, 1, 4, DOT.gold); box(c, x + 11, y + 4, 1, 4, DOT.gold); box(c, x + 6, y + 4, 6, 1, DOT.gold);
+    }
+  });
+  title(c, hiddenSkin(pick, now) ? '???' : SKINS[now].name, left ? 14 : W - 14, 99, 17, DOT.gold, { align: left ? 'left' : 'right' });
+}
+
+/** 새 색이 열렸다고 어느 화면에서든 위에 잠깐 알린다. */
+export function drawSkinNews(g: CanvasRenderingContext2D, news: { characterId: string; skin: string }): void {
+  const skin = SKINS.find((one) => one.id === news.skin), who = SHORT_NAMES[news.characterId];
+  if (!skin) return;
+  inDotGrid(g, DOT_K_UI, (c) => {
+    slab(c, W / 2 - 122, 76, 244, 30, DOT.ink);
+    slab(c, W / 2 - 119, 79, 238, 24, DOT.p1);
+    if ('ramp' in skin) { box(c, W / 2 - 99, 82, 18, 18, DOT.ink); box(c, W / 2 - 98, 83, 16, 16, skin.ramp[2]); box(c, W / 2 - 98, 83, 16, 5, skin.ramp[3]); }
+    textCenter(c, `${who} 새 색이 열렸어요! ${skin.name}`, W / 2 + 12, 91, { size: 13, color: DOT.white });
   });
 }
 
@@ -492,8 +546,8 @@ export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): v
 
 export interface VsView {
   loader: AssetLoader;
-  p1: { id: string; name: string };
-  p2: { id: string; name: string };
+  p1: { id: string; name: string; look?: Look };
+  p2: { id: string; name: string; look?: Look };
   stage: string;
   stageId: string;
   background?: ResultBackdrop;
@@ -519,8 +573,8 @@ export function drawVsScreen(g: CanvasRenderingContext2D, view: VsView): void {
       box(c, -8, 120, W + 16, 180, DOT.shade);
     }
     drawVsBackdrop(c, time);
-    drawVsActor(c, sprites, view.p1.id, 0, time);
-    drawVsActor(c, sprites, view.p2.id, 1, time);
+    drawVsActor(c, sprites, view.p1.id, 0, time, view.p1.look);
+    drawVsActor(c, sprites, view.p2.id, 1, time, view.p2.look);
     drawVsMark(c, time);
     c.restore();
 
@@ -553,6 +607,7 @@ export interface ResultView {
   loader: AssetLoader;
   winner: 0 | 1 | null;
   winnerId: string | null;
+  winnerLook?: Look;
   /** 승자 종 이름(제목 아래 한 줄). */
   winnerName?: string;
   /** 제목을 '1P 승리' 대신 쓸 때. */
@@ -597,7 +652,7 @@ export function drawResultScreen(g: CanvasRenderingContext2D, view: ResultView):
 
     if (view.winnerId) {
       // 발을 배경 지면선(298)에 맞춘다.
-      bigDino(c, sprites, view.winnerId, 'victory', 0, W / 2, RESULT_GROUND_Y, view.winner === 1 ? -1 : 1, 4);
+      bigDino(c, sprites, view.winnerId, 'victory', 0, W / 2, RESULT_GROUND_Y, view.winner === 1 ? -1 : 1, 4, view.winnerLook);
     }
     tabRow(c, view.options.map((label) => ({ label })), view.index, W / 2, RESULT_DOCK_TOP + 15, 30);
   });

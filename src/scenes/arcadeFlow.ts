@@ -35,6 +35,8 @@ function startFight(context: GameContext, id: RouteId, fight: number): void {
   context.session.mode = 'cpu';
   context.session.arcade = { route: id, fight, losses: 0 };
   context.session.characters = [route.hero, rival];
+  // 이야기 속 공룡은 늘 같은 모습이다.
+  context.session.skins = ['base', 'base'];
   context.session.stage = stage;
   context.setScene(new StoryScene(before, () => context.setScene(new VsScene())));
 }

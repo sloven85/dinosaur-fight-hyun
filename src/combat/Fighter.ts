@@ -1,3 +1,4 @@
+import type { Look } from '../data/skins';
 import {
   ARENA_LEFT,
   ARENA_RIGHT,
@@ -147,6 +148,9 @@ export class Fighter {
 
   /** 동일 캐릭터 대전에서 2P에 보조색을 적용할지. Match가 정한다(계획서 4절). */
   useAlternatePalette = false;
+  /** 고른 색. 안 정했으면 미러전 규칙만 따른다(그림에만 쓴다). */
+  skin: Look | null = null;
+  get look(): Look { return this.skin ?? this.useAlternatePalette; }
   /** 이번에 뜬 뒤 남은 활공 프레임. 착지하면 회복된다(프테라노돈). */
   glideFrames = GLIDE_MAX_FRAMES;
   /** 이번 틱에 활공 중이었는지(렌더링·테스트용). */
