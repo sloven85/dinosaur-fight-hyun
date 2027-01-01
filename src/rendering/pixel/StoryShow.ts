@@ -7,13 +7,13 @@ import { dotSprites, drawFace } from './DotSprites';
 import { drawKeyHint, type GuideKeys } from './KeyGuide';
 import { board, fallbackBackdrop, type ResultBackdrop } from './PixelScreens';
 import { SNOW_TINT, drawSnowfall } from './Snowfall';
-import { DOT, DOT_K_UI, box, dotTextWidth, inDotGrid, outline, panel, text, textCenter } from './PixelStyle';
+import { DOT, DOT_K_UI, box, dotTextWidth, linePieces, inDotGrid, outline, panel, text, textCenter } from './PixelStyle';
 
 const W = 640;
 /** 배우의 발이 닿는 바닥(경기장 그림의 지면선). */
 const GROUND = 298;
 /** 영어는 같은 말에 글자가 더 많이 들어 그만큼 빨리 찍는다. */
-const lettersPerSecond = (): number => ({ ko: 30, ja: 36 }[language() as string] ?? 48);
+const lettersPerSecond = (): number => ({ ko: 30, ja: 36, zh: 20, tw: 20 }[language() as string] ?? 48);
 const HOP = 0.36;
 /** 말풍선 한 줄과 해설 한 줄의 최대 너비, 글자 크기(아트 px). */
 export const LINE_WIDTH = 312;
@@ -49,14 +49,14 @@ export function stateAfter(script: StoryScript, count: number): StageState {
 const moveSeconds = (beat: Beat): number => beat.time ?? 0.6;
 export const typingSeconds = (beat: Beat): number => tr(beat.text ?? '').length / lettersPerSecond();
 
-/** 정해진 너비에 맞춰 띄어쓰기에서 줄을 바꾼다. */
+/** 정해진 너비에 맞춰 줄을 바꾼다. */
 export function wrapLine(value: string, width = LINE_WIDTH, size = LINE_SIZE): string[] {
   return tr(value).split('\n').flatMap((part) => {
     const lines: string[] = [];
     let line = '';
-    for (const word of part.split(' ')) {
-      const next = line ? `${line} ${word}` : word;
-      if (line && dotTextWidth(next, size) > width) { lines.push(line); line = word; } else line = next;
+    for (const piece of linePieces(part)) {
+      const next = line + piece;
+      if (line && dotTextWidth(next, size) > width) { lines.push(line); line = piece.trimStart(); } else line = next;
     }
     return [...lines, line];
   });
@@ -64,7 +64,7 @@ export function wrapLine(value: string, width = LINE_WIDTH, size = LINE_SIZE): s
 
 /** 줄 수는 그대로 두고 너비를 줄여 고르게 나눈다. 문장이 끝나는 데서 끊기는 쪽을 먼저 고른다. */
 export function balancedLines(value: string, width: number): string[] {
-  const clean = (lines: string[]): number => lines.slice(0, -1).filter((line) => /[.?!…,。、！？]$/.test(line)).length;
+  const clean = (lines: string[]): number => lines.slice(0, -1).filter((line) => /[.?!…,。、！？，]$/.test(line)).length;
   let best = wrapLine(value, width);
   for (let narrow = width - 12; narrow > 90; narrow -= 12) {
     const next = wrapLine(value, narrow);

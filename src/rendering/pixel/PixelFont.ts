@@ -3,6 +3,7 @@
  *  - 큰 글씨(제목·이름·숫자): Black Han Sans
  *  - 작은 글씨(설명·안내): Do Hyeon
  *  - 가나: 큰 글씨 Dela Gothic One, 작은 글씨 RocknRoll One
+ *  - 한자: 큰 글씨 Noto Sans Black, 작은 글씨 Noto Sans Bold (중국어를 고를 때만 받는다)
  *  - 이 글꼴들에 없는 기호(가운뎃점·화살표 등): Galmuri11
  * 모두 SIL Open Font License 1.1 (public/fonts/LICENSE-*).
  *
@@ -40,6 +41,32 @@ export function faceFor(size: number, body = false): TextFace {
   return { family: BODY_FONT, px: size + 2.5, advance: size };
 }
 
+/** 중국어의 한자 글꼴. 크기가 커서 그 언어를 쓸 때만 받는다. */
+export const HAN_FONTS: Record<string, { title: string; body: string }> = {
+  zh: { title: 'NotoSansSC-Black', body: 'NotoSansSC-Bold' },
+  tw: { title: 'NotoSansTC-Black', body: 'NotoSansTC-Bold' },
+};
+const asked = new Set<string>();
+
+/** 이 언어의 한자 글꼴 이름. 처음 부르면 받기 시작하고, 다 받으면 done을 부른다. */
+export function hanFont(family: string, language: string, done: () => void): string | null {
+  const pair = HAN_FONTS[language];
+  if (!pair) return null;
+  if (!asked.has(language) && typeof FontFace !== 'undefined') {
+    asked.add(language);
+    void Promise.all([pair.title, pair.body].map((name) => loadFont(name, `fonts/${name}.woff2`))).then(done, () => undefined);
+  }
+  return family === TITLE_FONT ? pair.title : pair.body;
+}
+
+async function loadFont(family: string, file: string): Promise<void> {
+  const base = (import.meta.env as Record<string, string | undefined>).BASE_URL ?? '/';
+  const face = new FontFace(family, `url("${base}${file}")`, { display: 'block' }) as unknown as FontFaceLike;
+  const loaded = await face.load();
+  // @ts-expect-error FontFace.load() 의 반환형은 환경마다 다르다(전부 글꼴 객체).
+  document.fonts.add(loaded);
+}
+
 type FontFaceLike = { load(): Promise<unknown> };
 
 let applied = false;
@@ -55,14 +82,8 @@ export async function ensurePixelFonts(): Promise<boolean> {
   if (typeof document === 'undefined' || typeof FontFace === 'undefined' || !document.fonts) {
     return false;
   }
-  const base = (import.meta.env as Record<string, string | undefined>).BASE_URL ?? '/';
   try {
-    await Promise.all(PIXEL_FONT_FILES.map(async ({ family, file }) => {
-      const face = new FontFace(family, `url("${base}${file}")`, { display: 'block' }) as unknown as FontFaceLike;
-      const loaded = await face.load();
-      // @ts-expect-error FontFace.load() 의 반환형은 환경마다 다르다(전부 글꼴 객체).
-      document.fonts.add(loaded);
-    }));
+    await Promise.all(PIXEL_FONT_FILES.map(({ family, file }) => loadFont(family, file)));
     await document.fonts.ready;
     applied = true;
     return true;

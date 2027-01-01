@@ -18,7 +18,7 @@ import { drawNameTag, nameTagWidth, wifi } from './NetMarks';
 import { drawSunStone } from './StoryShow';
 import { renderDotBackdropArt } from './PixelStageFallback';
 import {
-  DOT, DOT_K_UI, box, dither, dotTextWidth, drawUiBoard, inDotGrid, slab, text, textCenter, textLines, title, uiBoard, type UiBoard,
+  DOT, DOT_K_UI, box, dither, dotTextWidth, linePieces, drawUiBoard, inDotGrid, slab, text, textCenter, textLines, title, uiBoard, type UiBoard,
 } from './PixelStyle';
 
 const W = 640;
@@ -281,16 +281,15 @@ export function menuKeys(c: CanvasRenderingContext2D, keys: GuideKeys | undefine
   return w;
 }
 
-/** 아주 단순한 도트 줄바꿈(공백 기준). */
+/** 아주 단순한 도트 줄바꿈. */
 export function wrap(value: string, size: number, maxWidth: number): string {
-  const words = tr(value).split(' ');
   const lines: string[] = [];
   let line = '';
-  for (const word of words) {
-    const candidate = line ? `${line} ${word}` : word;
+  for (const piece of linePieces(tr(value))) {
+    const candidate = line + piece;
     if (dotTextWidth(candidate, size) > maxWidth && line) {
       lines.push(line);
-      line = word;
+      line = piece.trimStart();
     } else {
       line = candidate;
     }

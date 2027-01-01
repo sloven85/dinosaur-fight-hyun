@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """게임이 실제로 쓰는 글자만 뽑아 public/fonts 의 글꼴을 만든다.
 
-사용법: python -I scripts/build-fonts.py <black-han-sans 패키지 폴더> <do-hyeon 패키지 폴더> <dela-gothic-one 패키지 폴더> <rocknroll-one 패키지 폴더>
-원본: npm @fontsource/black-han-sans, @fontsource/do-hyeon, @fontsource/dela-gothic-one, @fontsource/rocknroll-one (모두 SIL OFL 1.1). fonttools, brotli 필요.
+사용법: python -I scripts/build-fonts.py <black-han-sans 패키지 폴더> <do-hyeon 패키지 폴더> <dela-gothic-one 패키지 폴더> <rocknroll-one 패키지 폴더> <noto-sans-sc 패키지 폴더> <noto-sans-tc 패키지 폴더>
+원본: npm @fontsource/black-han-sans, @fontsource/do-hyeon, @fontsource/dela-gothic-one, @fontsource/rocknroll-one, @fontsource/noto-sans-sc, @fontsource/noto-sans-tc (모두 SIL OFL 1.1). fonttools, brotli 필요.
 """
 import glob, os, sys, tempfile, unicodedata
 from fontTools import merge, subset
@@ -20,6 +20,9 @@ used |= set(range(0xC0, 0x100))
 # 가나와 일본어 문장 부호는 따로 만드는 두 글꼴이 맡는다. 한자는 쓰지 않는다.
 KANA = {*range(0x3041, 0x3095), *range(0x30A1, 0x30FD), *map(ord, '。、「」！？（）～')}
 used -= KANA
+# 한자도 중국어 글꼴이 맡는다. 간체와 번체는 같은 글자도 모양이 달라 따로 만든다.
+HAN_MARKS = set(map(ord, '，。、！？：；（）「」“”…'))
+used -= {*range(0x4E00, 0xA000), *map(ord, '，：；“”')}
 # 점·물결의 모양. 가로는 가운데에서, 세로는 아래에서 잰 값이고 단위는 표시 높이다.
 MARKS = {
     '\u0301': [[(-.55, 0), (-.1, 1), (.75, 1), (.15, 0)]],
@@ -130,10 +133,24 @@ for folder, slug, name in ((sys.argv[1], 'black-han-sans', 'BlackHanSans'), (sys
               'missing:', ''.join(chr(c) for c in sorted(used - have)))
 
 # 가나는 한글보다 글자 수가 많이 들어 폭을 조금 좁히고, 문장 부호의 빈자리를 줄인다.
-NARROW, GAP = .9, .09
-for folder, name in ((sys.argv[3], 'DelaGothicOne'), (sys.argv[4], 'RocknRollOne')):
-    left, font, glyphs = set(KANA), None, {}
-    for path in sorted(glob.glob(f'{folder}/files/*-400-normal*.woff2')):
+GAP = .09
+
+
+def han(label, *names):  # label: 설정 화면에 나오는 언어 이름
+    words = ''.join(open(f'{ROOT}/src/i18n/{name}.ts', encoding='utf8').read() for name in names)
+    return HAN_MARKS | {ord(c) for c in words + label if 0x4E00 <= ord(c) < 0xA000}
+
+
+SIMPLE, FULL = han('简体中文', 'zh', 'storyZh'), han('繁體中文', 'tw', 'storyTw')
+for folder, weight, name, want, narrow in (
+    (sys.argv[3], 400, 'DelaGothicOne', KANA, .9), (sys.argv[4], 400, 'RocknRollOne', KANA, .9),
+    (sys.argv[5], 900, 'NotoSansSC-Black', SIMPLE, 1), (sys.argv[5], 700, 'NotoSansSC-Bold', SIMPLE, 1),
+    (sys.argv[6], 900, 'NotoSansTC-Black', FULL, 1), (sys.argv[6], 700, 'NotoSansTC-Bold', FULL, 1),
+):
+    left, font, glyphs = set(want), None, {}
+    for path in sorted(glob.glob(f'{folder}/files/*-{weight}-normal*.woff2')):
+        if not left:
+            break
         part = TTFont(path)
         cmap, shapes, em = part.getBestCmap(), part.getGlyphSet(), part['head'].unitsPerEm
         for code in sorted(left & set(cmap)):
@@ -147,14 +164,14 @@ for folder, name in ((sys.argv[3], 'DelaGothicOne'), (sys.argv[4], 'RocknRollOne
     for code, (ink, wide) in sorted(glyphs.items()):
         def draw(shift):
             pen = TTGlyphPen(None)
-            ink.replay(TransformPen(pen, (NARROW, 0, 0, 1, shift, 0)))
+            ink.replay(TransformPen(pen, (narrow, 0, 0, 1, shift, 0)))
             glyph = pen.glyph(round)
             glyph.recalcBounds(None)
             return glyph
-        glyph, width = draw(0), wide * NARROW
-        if chr(code) in '。、「」！？（）':
+        glyph, width = draw(0), wide * narrow
+        if chr(code) in '。、「」！？（），：；“”':
             glyph = draw(em * GAP - glyph.xMin)
-            width = glyph.xMax + em * GAP * (2.5 if chr(code) in '。、' else 1)
+            width = glyph.xMax + em * GAP * (2.5 if chr(code) in '。、，' else 2.5 if want in (SIMPLE, FULL) and chr(code) in '！？：' else 1)
         key = f'uni{code:04X}'
         order.append(key)
         table[key], widths[key] = glyph, (round(width), glyph.xMin)
@@ -164,7 +181,7 @@ for folder, name in ((sys.argv[3], 'DelaGothicOne'), (sys.argv[4], 'RocknRollOne
     build.setupGlyf(table)
     build.setupHorizontalMetrics(widths)
     build.setupHorizontalHeader(ascent=font['hhea'].ascent, descent=font['hhea'].descent)
-    build.setupNameTable({'familyName': name, 'styleName': 'Regular', 'licenseDescription': f'SIL Open Font License 1.1 (LICENSE-{name}.txt)'})
+    build.setupNameTable({'familyName': name, 'styleName': 'Regular', 'licenseDescription': f'SIL Open Font License 1.1 (LICENSE-{name.split("-")[0]}.txt)'})
     build.setupOS2(sTypoAscender=font['hhea'].ascent, sTypoDescender=font['hhea'].descent, usWinAscent=font['OS/2'].usWinAscent, usWinDescent=font['OS/2'].usWinDescent)
     build.setupPost()
     build.font.flavor = 'woff2'

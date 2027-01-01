@@ -1,4 +1,4 @@
-import { tr } from '../../i18n';
+import { language, tr, type Language } from '../../i18n';
 import { TRAITS } from '../../combat/traits';
 import { GRABS } from '../../combat/grabs';
 import { CHARACTERS, getMove, getStage } from '../../data';
@@ -99,6 +99,12 @@ function about(c: CanvasRenderingContext2D, dex: DexEntry): void {
   textLines(c, wrap(dex.fact, 13, RIGHT - LEFT - 4), LEFT, 195, { size: 13 }, 4);
 }
 
+/** 지도에서 '우리나라'가 있는 곳(경도, 위도). 언어마다 그 말을 쓰는 주요 나라. 이름은 각 사전의 '우리나라'에 같은 차례로, ·로 나눠 적는다. */
+export const HOMES: Record<Language, [number, number][]> = {
+  ko: [[127.5, 37]], en: [[-84, 35], [-1.5, 52.5]], es: [[-4, 40], [-102, 23]], pt: [[-8, 39.5], [-50, -12]],
+  de: [[10, 51]], fr: [[2.5, 47]], ja: [[138, 36]], zh: [[112, 31]], tw: [[112, 31]],
+};
+
 /** 지금의 세계 지도에 뼈가 발견된 곳과 우리나라를 찍는다. */
 function where(c: CanvasRenderingContext2D, dex: DexEntry, time: number): void {
   const top = 88, pin = (x: number, y: number, ink: string): void => {
@@ -111,9 +117,12 @@ function where(c: CanvasRenderingContext2D, dex: DexEntry, time: number): void {
   WORLD_LAND.forEach((runs, y) => {
     for (const [x, w] of runs) { box(c, LEFT + x, top + y + 1, w, 1, '#17456b'); box(c, LEFT + x, top + y, w, 1, y % 2 ? '#7fae62' : '#86b668'); }
   });
-  const home = worldSpot(127.5, 37), hx = LEFT + home.x, hy = top + home.y;
-  pin(hx, hy, DOT.p2);
-  mapLabel(c, '우리나라', hx, hy + 12, DOT.p2);
+  const names = tr('우리나라').split('·');
+  HOMES[language()].forEach((place, i) => {
+    const home = worldSpot(...place), hx = LEFT + home.x, hy = top + home.y;
+    pin(hx, hy, DOT.p2);
+    mapLabel(c, names[i], hx, hy + 12, DOT.p2);
+  });
   const spots = dex.spots.map(([lon, lat]) => worldSpot(lon, lat));
   // 물결처럼 퍼지는 네모로 눈에 띄게 한다.
   const mid = spots[0], wave = 5 + Math.floor((time * 1.2 % 1) * 9);
@@ -125,7 +134,8 @@ function where(c: CanvasRenderingContext2D, dex: DexEntry, time: number): void {
 }
 
 function mapLabel(c: CanvasRenderingContext2D, label: string, x: number, y: number, ink: string): void {
-  const w = Math.round(dotTextWidth(label, 10)) + 8;
+  const w = Math.round(dotTextWidth(label, 10)) + 8, half = Math.ceil(w / 2);
+  x = Math.max(LEFT + half, Math.min(LEFT + WORLD.width - half, x)); // 지도 밖으로 나가지 않게
   box(c, x - Math.round(w / 2), y - 6, w, 13, ink);
   textCenter(c, label, x, y + 0.5, { size: 10, color: '#ffffff' });
 }
