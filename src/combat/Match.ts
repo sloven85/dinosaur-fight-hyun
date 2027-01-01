@@ -140,8 +140,11 @@ interface HitEvent {
   guarded: boolean;
 }
 
+/** 이어 맞은 차례마다의 피해 배율과, 이만큼(틱) 자유로우면 처음부터 다시 센다. */
+const STRING_DAMAGE = [1, 0.8, 0.6, 0.5, 0.4], STRING_REST = 12;
+
 /**
- * 한 경기(60초 라운드 · 2라운드 선승)를 진행한다.
+ * 한 경기(99초 라운드 · 2라운드 선승)를 진행한다.
  * 계획서 2~3절: 자동 가드, 게이지, 넉백, 피격 경직, 동시 타격 해결 후 KO 판정, 무승부 재라운드.
  */
 export class Match {
@@ -281,6 +284,7 @@ export class Match {
         }
         // CPU는 이번 틱의 공개 상태를 보고 Action을 정한 뒤, 사람과 같은 경로로 step한다.
         this.cpu?.update(this.p2, this.p1, dt);
+        this.restStrung();
         for (const fighter of this.fighters) {
           const wasAttacking = fighter.attack?.attackId;
           fighter.step(this.inputFor(fighter.player, input), dt);
@@ -559,6 +563,21 @@ export class Match {
     defender.meter = Math.min(MAX_METER, defender.meter + (perfect ? METER_ON_PERFECT_GUARD : METER_ON_GUARD));
   }
 
+  /** 이어 맞은 차례에 따른 피해 배율. 한 공격이 여러 번 때리는 것은 한 차례로 친다. */
+  private easedBy(defender: Fighter, attackId: number): number {
+    const { strung } = defender;
+    strung.rest = 0;
+    if (strung.last !== attackId) { strung.last = attackId; strung.count += 1; }
+    return STRING_DAMAGE[Math.min(strung.count, STRING_DAMAGE.length) - 1];
+  }
+
+  private restStrung(): void {
+    for (const f of this.fighters) {
+      if (['hit', 'stun', 'held', 'fallen'].includes(f.state)) f.strung.rest = 0;
+      else if (f.strung.count && ++f.strung.rest > STRING_REST) { f.strung.count = 0; f.strung.last = -1; }
+    }
+  }
+
   private applyHit({ attacker, defender, move, guarded }: HitEvent): void {
     const direction: 1 | -1 = defender.x >= attacker.x ? 1 : -1;
     if (this.counterHit(attacker, defender)) return;
@@ -566,6 +585,7 @@ export class Match {
     if (!guarded) defender.startImpactRecoil(move.kind, direction);
 
     let damage = move.damage * attacker.data.damageScale;
+    if (!guarded) damage *= this.easedBy(defender, attacker.attack?.attackId ?? -1);
     if (guarded) {
       damage *= move.kind === 'special' ? GUARD_DAMAGE_SPECIAL_RATIO : 0;
     }
@@ -847,7 +867,7 @@ export class Match {
             if (pinned) this.pushFx(attacker, 'shake', 1);
             target.dazeOnRise = !!event.daze;
             target.quake = event.quake ?? 0;
-            target.health = Math.max(0, target.health - Math.round((event.damage + (pinned ? event.wall! : 0)) * attacker.data.damageScale));
+            target.health = Math.max(0, target.health - Math.round((event.damage + (pinned ? event.wall! : 0)) * attacker.data.damageScale * this.easedBy(target, attack.attackId)));
             target.launch(dir * event.vx, event.vy, event.knockdown);
             attacker.meter = Math.min(MAX_METER, attacker.meter + METER_ON_HIT);
             const rect = attacker.duel ? target.hurtbox() : undefined;
@@ -1022,6 +1042,7 @@ export class Match {
     if (pull !== undefined) this.pushFx(attacker, 'splash', 0.6, 40, 0);
     let damage = hit.damage * attacker.data.damageScale;
     if (atX === undefined) damage *= attacker.attack?.scale ?? 1;
+    if (!guarded) damage *= this.easedBy(defender, sourceAttackId ?? attacker.attack?.attackId ?? -1);
     if (guarded) damage *= moveKind === 'special' ? GUARD_DAMAGE_SPECIAL_RATIO : 0;
     // 가시는 막아도 조금 찔린다.
     if (guarded && attacker.duel && moveKind === 'light' && atX === undefined && attacker.data.id === 'stegosaurus') damage = THORN_DAMAGE;

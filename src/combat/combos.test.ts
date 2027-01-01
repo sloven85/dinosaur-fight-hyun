@@ -136,3 +136,25 @@ it('CPU는 강강강의 틈에서 확률에 따라 막는다', () => {
   expect(damage(0.5)).toBe(0);
   expect(damage(0.9)).toBeGreaterThan(0);
 });
+
+it('이어 맞을수록 덜 아프고, 정신을 차리면 다시 제대로 아프다', () => {
+  const m = setup('tyrannosaurus');
+  const hurt: number[] = [];
+  const bite = (wait: number): void => {
+    const before = m.p2.health;
+    m.p2.state = 'hit';
+    (m as unknown as { applyHit(hit: object): void }).applyHit({ attacker: m.p1, defender: m.p2, move: { ...m.p1.moves.heavy, damage: 50 }, guarded: false });
+    hurt.push(before - m.p2.health);
+    m.p1.attack = null;
+    for (let t = 0; t < wait; t++) m.step({ isPressed: () => false, isHeld: () => false }, 1 / 60);
+  };
+  const next = (id: number): void => { m.p1.attack = { attackId: id, move: m.p1.moves.heavy } as never; };
+  next(1); bite(0);
+  next(2); bite(0);
+  next(3); bite(150);
+  m.p2.invulnFrames = 0;
+  next(4); bite(0);
+  expect(hurt[0]).toBeGreaterThan(hurt[1]);
+  expect(hurt[1]).toBeGreaterThan(hurt[2]);
+  expect(hurt[3]).toBe(hurt[0]);
+});
