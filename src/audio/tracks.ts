@@ -1,7 +1,7 @@
 import type { MatchEvent } from '../combat/Match';
 
 /**
- * 계획서 13절 사운드 목록. 음원은 아티스트 사운드 팩 v1(효과음 35 · 배경음 5 · 아나운서 3).
+ * 계획서 13절 사운드 목록. 효과음은 아티스트 사운드 팩 v1, 배경음과 진행자 목소리는 따로 만든 것이다.
  * 파일이 없는 트랙은 요청하지 않고 무음으로 둔다(AUDIO_FILES).
  */
 export type AudioKind = 'bgm' | 'sfx';
@@ -12,20 +12,49 @@ export interface AudioTrack {
   kind: AudioKind;
 }
 
+/** 종별 대표 소리(특수기 발동·라운드 승리). */
+export const SPECIES_VOICE: Record<string, string> = {
+  tyrannosaurus: 'trex_roar',
+  triceratops: 'trike_snort',
+  velociraptor: 'velo_screech',
+  spinosaurus: 'spino_roar',
+  ankylosaurus: 'anky_slam',
+  stegosaurus: 'stego_swing',
+  carnotaurus: 'carno_snort',
+  pachycephalosaurus: 'pachy_butt',
+  therizinosaurus: 'theri_slash',
+  dilophosaurus: 'dilo_shriek',
+  brachiosaurus: 'brachio_trumpet',
+  pteranodon: 'ptera_screech',
+};
+
+const SPECIES = Object.keys(SPECIES_VOICE);
+
+function voice(id: string, file: string): AudioTrack {
+  return { id, path: `assets/audio/voice/${file}.mp3`, kind: 'sfx' };
+}
+
+/** 공룡 이름을 부르는 목소리 id. */
+export function nameCall(speciesId: string): string {
+  return `name_${speciesId}`;
+}
+
 export const AUDIO_TRACKS: readonly AudioTrack[] = [
-  // 배경음: 경기장별 4곡 + 승리 징글(아티스트 사운드 팩 v1, 5168534). 제목 화면은 정글 곡을 같이 쓴다.
-  { id: 'title', path: 'assets/audio/bgm/jungle.mp3', kind: 'bgm' },
+  // 배경음: 제목·메뉴 곡, 경기장마다 한 곡, 승리 징글. 끊김 없이 반복되게 자른 파일이다.
+  { id: 'title', path: 'assets/audio/bgm/title.mp3', kind: 'bgm' },
+  { id: 'story', path: 'assets/audio/bgm/story.mp3', kind: 'bgm' },
+  { id: 'ending', path: 'assets/audio/bgm/ending.mp3', kind: 'bgm' },
   { id: 'bgm_jungle', path: 'assets/audio/bgm/jungle.mp3', kind: 'bgm' },
   { id: 'bgm_volcano', path: 'assets/audio/bgm/volcano.mp3', kind: 'bgm' },
   { id: 'bgm_desert', path: 'assets/audio/bgm/desert.mp3', kind: 'bgm' },
   { id: 'bgm_museum', path: 'assets/audio/bgm/museum.mp3', kind: 'bgm' },
-  { id: 'bgm_cave', path: 'assets/audio/bgm/museum.mp3', kind: 'bgm' },
+  { id: 'bgm_cave', path: 'assets/audio/bgm/cave.mp3', kind: 'bgm' },
   { id: 'bgm_jungle_snow', path: 'assets/audio/bgm/jungle.mp3', kind: 'bgm' },
-  // 새 경기장 4곳은 전용 곡이 오기 전까지 분위기가 가까운 곡을 같이 쓴다.
-  { id: 'bgm_lagoon', path: 'assets/audio/bgm/jungle.mp3', kind: 'bgm' },
-  { id: 'bgm_snow', path: 'assets/audio/bgm/museum.mp3', kind: 'bgm' },
-  { id: 'bgm_swamp', path: 'assets/audio/bgm/volcano.mp3', kind: 'bgm' },
-  { id: 'bgm_meadow', path: 'assets/audio/bgm/desert.mp3', kind: 'bgm' },
+  // 눈 내리는 정글만 정글 곡을 같이 쓰고, 나머지 경기장은 저마다 곡이 있다.
+  { id: 'bgm_lagoon', path: 'assets/audio/bgm/lagoon.mp3', kind: 'bgm' },
+  { id: 'bgm_snow', path: 'assets/audio/bgm/snow.mp3', kind: 'bgm' },
+  { id: 'bgm_swamp', path: 'assets/audio/bgm/swamp.mp3', kind: 'bgm' },
+  { id: 'bgm_meadow', path: 'assets/audio/bgm/meadow.mp3', kind: 'bgm' },
   { id: 'battle', path: 'assets/audio/bgm/jungle.mp3', kind: 'bgm' },
   { id: 'victory', path: 'assets/audio/bgm/victory.mp3', kind: 'bgm' },
   // 예전 이름(화면 코드에서 쓰는 id) → 새 음원.
@@ -77,27 +106,13 @@ export const AUDIO_TRACKS: readonly AudioTrack[] = [
   { id: 'bowling_strike', path: 'assets/audio/sfx/bowling_strike.mp3', kind: 'sfx' },
   { id: 'star_twinkle', path: 'assets/audio/sfx/star_twinkle.mp3', kind: 'sfx' },
   { id: 'leaves_rustle', path: 'assets/audio/sfx/leaves_rustle.mp3', kind: 'sfx' },
-  { id: 'ann_round1', path: 'assets/audio/sfx/ann_round1.mp3', kind: 'sfx' },
-  { id: 'ann_fight', path: 'assets/audio/sfx/ann_fight.mp3', kind: 'sfx' },
-  { id: 'ann_ko', path: 'assets/audio/sfx/ann_ko.mp3', kind: 'sfx' },
+  // 동작별로 맞는 소리(hitSounds.ts가 기술과 짝짓는다).
+  ...['bite', 'bite_big', 'claw', 'claw_big', 'stab', 'bump', 'ram', 'tail', 'stomp'].map((name): AudioTrack => (
+    { id: `move_${name}`, path: `assets/audio/sfx/move_${name}.mp3`, kind: 'sfx' })),
+  // 진행자 목소리. 공룡 이름은 고를 때 불러 준다.
+  ...['round1', 'round2', 'round3', 'fight', 'ko', 'win', 'draw'].map((name) => voice(`ann_${name}`, name)),
+  ...SPECIES.map((id) => voice(nameCall(id), `name_${id}`)),
 ];
-
-
-/** 종별 대표 소리(특수기 발동·라운드 승리). */
-export const SPECIES_VOICE: Record<string, string> = {
-  tyrannosaurus: 'trex_roar',
-  triceratops: 'trike_snort',
-  velociraptor: 'velo_screech',
-  spinosaurus: 'spino_roar',
-  ankylosaurus: 'anky_slam',
-  stegosaurus: 'stego_swing',
-  carnotaurus: 'carno_snort',
-  pachycephalosaurus: 'pachy_butt',
-  therizinosaurus: 'theri_slash',
-  dilophosaurus: 'dilo_shriek',
-  brachiosaurus: 'brachio_trumpet',
-  pteranodon: 'ptera_screech',
-};
 
 /** 경기장별 배경음 id. */
 export function bgmForStage(stageId: string): string {

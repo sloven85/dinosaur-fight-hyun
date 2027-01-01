@@ -1,3 +1,4 @@
+import { nameCall } from '../audio/tracks';
 import type { GameContext } from '../core/GameContext';
 import { PROLOGUE, ROUTES, TRUE_ENDING } from '../data/story';
 import { drawArcadeSelect } from '../rendering/pixel/ArcadeScreens';
@@ -15,6 +16,7 @@ export class ArcadeSelectScene extends BaseScene {
 
   enter(context: GameContext): void {
     super.enter(context);
+    context.audio.playBgm('title');
     context.session.arcade = null;
     // 아직 못 깬 이야기에 먼저 커서를 둔다.
     this.index = Math.max(0, ROUTES.findIndex((route) => !context.progress.isCleared(route.id)));
@@ -43,8 +45,10 @@ export class ArcadeSelectScene extends BaseScene {
     if (input.anyPressed('down') && this.index < count) this.index = count + Math.min(buttons.length - 1, this.index === 2 ? 1 : 0);
     else if (input.anyPressed('up') && this.index >= count) this.index = 1;
     if (!input.anyPressed('confirm')) return;
-    if (this.index < count) startRoute(this.context, ROUTES[this.index].id);
-    else buttons[this.index - count].run();
+    if (this.index < count) {
+      this.context.audio.playSfx(nameCall(ROUTES[this.index].hero));
+      startRoute(this.context, ROUTES[this.index].id);
+    } else buttons[this.index - count].run();
   }
 
   render(g: CanvasRenderingContext2D): void {

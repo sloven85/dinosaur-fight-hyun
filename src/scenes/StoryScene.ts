@@ -1,6 +1,5 @@
-import { bgmForStage } from '../audio/tracks';
 import type { GameContext } from '../core/GameContext';
-import type { StoryScript } from '../data/story';
+import { TRUE_ENDING, type StoryScript } from '../data/story';
 import { dotSprites } from '../rendering/pixel/DotSprites';
 import { PixelBackground, preloadPixelStage } from '../rendering/pixel/PixelBackground';
 import { uiBoard } from '../rendering/pixel/PixelStyle';
@@ -37,7 +36,8 @@ export class StoryScene extends BaseScene {
     for (const id of Object.keys(this.script.cast)) dotSprites(context.assets).request(id);
     if (this.script.beats.some((beat) => beat.map || beat.trip)) uiBoard(context.assets, 'stage');
     void preloadPixelStage(context.assets, this.script.stage).catch(() => undefined).then(() => { this.stageReady = true; });
-    context.audio.playBgm(bgmForStage(this.script.stage));
+    // 이야기 동안은 잔잔한 곡, 싸움이 시작되면 경기장 곡으로 바뀐다.
+    context.audio.playBgm(this.script === TRUE_ENDING ? 'ending' : 'story');
   }
 
   exit(): void {

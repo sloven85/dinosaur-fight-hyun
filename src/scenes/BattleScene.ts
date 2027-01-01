@@ -5,6 +5,7 @@ import type { Fighter } from '../combat/Fighter';
 import type { Rect } from '../combat/types';
 import { EffectSystem } from '../rendering/effects';
 import type { CharacterAssets } from '../rendering/CharacterAssets';
+import { moveSound } from '../audio/hitSounds';
 import { SPECIES_VOICE, bgmForStage, sfxIdForEvent } from '../audio/tracks';
 import { BaseScene } from './BaseScene';
 import { guideKeys } from './guideKeys';
@@ -19,6 +20,9 @@ import { ComboShow } from '../rendering/pixel/ComboShow';
 import { drawShot } from '../rendering/pixel/ShotArt';
 import { ImpactDots } from '../rendering/pixel/ImpactDots';
 import { DOT, DOT_K_BATTLE, DOT_K_UI, box, inDotScale, title } from '../rendering/pixel/PixelStyle';
+
+/** 라운드 시작에서 '파이트!'가 나오는 때(프레임). 앞의 '라운드 원!'이 끝난 다음이다. */
+const FIGHT_CALL = 60;
 
 /** 컷인 초상 자르기 크기(아트 px). 배율 4로 그려 화면 416px. */
 const CUTIN_PORTRAIT_ART = 104;
@@ -60,6 +64,8 @@ export class BattleScene extends BaseScene {
   private koLogoAt = -1;
   /** 라운드 시작 아나운서를 이번 라운드에 냈는지. */
   private announcedRound = 0;
+  /** 마지막으로 맞힌 기술과 때. */
+  private lastHit: { move?: string; at: number } = { at: -9 };
   private announcedFight = 0;
   private readonly combo = new ComboShow();
   private finishX = 960;
@@ -114,6 +120,7 @@ export class BattleScene extends BaseScene {
     this.disposed = true;
     this.spriteStage?.dispose();
     this.spriteStage = null;
+    this.context.audio.duckBgm(false);
     this.context.audio.stopBgm();
   }
 
@@ -190,16 +197,17 @@ export class BattleScene extends BaseScene {
     if (this.shakeFrames > 0) this.shakeFrames -= 1;
     if (this.flashFrames > 0) this.flashFrames -= 1;
 
-    // 라운드 시작 소리(준비 → 라운드 → 시작).
-    // 라운드 시작: 휘슬 + 아나운서 'ROUND 1' → 'FIGHT!'.
+    this.context.audio.duckBgm(this.match.cutinFrames > 0 || this.koFrames > 0);
+
+    // 라운드 시작: 휘슬 + 진행자 '라운드 원!' → '파이트!'.
     if (this.match.phase === 'intro') {
       const n = this.match.roundNumber;
       if (this.announcedRound !== n && this.match.phaseFrames >= 4) {
         this.announcedRound = n;
         this.context.audio.playSfx('countdown');
-        this.context.audio.playSfx('ann_round1');
+        this.context.audio.playSfx(`ann_round${n}`);
       }
-      if (this.announcedFight !== n && this.match.phaseFrames >= 55) {
+      if (this.announcedFight !== n && this.match.phaseFrames >= FIGHT_CALL) {
         this.announcedFight = n;
         this.context.audio.playSfx('ann_fight');
       }
@@ -208,14 +216,19 @@ export class BattleScene extends BaseScene {
       this.onRoundFinished(stage.groundY);
     }
     if (this.match.phase === 'matchOver') {
-      const { arcade } = this.context.session;
+      const { arcade, mode } = this.context.session, { matchWinner } = this.match;
+      // 컴퓨터가 이긴 판에는 '승리!'를 외치지 않는다.
+      if (matchWinner === null) this.context.audio.playSfx('ann_draw');
+      else if (matchWinner === 0 || mode === 'versus') this.context.audio.playSfx('ann_win');
       if (arcade && this.match.matchWinner === 0) {
         winFight(this.context);
         return;
       }
       if (arcade) arcade.losses += 1;
-      this.context.audio.playBgm('victory');
+      const { audio } = this.context;
       this.context.setScene(new ResultScene(this.match.matchWinner, this.characterAssets));
+      // 이 화면을 나가며 음악을 끄므로 그 뒤에 튼다.
+      audio.playBgm('victory');
       return;
     }
     this.playFighterCues();
@@ -298,8 +311,14 @@ export class BattleScene extends BaseScene {
         const foe = this.match.fighters[1 - event.player];
         if (foe.reelFrames > 0) this.effects.spawnStars(foe.x + foe.facing * foe.bodyFront * 0.6, groundY - foe.bodyHeight, 4);
       }
-      const gain = blocked ? 0.22 : event.kind === 'light' ? 0.3 : 0.46;
-      this.context.audio.playSfx(sfx === 'light' ? 'light_review' : sfx, gain);
+      // 음악에 묻히지 않을 만큼 키우되, 연타가 겹쳐도 찌그러지지 않는 크기다.
+      const gain = blocked ? 0.8 : event.kind === 'light' ? 1 : 0.46;
+      // 물고 흔들기처럼 한 기술이 잇달아 때리면 첫 번째만 크게 낸다.
+      const again = event.type === 'hit' && event.moveId === this.lastHit.move && this.elapsed - this.lastHit.at < 0.6;
+      if (event.type === 'hit') this.lastHit = { move: event.moveId, at: this.elapsed };
+      const own = event.type === 'hit' ? moveSound(event, again) : undefined;
+      if (own) this.context.audio.playSfx(own.id, own.gain);
+      else this.context.audio.playSfx(sfx === 'light' ? 'light_review' : sfx, gain);
 
       if (vibration) {
         const special = event.kind === 'special';
@@ -560,8 +579,8 @@ export class BattleScene extends BaseScene {
   private renderRoundText(g: CanvasRenderingContext2D, width: number, height: number): void {
     const { phase, phaseFrames } = this.match;
     if (phase === 'intro') {
-      const fight = phaseFrames >= 55;
-      drawPixelCallout(g, width, height, fight ? '시작!' : `라운드 ${this.match.roundNumber}`, fight ? DOT.p1 : DOT.gold);
+      const fight = phaseFrames >= FIGHT_CALL;
+      drawPixelCallout(g, width, height, fight ? '파이트!' : `라운드 ${this.match.roundNumber}`, fight ? DOT.p1 : DOT.gold);
       return;
     }
     if (phase === 'matchOver') {
