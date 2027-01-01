@@ -1,8 +1,9 @@
 /** 스토리 대본의 스페인어. 어린이가 소리 내어 읽기 쉽게 짧은 문장과 쉬운 낱말만 쓴다. */
 export const STORY_ES: Readonly<Record<string, string>> = {
   // 처음 이야기
-  '반짝반짝 태양의 돌은\n공룡 나라의 난로예요.': 'La brillante Piedra del Sol\nle da calor al País de los Dinos.',
-  '정글 섬도, 사막 섬도, 바닷가 섬도\n모두 따뜻하게 해 줘요.': 'Calienta la selva, el desierto,\nla playa y todas las demás islas.',
+  '반짝반짝 태양의 돌은\n공룡 나라를 지키는 보물이에요.': 'La brillante Piedra del Sol es un tesoro\nque protege el País de los Dinos.',
+  '돌 속에는 해님, 나뭇잎, 바람,\n세 가지 힘이 들어 있어요.': 'Dentro hay tres poderes:\nel Sol, la Hoja y el Viento.',
+  '그 힘으로 섬마다 햇살이 비치고\n꽃이 피고, 바람이 불어요.': 'Gracias a ellos, en cada isla\nhay sol, flores y una suave brisa.',
   '내가 제일 세! 비켜!': '¡Soy el más fuerte! ¡Quítense!',
   '밀지 마!': '¡No me empujes!',
   '어, 어어…?': 'Oh... ¡oh, no...!',
@@ -10,7 +11,7 @@ export const STORY_ES: Readonly<Record<string, string>> = {
   '어? 돌이 부들부들 떨려!': '¿Eh? ¡La piedra está temblando!',
   '펑! 햇빛이 터지면서\n돌이 세 조각으로 깨졌어요!': '¡Pum! Salió toda la luz,\n¡y la piedra se rompió en tres pedazos!',
   '조각은 별똥별처럼 날아가서\n다른 섬까지 멀리멀리 떨어졌어요.': 'Los pedazos volaron como estrellas fugaces\ny cayeron muy, muy lejos.',
-  '난로가 꺼져서 섬마다 눈이 와요.\n더운 사막 섬에도요!': 'Ahora nieva en todas las islas.\n¡Hasta en el desierto!',
+  '세 힘이 모두 잠들어서\n섬마다 눈이 와요. 더운 사막 섬에도요!': 'Los tres poderes se durmieron y ahora nieva\nen todas las islas. ¡Hasta en el desierto!',
   '으, 추워! 조각 세 개를 모두 모아야\n다시 따뜻해져요.': '¡Brr, qué frío! Hay que juntar los tres pedazos\npara que vuelva el calor.',
 
   // 티라노
@@ -157,7 +158,10 @@ export const STORY_ES: Readonly<Record<string, string>> = {
   '아니야! 다 같이 살살 하자.': '¡No! Hagámoslo suavecito, todos juntos.',
   '좋아! 하나, 둘…': '¡Bien! Uno, dos...',
   '셋!': '¡Tres!',
-  '태양의 돌이 다시 반짝!\n공룡 나라의 난로가 켜졌어요!': '¡La Piedra del Sol brilla otra vez!\n¡Vuelve el calor al País de los Dinos!',
+  '태양의 돌이 다시 반짝!\n잠자던 세 힘이 깨어나요!': '¡La Piedra del Sol brilla otra vez!\n¡Los tres poderes dormidos despiertan!',
+  '해님의 힘이 깨어나\n구름 사이로 햇살이 비쳐요!': '¡Despierta el poder del Sol\ny la luz brilla entre las nubes!',
+  '나뭇잎의 힘이 깨어나\n눈 사이로 꽃이 활짝 피어요!': '¡Despierta el poder de la Hoja\ny se abren flores entre la nieve!',
+  '바람의 힘이 깨어나\n눈구름을 멀리멀리 날려 보내요!': '¡Despierta el poder del Viento\ny se lleva muy lejos las nubes de nieve!',
   '모든 섬에 눈이 그쳤어요.\n이제 어디나 따뜻해요!': 'Dejó de nevar en todas las islas.\n¡Ahora hace calor en todas partes!',
   '와, 따뜻하다! 이제 안 추워!': '¡Qué calorcito! ¡Se acabó el frío!',
   '그런데 우리 중에 누가 제일 세?': 'Y... ¿quién es el más fuerte de los tres?',

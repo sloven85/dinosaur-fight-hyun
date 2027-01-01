@@ -1,8 +1,9 @@
 /** 스토리 대본의 영어. 어린이가 소리 내어 읽기 쉽게 짧은 문장과 쉬운 낱말만 쓴다. */
 export const STORY_EN: Readonly<Record<string, string>> = {
   // 처음 이야기
-  '반짝반짝 태양의 돌은\n공룡 나라의 난로예요.': 'The shiny Sun Stone\nkeeps Dino Land warm.',
-  '정글 섬도, 사막 섬도, 바닷가 섬도\n모두 따뜻하게 해 줘요.': 'It warms the jungle, the desert,\nthe beach and every other island.',
+  '반짝반짝 태양의 돌은\n공룡 나라를 지키는 보물이에요.': 'The shiny Sun Stone is a treasure\nthat protects Dino Land.',
+  '돌 속에는 해님, 나뭇잎, 바람,\n세 가지 힘이 들어 있어요.': 'Inside it are three powers:\nthe Sun, the Leaf and the Wind.',
+  '그 힘으로 섬마다 햇살이 비치고\n꽃이 피고, 바람이 불어요.': 'They bring sunshine, flowers and a breeze\nto every island.',
   '내가 제일 세! 비켜!': 'I am the strongest! Move!',
   '밀지 마!': 'Don\'t push me!',
   '어, 어어…?': 'Oh... oh no...!',
@@ -10,7 +11,7 @@ export const STORY_EN: Readonly<Record<string, string>> = {
   '어? 돌이 부들부들 떨려!': 'Huh? The stone is shaking!',
   '펑! 햇빛이 터지면서\n돌이 세 조각으로 깨졌어요!': 'Bang! The light burst out,\nand the stone broke into three pieces!',
   '조각은 별똥별처럼 날아가서\n다른 섬까지 멀리멀리 떨어졌어요.': 'The pieces flew like shooting stars\nand fell far, far away.',
-  '난로가 꺼져서 섬마다 눈이 와요.\n더운 사막 섬에도요!': 'Now it is snowing on every island.\nEven in the hot desert!',
+  '세 힘이 모두 잠들어서\n섬마다 눈이 와요. 더운 사막 섬에도요!': 'All three powers fell asleep, so it is snowing\non every island. Even in the hot desert!',
   '으, 추워! 조각 세 개를 모두 모아야\n다시 따뜻해져요.': 'Brr, so cold! They must find all three pieces\nto make it warm again.',
 
   // 티라노
@@ -157,7 +158,10 @@ export const STORY_EN: Readonly<Record<string, string>> = {
   '아니야! 다 같이 살살 하자.': 'No! Let\'s do it gently, all together.',
   '좋아! 하나, 둘…': 'Okay! One, two...',
   '셋!': 'Three!',
-  '태양의 돌이 다시 반짝!\n공룡 나라의 난로가 켜졌어요!': 'The Sun Stone is shining again!\nDino Land is getting warm!',
+  '태양의 돌이 다시 반짝!\n잠자던 세 힘이 깨어나요!': 'The Sun Stone is shining again!\nThe three sleeping powers are waking up!',
+  '해님의 힘이 깨어나\n구름 사이로 햇살이 비쳐요!': 'The power of the Sun wakes up,\nand sunlight shines through the clouds!',
+  '나뭇잎의 힘이 깨어나\n눈 사이로 꽃이 활짝 피어요!': 'The power of the Leaf wakes up,\nand flowers bloom in the snow!',
+  '바람의 힘이 깨어나\n눈구름을 멀리멀리 날려 보내요!': 'The power of the Wind wakes up\nand blows the snow clouds far, far away!',
   '모든 섬에 눈이 그쳤어요.\n이제 어디나 따뜻해요!': 'The snow stopped on every island.\nNow it is warm everywhere!',
   '와, 따뜻하다! 이제 안 추워!': 'Yay, so warm! No more cold!',
   '그런데 우리 중에 누가 제일 세?': 'So... who is the strongest of us three?',

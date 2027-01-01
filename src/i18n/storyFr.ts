@@ -1,8 +1,9 @@
 /** 스토리 대본의 프랑스어. 어린이가 소리 내어 읽기 쉽게 짧은 문장과 쉬운 낱말만 쓴다. */
 export const STORY_FR: Readonly<Record<string, string>> = {
   // 처음 이야기
-  '반짝반짝 태양의 돌은\n공룡 나라의 난로예요.': 'La brillante Pierre du Soleil\nréchauffe le Pays des Dinos.',
-  '정글 섬도, 사막 섬도, 바닷가 섬도\n모두 따뜻하게 해 줘요.': 'Elle réchauffe la jungle, le désert,\nla plage et toutes les autres îles.',
+  '반짝반짝 태양의 돌은\n공룡 나라를 지키는 보물이에요.': 'La brillante Pierre du Soleil est un trésor\nqui protège le Pays des Dinos.',
+  '돌 속에는 해님, 나뭇잎, 바람,\n세 가지 힘이 들어 있어요.': 'Elle renferme trois pouvoirs :\nle Soleil, la Feuille et le Vent.',
+  '그 힘으로 섬마다 햇살이 비치고\n꽃이 피고, 바람이 불어요.': 'Grâce à eux, chaque île a du soleil,\ndes fleurs et une douce brise.',
   '내가 제일 세! 비켜!': 'C\'est moi le plus fort ! Poussez-vous !',
   '밀지 마!': 'Ne me pousse pas !',
   '어, 어어…?': 'Oh... oh non... !',
@@ -10,7 +11,7 @@ export const STORY_FR: Readonly<Record<string, string>> = {
   '어? 돌이 부들부들 떨려!': 'Hein ? La pierre tremble !',
   '펑! 햇빛이 터지면서\n돌이 세 조각으로 깨졌어요!': 'Boum ! Toute la lumière est sortie,\net la pierre s\'est cassée en trois !',
   '조각은 별똥별처럼 날아가서\n다른 섬까지 멀리멀리 떨어졌어요.': 'Comme des étoiles filantes, les morceaux\nsont tombés très, très loin.',
-  '난로가 꺼져서 섬마다 눈이 와요.\n더운 사막 섬에도요!': 'Maintenant, il neige sur toutes les îles.\nMême dans le désert !',
+  '세 힘이 모두 잠들어서\n섬마다 눈이 와요. 더운 사막 섬에도요!': 'Les trois pouvoirs se sont endormis. Il neige\nsur toutes les îles. Même dans le désert !',
   '으, 추워! 조각 세 개를 모두 모아야\n다시 따뜻해져요.': 'Brr, quel froid ! Il faut les trois morceaux\npour que la chaleur revienne.',
 
   // 티라노
@@ -157,7 +158,10 @@ export const STORY_FR: Readonly<Record<string, string>> = {
   '아니야! 다 같이 살살 하자.': 'Non ! Tout doucement, tous ensemble.',
   '좋아! 하나, 둘…': 'D\'accord ! Un, deux...',
   '셋!': 'Trois !',
-  '태양의 돌이 다시 반짝!\n공룡 나라의 난로가 켜졌어요!': 'La Pierre du Soleil brille à nouveau !\nIl fait chaud au Pays des Dinos !',
+  '태양의 돌이 다시 반짝!\n잠자던 세 힘이 깨어나요!': 'La Pierre du Soleil brille à nouveau !\nLes trois pouvoirs se réveillent !',
+  '해님의 힘이 깨어나\n구름 사이로 햇살이 비쳐요!': 'Le pouvoir du Soleil se réveille,\net la lumière brille entre les nuages !',
+  '나뭇잎의 힘이 깨어나\n눈 사이로 꽃이 활짝 피어요!': 'Le pouvoir de la Feuille se réveille,\net des fleurs s\'ouvrent dans la neige !',
+  '바람의 힘이 깨어나\n눈구름을 멀리멀리 날려 보내요!': 'Le pouvoir du Vent se réveille\net chasse très loin les nuages de neige !',
   '모든 섬에 눈이 그쳤어요.\n이제 어디나 따뜻해요!': 'Il ne neige plus sur aucune île.\nMaintenant, il fait chaud partout !',
   '와, 따뜻하다! 이제 안 추워!': 'Youpi, il fait chaud ! Fini le froid !',
   '그런데 우리 중에 누가 제일 세?': 'Alors... c\'est qui le plus fort de nous trois ?',
