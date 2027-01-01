@@ -90,6 +90,12 @@ export type RoundPhase = 'intro' | 'fight' | 'roundOver' | 'matchOver';
  * 화면(BattleScene)이 이벤트를 소비해 먼지·별·충격파·진동·소리를 낸다.
  * 이벤트는 보이는 연출 전용이라 전투 수치에 영향을 주지 않는다.
  */
+/** 두 번 때리는 연속기에서 아직 본타가 남았는지. */
+const isOpening = ({ attack: a }: Fighter): boolean => {
+  const hits = a?.move.script?.hits ?? [];
+  return (a?.combo?.length ?? 0) > 1 && hits.length > 1 && !a!.script!.landed.has(hits.length - 1);
+};
+
 export interface MatchEvent {
   hurtAtContact?: Rect;
   boxAtContact?: Rect;
@@ -114,6 +120,8 @@ export interface MatchEvent {
   /** 때린 기술과 연속기 단계, 잇달아 맞힌 횟수(연출 전용). */
   moveId?: string;
   moveName?: string;
+  /** 두 번 때리는 연속기의 첫 타. */
+  opening?: boolean;
   combo?: string;
   streak?: number;
 }
@@ -1005,6 +1013,9 @@ export class Match {
     const near = atX === undefined || (sourceAttackId === attacker.attack?.attackId && (attacker.attack?.combo?.[0] === 'R'
       || Math.abs(defender.x - attacker.x) - attacker.hurtFront - defender.hurtFront < COMBO_SHOT_GAP));
     const combo = near && !held ? attacker.attack?.combo : undefined;
+    // 두 번 때리는 연속기의 첫 타. 둘째 타까지 맞아야 다음 단으로 이어지고 끝내기로 친다.
+    const opening = atX === undefined && !held && isOpening(attacker);
+    const ender = !opening && isFinisher(combo);
     if (attacker.duel && !guarded) {
       const linked = ['hit', 'stun', 'held', 'fallen'].includes(defender.state) || (combo?.length ?? 0) > 1;
       attacker.comboHits = linked && attacker.comboFrames > 0 ? attacker.comboHits + 1 : 1;
@@ -1021,19 +1032,19 @@ export class Match {
     if (attacker.duel) {
       const attack = attacker.attack;
       if (!guarded && !held && attack && atX === undefined && moveKind === 'light') {
-        attack.confirmedAt = attack.frame;
+        if (!opening) attack.confirmedAt = attack.frame;
         if (defender.recovering) {
           attacker.punishFrames = 32;
           hit = { ...hit, hitstun: hit.hitstun + 4 };
         }
       }
-      if (!guarded && combo) attack!.confirmedAt = attack!.frame;
+      if (!guarded && combo && !opening) attack!.confirmedAt = attack!.frame;
       if (attack && (atX === undefined || sourceAttackId === attack.attackId)) attack.contacted = true;
       if (!guarded && attack?.combo?.length === 1 && (held || near)) attack.dealt = (attack.dealt ?? 0) + hit.damage;
       // 붙잡고 넣은 첫 타 직후에 단추를 더 누르면 흔들기·던지기 대신 연속기로 넘어간다.
       if (held && attack?.combo) attack.confirmedAt ??= attack.frame;
       const multi = (attack?.move.script?.hits?.length ?? 0) > 2;
-      const stop = held ? Math.min(hit.hitstop, 5) : guarded ? 3
+      const stop = held ? Math.min(hit.hitstop, 5) : guarded ? 3 : opening ? 4
         : (moveKind === 'light' ? 5 : multi ? 4 : moveKind === 'heavy' ? 8 : 9) + finisherStop(combo);
       hit = { ...hit, hitstop: stop };
     } else if (this.impactTiming) {
@@ -1144,12 +1155,12 @@ export class Match {
           }
         }
       }
-      if (isFinisher(combo)) this.openGap(attacker, defender, direction, hit.knockback);
+      if (ender) this.openGap(attacker, defender, direction, hit.knockback);
       // 다단히트 기술은 한 기술을 '연속 피격 1회'로 센다(왕복 5연타가 보호 무적에 끊기지 않게).
       const attackId = sourceAttackId ?? attacker.attack?.attackId ?? -1;
       if (combo && combo.length > 1) {
         // 이음 타격은 횟수에 넣지 않고, 끝내기 뒤에는 반드시 보호 무적을 준다.
-        if (isFinisher(combo)) {
+        if (ender) {
           // 높이 날아간 상대는 땅에 닿을 때까지 더 때릴 수 없다.
           defender.invulnFrames = Math.max(HIT_INVULN_FRAMES, Math.ceil(defender.airLeft));
           defender.consecutiveHits = 0;
@@ -1217,7 +1228,7 @@ export class Match {
       ...(attacker.duel && !guarded && {
         streak: attacker.comboHits,
         // 날아간 탄은 지금 하는 기술과 다를 수 있다.
-        ...(atX === undefined && { moveId: attacker.attack?.move.id, moveName: attacker.attack?.move.name, combo: attacker.attack?.combo }),
+        ...(atX === undefined && { moveId: attacker.attack?.move.id, moveName: attacker.attack?.move.name, combo: attacker.attack?.combo, ...(isOpening(attacker) && { opening: true }) }),
       }),
     });
   }

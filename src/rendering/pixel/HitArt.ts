@@ -89,6 +89,25 @@ function claws(d: Ink, t: number, z: number, id: string): void {
   }
 }
 
+/** 가위처럼 엇갈리는 발톱 자국. 두 번째 날이 조금 늦게 지나간다. */
+function cross(d: Ink, t: number, z: number): void {
+  for (const s of [1, -1]) for (const o of [-9, 9]) {
+    const u = t * 4.6 - (s < 0 ? 0.35 : 0), L = (o * s > 0 ? 42 : 36) * z;
+    d.blade(curve([-s * L + o * z, -L * 0.74], [o * z + s * 6 * z, -4 * z], [s * L + o * z, L * 0.74]), 11 * z, clamp((t - 0.5) * 2.2), clamp(u), OWN, 0.3);
+  }
+  if (t > 0.18 && t < 0.62) d.star(0, 0, 4, (20 - t * 12) * z, 5 * z, 1, t, (t - 0.25) * 18);
+}
+
+/** 날개가 일으킨 바람. 물결치며 앞으로 밀려간다. */
+function gust(d: Ink, t: number, z: number): void {
+  const move = (t * 62 - 22) * z;
+  for (let i = 0; i < 5; i++) {
+    const y = (i - 2) * 17 * z, L = (88 - Math.abs(i - 2) * 15) * z, from = move - L * 0.55 + (i % 2 ? 10 : 0) * z;
+    d.blade((k) => [from + k * L, y + Math.sin(k * 6 + i * 1.9) * 7 * z], (i % 2 ? 7 : 11) * z, clamp(t * 1.9 - 0.75), clamp(t * 4.5 - i % 2 * 0.25), OWN);
+  }
+  for (let i = 0; i < 2; i++) d.blade(around(move + (18 + i * 17) * z, 0, (38 + i * 6) * z, -0.95, 0.95), (11 - i * 3) * z, clamp(t * 1.5 - 0.9), clamp(t * 5 - i * 0.3), OWN);
+}
+
 /** 튀는 물방울. */
 function drops(d: Ink, t: number, z: number, n: number): void {
   for (let i = 0; i < n; i++) {
@@ -272,6 +291,14 @@ export function drawHit(d: Ink, look: ComboLook, id: string, t: number, z: numbe
       return;
     case 'chop': return chop(d, t, z, floor);
     case 'ward': return ward(d, t, z);
+    case 'cross': return cross(d, t, z);
+    case 'swipe':
+      // 같은 발톱 자국을 눕혀 옆으로 긋는다.
+      d.tilt = -1.3;
+      claws(d, t, z, id);
+      d.tilt = 0;
+      return;
+    case 'gust': return gust(d, t, z);
     case 'push': return bump(d, t, z, id);
     case 'kick': return kick(d, t, z, id);
     case 'sweep': return sweep(d, t, z, floor, id);

@@ -943,8 +943,9 @@ export class Fighter {
       sampleChannel(script, 'xo', f) * run.opponentGap;
     this.x = run.startX + run.startFacing * forward;
     if (hasChannel(script, 'y')) {
-      // 뛰어서 때리던 중에 이은 특수기는 처음 몇 프레임 동안 땅 높이로 돌아온다.
-      const base = this.attack.linked ? run.startY * Math.max(0, 1 - f / 6) : run.startY;
+      // 뛰어서 때리던 중에 이은 특수기와 연속기는 처음 몇 프레임 동안 땅 높이로 돌아온다.
+      const settles = this.attack.linked || (this.attack.combo?.length ?? 0) > 1 && this.attack.combo![0] !== 'R';
+      const base = settles ? run.startY * Math.max(0, 1 - f / 6) : run.startY;
       this.y = Math.min(0, base + sampleChannel(script, 'y', f));
       this.onGround = this.y >= 0;
       this.vy = 0;
