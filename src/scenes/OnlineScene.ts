@@ -10,7 +10,7 @@ import { CharacterSelectScene } from './CharacterSelectScene';
 import { ModeScene } from './ModeScene';
 import { guideKeys } from './guideKeys';
 
-/** 와이파이 대전: 이 화면에 들어온 두 기기가 서로를 찾아 함께 시작한다. */
+/** 온라인 대전: 이 화면에 들어온 두 기기가 서로를 찾아 함께 시작한다. */
 export class OnlineScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'OnlineScene';

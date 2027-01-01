@@ -170,7 +170,7 @@ export class CharacterSelectScene extends BaseScene {
       settings: [
         `난이도 ${settings.cpuDifficulty === 'easy' ? '쉬움' : '보통'}`,
         `도움 ${settings.assist ? '켜짐' : '꺼짐'}`,
-        cpuMode ? '1인 대전' : this.context.net ? '와이파이 대전' : '2인 대전',
+        cpuMode ? '1인 대전' : this.context.net ? '온라인 대전' : '2인 대전',
       ],
       twoPlayer: !cpuMode,
       locked: CHARACTERS.map((character) => this.isLocked(character.id)),

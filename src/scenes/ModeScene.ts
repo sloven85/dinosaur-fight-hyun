@@ -19,7 +19,7 @@ const OPTIONS: ModeOption[] = [
   { id: 'arcade', label: '스토리 모드', hint: '이야기를 따라 싸우고 새 공룡과 경기장을 엽니다' },
   { id: 'cpu', label: '1인 대전', hint: '2P는 컴퓨터가 조종합니다' },
   { id: 'versus', label: '2인 대전', hint: '한 기기에서 두 사람이 겨룹니다' },
-  { id: 'online', label: '와이파이 대전', hint: '두 기기에서 함께 누르면 바로 만나요' },
+  { id: 'online', label: '온라인 대전', hint: '두 기기에서 함께 누르면 바로 만나요' },
 ];
 
 export class ModeScene extends BaseScene {
@@ -71,7 +71,7 @@ export class ModeScene extends BaseScene {
       loader: this.context.assets,
       options: OPTIONS.map((option) => option.label),
       index: this.index,
-      hint: this.context.input.touching && OPTIONS[this.index].id === 'versus' ? '터치 화면에서는 와이파이 대전으로 둘이 할 수 있어요' : OPTIONS[this.index].hint,
+      hint: this.context.input.touching && OPTIONS[this.index].id === 'versus' ? '터치 화면에서는 온라인 대전으로 둘이 할 수 있어요' : OPTIONS[this.index].hint,
       time: this.time,
       guide: guideKeys(this.context)[0],
     });
