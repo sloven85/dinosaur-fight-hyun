@@ -115,8 +115,9 @@ export class TouchPad {
       const el = document.createElement('b');
       el.dataset.a = action;
       el.textContent = tr(label);
-      el.classList.toggle('longer', el.textContent.length > 7); // Especial
-      el.classList.toggle('long', el.textContent.length > 3); // Heavy, Special처럼 긴 말은 작게
+      const size = el.textContent.replace(/[\u3041-\u30ff]/g, '**').length; // 가나는 넓어서 둘로 센다
+      el.classList.toggle('longer', size > 6); // Agarrão, Especial
+      el.classList.toggle('long', size > 3); // Heavy, Special처럼 긴 말은 작게
       this.actions.append(el);
       return { action, el };
     });

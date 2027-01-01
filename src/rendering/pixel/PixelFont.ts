@@ -2,15 +2,19 @@
  * 화면 글꼴 로더.
  *  - 큰 글씨(제목·이름·숫자): Black Han Sans
  *  - 작은 글씨(설명·안내): Do Hyeon
- *  - 두 글꼴에 없는 기호(가운뎃점·화살표 등): Galmuri11
- * 셋 다 SIL Open Font License 1.1 (public/fonts/LICENSE-*).
+ *  - 가나: 큰 글씨 Dela Gothic One, 작은 글씨 RocknRoll One
+ *  - 한자: 큰 글씨 Noto Sans Black, 작은 글씨 Noto Sans Bold (중국어를 고를 때만 받는다)
+ *  - 이 글꼴들에 없는 기호(가운뎃점·화살표 등): Galmuri11
+ * 모두 SIL Open Font License 1.1 (public/fonts/LICENSE-*).
  *
- * 앞의 두 글꼴은 게임에 나오는 글자만 담았다. 새 글자를 쓰면 scripts/build-fonts.py 로 다시 뽑는다
+ * Galmuri11 말고는 게임에 나오는 글자만 담았다. 새 글자를 쓰면 scripts/build-fonts.py 로 다시 뽑는다
  * (빠진 글자는 PixelFont.test.ts 가 잡는다).
  */
 
 export const TITLE_FONT = 'BlackHanSans';
 export const BODY_FONT = 'DoHyeon';
+/** 위 두 글꼴과 짝을 이루는 가나 글꼴. */
+export const KANA_FONT: Record<string, string> = { [TITLE_FONT]: 'DelaGothicOne', [BODY_FONT]: 'RocknRollOne' };
 
 export interface TextFace {
   family: string;
@@ -23,6 +27,8 @@ export interface TextFace {
 export const PIXEL_FONT_FILES: ReadonlyArray<{ family: string; file: string }> = [
   { family: TITLE_FONT, file: 'fonts/BlackHanSans.woff2' },
   { family: BODY_FONT, file: 'fonts/DoHyeon.woff2' },
+  { family: KANA_FONT[TITLE_FONT], file: 'fonts/DelaGothicOne.woff2' },
+  { family: KANA_FONT[BODY_FONT], file: 'fonts/RocknRollOne.woff2' },
   { family: 'Galmuri11', file: 'fonts/Galmuri11.woff2' },
 ];
 
@@ -33,6 +39,32 @@ export const TITLE_FROM = 14;
 export function faceFor(size: number, body = false): TextFace {
   if (size >= TITLE_FROM && !body) return { family: TITLE_FONT, px: size * 1.15, advance: size };
   return { family: BODY_FONT, px: size + 2.5, advance: size };
+}
+
+/** 중국어의 한자 글꼴. 크기가 커서 그 언어를 쓸 때만 받는다. */
+export const HAN_FONTS: Record<string, { title: string; body: string }> = {
+  zh: { title: 'NotoSansSC-Black', body: 'NotoSansSC-Bold' },
+  tw: { title: 'NotoSansTC-Black', body: 'NotoSansTC-Bold' },
+};
+const asked = new Set<string>();
+
+/** 이 언어의 한자 글꼴 이름. 처음 부르면 받기 시작하고, 다 받으면 done을 부른다. */
+export function hanFont(family: string, language: string, done: () => void): string | null {
+  const pair = HAN_FONTS[language];
+  if (!pair) return null;
+  if (!asked.has(language) && typeof FontFace !== 'undefined') {
+    asked.add(language);
+    void Promise.all([pair.title, pair.body].map((name) => loadFont(name, `fonts/${name}.woff2`))).then(done, () => undefined);
+  }
+  return family === TITLE_FONT ? pair.title : pair.body;
+}
+
+async function loadFont(family: string, file: string): Promise<void> {
+  const base = (import.meta.env as Record<string, string | undefined>).BASE_URL ?? '/';
+  const face = new FontFace(family, `url("${base}${file}")`, { display: 'block' }) as unknown as FontFaceLike;
+  const loaded = await face.load();
+  // @ts-expect-error FontFace.load() 의 반환형은 환경마다 다르다(전부 글꼴 객체).
+  document.fonts.add(loaded);
 }
 
 type FontFaceLike = { load(): Promise<unknown> };
@@ -50,14 +82,8 @@ export async function ensurePixelFonts(): Promise<boolean> {
   if (typeof document === 'undefined' || typeof FontFace === 'undefined' || !document.fonts) {
     return false;
   }
-  const base = (import.meta.env as Record<string, string | undefined>).BASE_URL ?? '/';
   try {
-    await Promise.all(PIXEL_FONT_FILES.map(async ({ family, file }) => {
-      const face = new FontFace(family, `url("${base}${file}")`, { display: 'block' }) as unknown as FontFaceLike;
-      const loaded = await face.load();
-      // @ts-expect-error FontFace.load() 의 반환형은 환경마다 다르다(전부 글꼴 객체).
-      document.fonts.add(loaded);
-    }));
+    await Promise.all(PIXEL_FONT_FILES.map(({ family, file }) => loadFont(family, file)));
     await document.fonts.ready;
     applied = true;
     return true;

@@ -95,7 +95,7 @@ export const EN: Readonly<Record<string, string>> = {
   // --- 도감 ---
   '소개': 'About', '살던 곳': 'Home', '크기': 'Size', '게임에서': 'Game',
   '이름 뜻': 'Name', '먹이': 'Food', '살던 때': 'When', '알고 있나요?': 'Did you know?',
-  '지금의 {0}': '{0} (today)', '우리나라': 'Korea', '이야기': 'Story', '주인공': 'Main hero', '{0}에서 만나요': 'Meet them in: {0}',
+  '지금의 {0}': '{0} (today)', '우리나라': 'USA·UK', '이야기': 'Story', '주인공': 'Main hero', '{0}에서 만나요': 'Meet them in: {0}',
   '빨간 점은 뼈가 발견된 곳이에요.\n공룡이 살던 때는 땅 모양이 지금과 달랐어요.': 'Red dots show where bones were found.\nThe land looked different back then.',
   '노란 그림은 키 120cm 어린이': 'Yellow: a child 120 cm tall',
   '기술과 울음소리는 상상해서 만들었어요.\n진짜 공룡의 소리는 아무도 몰라요.': 'The moves and roars are made up.\nNobody knows how real dinos sounded.',

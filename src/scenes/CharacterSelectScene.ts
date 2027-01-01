@@ -28,7 +28,7 @@ interface PlayerPick {
 const RANDOM = CHARACTERS.length;
 
 /** 진행자가 이름 하나를 부르는 시간(초). 둘이 한꺼번에 골라도 차례로 부른다. */
-const CALL_SECONDS = { ko: 1.3, en: 1.8, es: 1.6 };
+const CALL_SECONDS = { ko: 1.3, en: 1.8, es: 1.6, pt: 1.6, de: 1.7, fr: 1.6, ja: 1.6, zh: 1.6 };
 
 /** 공룡 고르기. 아래 얼굴 줄에서 고르면 위에 크게 마주 선다. */
 export class CharacterSelectScene extends BaseScene {
