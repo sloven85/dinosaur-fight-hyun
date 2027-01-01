@@ -1,3 +1,5 @@
+import { tr } from '../i18n';
+
 export interface AskField { label: string; value: string; max: number }
 
 /**
@@ -11,19 +13,19 @@ export class AskForm {
   constructor(heading: string, fields: readonly AskField[], ok: string, onOk: (values: string[]) => void, onCancel: () => void, focus: boolean) {
     this.root.className = 'ask';
     const title = document.createElement('strong');
-    title.textContent = heading;
+    title.textContent = tr(heading);
     this.root.append(title);
     this.inputs = fields.map((field) => {
       const label = document.createElement('label'), input = document.createElement('input');
-      label.textContent = field.label;
+      label.textContent = tr(field.label);
       Object.assign(input, { type: 'text', value: field.value, maxLength: field.max, autocomplete: 'off', spellcheck: false, enterKeyHint: 'done' });
       label.append(input);
       this.root.append(label);
       return input;
     });
     const row = document.createElement('div'), yes = document.createElement('button'), no = document.createElement('button');
-    yes.textContent = ok;
-    no.textContent = '뒤로';
+    yes.textContent = tr(ok);
+    no.textContent = tr('뒤로');
     no.type = 'button';
     no.onclick = onCancel;
     row.append(no, yes);

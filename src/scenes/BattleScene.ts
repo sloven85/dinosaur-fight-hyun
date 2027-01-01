@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import { DEX } from '../data/dex';
 import { RIVALS } from '../data/skins';
 import { FeatTally } from '../combat/FeatTally';
@@ -24,7 +25,7 @@ import { drawNameTag } from '../rendering/pixel/NetMarks';
 import { ComboShow } from '../rendering/pixel/ComboShow';
 import { drawShot } from '../rendering/pixel/ShotArt';
 import { ImpactDots } from '../rendering/pixel/ImpactDots';
-import { DOT, DOT_K_BATTLE, DOT_K_UI, box, inDotScale, title } from '../rendering/pixel/PixelStyle';
+import { DOT, DOT_K_BATTLE, DOT_K_UI, box, dotTextWidth, fitSize, inDotScale, title } from '../rendering/pixel/PixelStyle';
 
 /** 라운드 시작에서 '파이트!'가 나오는 때(프레임). 앞의 '라운드 원!'이 끝난 다음이다. */
 const FIGHT_CALL = 60;
@@ -481,7 +482,9 @@ export class BattleScene extends BaseScene {
     g.rotate(fromLeft ? 0.08 : -0.08);
     // 기술 이름은 다른 전투 글자와 같은 글씨로, 띠 위에 똑바로 쓴다.
     inDotScale(g, DOT_K_UI, () => {
-      title(g, fighter.attack?.move.name ?? '', (px + (fromLeft ? 220 : -220)) / DOT_K_UI, 0, 34, DOT.white, { align: 'center', rim: 3 });
+      const name = fighter.attack?.move.name ?? '', max = 270;
+      const half = dotTextWidth(name, fitSize(name, 34, max)) / 2, off = Math.max(110, 6 + half); // 긴 이름은 초상을 가리지 않게 더 비켜 쓴다
+      title(g, name, px / DOT_K_UI + (fromLeft ? off : -off), 0, 34, DOT.white, { align: 'center', rim: 3, max });
     });
     g.restore();
   }
@@ -620,7 +623,7 @@ export class BattleScene extends BaseScene {
   // --- HUD ---
 
   private winWords(player: 0 | 1): string {
-    return `${this.context.net?.nameOf(player) ?? `${player + 1}P`} 승리`;
+    return tr('{0} 승리', this.context.net?.nameOf(player) ?? `${player + 1}P`);
   }
 
   private renderHud(g: CanvasRenderingContext2D, width: number): void {
@@ -652,7 +655,7 @@ export class BattleScene extends BaseScene {
     const { phase, phaseFrames } = this.match;
     if (phase === 'intro') {
       const fight = phaseFrames >= FIGHT_CALL;
-      drawPixelCallout(g, width, height, fight ? '파이트!' : `라운드 ${this.match.roundNumber}`, fight ? DOT.p1 : DOT.gold);
+      drawPixelCallout(g, width, height, fight ? '파이트!' : tr('라운드 {0}', this.match.roundNumber), fight ? DOT.p1 : DOT.gold);
       return;
     }
     if (phase === 'matchOver') {

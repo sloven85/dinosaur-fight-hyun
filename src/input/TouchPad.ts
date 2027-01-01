@@ -1,3 +1,4 @@
+import { language, tr } from '../i18n';
 import type { Action } from './actions';
 import type { InputManager } from './InputManager';
 
@@ -74,10 +75,10 @@ export class TouchPad {
     this.actions.className = 'touch-actions';
     this.pauseButton.className = 'touch-small touch-pause';
     this.pauseButton.innerHTML = PAUSE_ICON;
-    this.pauseButton.setAttribute('aria-label', '일시정지');
+    this.pauseButton.setAttribute('aria-label', tr('일시정지'));
     this.fullButton.className = 'touch-small touch-full';
     this.fullButton.innerHTML = FULLSCREEN_ICON;
-    this.fullButton.setAttribute('aria-label', '전체화면');
+    this.fullButton.setAttribute('aria-label', tr('전체화면'));
     this.root.append(this.stick, this.actions, this.pauseButton, this.fullButton);
     document.body.append(this.root);
 
@@ -87,7 +88,7 @@ export class TouchPad {
 
   /** 매 프레임 지금 화면에 맞는 버튼으로 맞춘다. */
   sync(view: TouchView): void {
-    const key = `${view.fighting}|${view.buttons.join()}`;
+    const key = `${language()}|${view.fighting}|${view.buttons.join()}`;
     if (key !== this.key) {
       this.key = key;
       // 버튼이 바뀌면 누르고 있던 손가락은 놓은 것으로 친다(강공격이 '뒤로'가 되지 않게).
@@ -113,7 +114,8 @@ export class TouchPad {
     this.caps = view.buttons.map(([action, label]) => {
       const el = document.createElement('b');
       el.dataset.a = action;
-      el.textContent = label;
+      el.textContent = tr(label);
+      el.classList.toggle('long', el.textContent.length > 3); // Heavy, Special처럼 긴 말은 작게
       this.actions.append(el);
       return { action, el };
     });

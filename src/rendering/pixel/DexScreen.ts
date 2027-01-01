@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import { TRAITS } from '../../combat/traits';
 import { GRABS } from '../../combat/grabs';
 import { CHARACTERS, getMove, getStage } from '../../data';
@@ -83,12 +84,12 @@ function tabs(c: CanvasRenderingContext2D, page: number, time: number): void {
   DEX_PAGES.forEach((label, i) => {
     const w = 70, x = LEFT + 4 + i * 77;
     slab(c, x, 10, w, 22, i === page ? DOT.gold : DOT.shade);
-    textCenter(c, label, x + w / 2 + 3, 21, { size: 14, color: i === page ? DOT.ink : DOT.dim });
+    textCenter(c, label, x + w / 2 + 3, 21, { size: 14, color: i === page ? DOT.ink : DOT.dim, max: 58 });
   });
 }
 
 function about(c: CanvasRenderingContext2D, dex: DexEntry): void {
-  ([['이름 뜻', dex.meaning], ['먹이', dex.food], ['살던 곳', `지금의 ${dex.place}`], ['살던 때', dex.era]] as const).forEach(([label, value], i) => {
+  ([['이름 뜻', dex.meaning], ['먹이', dex.food], ['살던 곳', tr('지금의 {0}', dex.place)], ['살던 때', dex.era]] as const).forEach(([label, value], i) => {
     text(c, label, LEFT, 46 + i * 19, { size: 12, color: DOT.gold });
     text(c, value, LEFT + 54, 45 + i * 19, { size: 14 });
   });
@@ -103,7 +104,7 @@ function where(c: CanvasRenderingContext2D, dex: DexEntry, time: number): void {
   const top = 88, pin = (x: number, y: number, ink: string): void => {
     box(c, x - 3, y - 3, 7, 7, DOT.ink); box(c, x - 2, y - 2, 5, 5, ink); box(c, x - 1, y - 2, 2, 2, DOT.white);
   };
-  title(c, `지금의 ${dex.place}`, LEFT, 54, 20, DOT.white, { rim: 0 });
+  title(c, tr('지금의 {0}', dex.place), LEFT, 54, 20, DOT.white, { rim: 0 });
   text(c, dex.land, LEFT, 71, { size: 13, color: DOT.gold });
   box(c, LEFT - 2, top - 2, WORLD.width + 4, WORLD.height + 4, DOT.ink);
   box(c, LEFT, top, WORLD.width, WORLD.height, '#1f5c8c');
@@ -196,7 +197,7 @@ function storyPlace(id: string): string {
   const route = ROUTES.find((one) => one.hero === id);
   if (route) return '주인공';
   const fight = ROUTES.flatMap((one) => one.fights).find((one) => one.rival === id);
-  return fight ? `${getStage(fight.stage).name}에서 만나요` : '';
+  return fight ? tr('{0}에서 만나요', getStage(fight.stage).name) : '';
 }
 
 function inGame(c: CanvasRenderingContext2D, id: string): void {
@@ -206,8 +207,8 @@ function inGame(c: CanvasRenderingContext2D, id: string): void {
   textCenter(c, trait.tag, LEFT + w / 2 + 3, 56, { size: 16, color: '#ffffff' });
   ([['약공격', trait.light], ['강공격', getMove(one.moves.heavy).name], ['특수기', getMove(one.moves.special).name], ['잡기', GRABS[id].name], ['이야기', storyPlace(id)]] as const)
     .forEach(([label, value], i) => {
-      text(c, label, LEFT, 84 + i * 22, { size: 12, color: DOT.gold });
-      text(c, value, LEFT + 60, 83 + i * 22, { size: 14 });
+      text(c, label, LEFT, 84 + i * 22, { size: 12, color: DOT.gold, max: 54 });
+      text(c, value, LEFT + 60, 83 + i * 22, { size: 14, max: 250 });
     });
   textLines(c, '기술과 울음소리는 상상해서 만들었어요.\n진짜 공룡의 소리는 아무도 몰라요.', LEFT, 206, { size: 11, color: DOT.dim }, 5);
 }

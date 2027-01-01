@@ -4,6 +4,7 @@
  * 좌표는 640×360 아트 px이고 화면에는 3배(1920×1080)로 그려진다.
  * 테두리 상자 대신 비스듬한 띠와 글씨 크기로 고른 것을 보여 준다. 키 안내는 키보드에 놓인 자리대로 그린다.
  */
+import { tr } from '../../i18n';
 import { SHORT_NAMES } from '../../data/story';
 import { SKINS, SKIN_GOALS, resolveLooks, type Look, type SkinId } from '../../data/skins';
 import { CHARACTERS, getMove, getStage } from '../../data';
@@ -42,8 +43,8 @@ export function board(g: CanvasRenderingContext2D, loader: AssetLoader, name: Ui
 
 /** 판 폭에 맞춰 글자를 자른다(말줄임 없이 마지막 글자만 제거 — 글자 겹침 방지). */
 export function clipText(value: string, size: number, maxWidth: number): string {
-  if (dotTextWidth(value, size) <= maxWidth) return value;
-  let out = value;
+  let out = tr(value);
+  if (dotTextWidth(out, size) <= maxWidth) return out;
   while (out.length > 1 && dotTextWidth(`${out}…`, size) > maxWidth) out = out.slice(0, -1);
   return `${out}…`;
 }
@@ -146,7 +147,7 @@ export function drawTitleScreen(g: CanvasRenderingContext2D, view: TitleView): v
     if (since > 0 && since < 0.08) box(c, 0, 0, W, H, 'rgba(255, 246, 220, 0.5)');
     // 제목이 떨어진 뒤 천천히 깜빡인다.
     if (since > 0.3 && since % 1.2 < 0.85) title(c, '아무거나 눌러서 시작!', W / 2, 327, 19, DOT.white, { align: 'center', rim: 3 });
-    text(c, `1P ${view.p1}  ·  2P ${view.p2}  ·  ${view.sound}`, 12, 346, { size: 9, color: DOT.dim });
+    text(c, `1P ${tr(view.p1)}  ·  2P ${tr(view.p2)}  ·  ${tr(view.sound)}`, 12, 346, { size: 9, color: DOT.dim });
     text(c, clipText(view.padHint, 9, 330), W - 12, 346, { size: 9, color: DOT.dim, align: 'right' });
   });
 }
@@ -274,7 +275,7 @@ export function menuKeys(c: CanvasRenderingContext2D, keys: GuideKeys | undefine
   if (!keys) return 0;
   if (!keys.pad) return drawMenuKeys(c, keys.binding, words, x, y);
   const at = { confirm: '아래', cancel: '오른쪽', special: '위' };
-  const line = words.map(([action, word]) => `${at[action]} ${word}`).join('   '), w = dotTextWidth(line, 11);
+  const line = words.map(([action, word]) => `${tr(at[action])} ${tr(word)}`).join('   '), w = dotTextWidth(line, 11);
   // 오른쪽 사람 것은 화면 끝에 맞춘다.
   text(c, line, x > W / 2 ? W - 14 - w : x, y + 12, { size: 11, color: DOT.dim });
   return w;
@@ -282,7 +283,7 @@ export function menuKeys(c: CanvasRenderingContext2D, keys: GuideKeys | undefine
 
 /** 아주 단순한 도트 줄바꿈(공백 기준). */
 export function wrap(value: string, size: number, maxWidth: number): string {
-  const words = value.split(' ');
+  const words = tr(value).split(' ');
   const lines: string[] = [];
   let line = '';
   for (const word of words) {
@@ -345,7 +346,7 @@ export const FACE_INKS: Record<string, string> = {
 export function selectSettingsChip(settings: readonly string[], twoPlayer: boolean): string {
   const difficulty = settings[0] ?? '난이도 보통';
   const assist = settings[1] ?? '도움 꺼짐';
-  return twoPlayer ? `${settings[2] ?? '2인 대전'} · 난이도·도움 미적용` : `${difficulty} · ${assist}`;
+  return twoPlayer ? `${tr(settings[2] ?? '2인 대전')} · ${tr('난이도·도움 미적용')}` : `${tr(difficulty)} · ${tr(assist)}`;
 }
 
 export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView): void {
@@ -439,7 +440,7 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
     else if (!pick) textCenter(c, '아무 공룡이나 고릅니다', W / 2, 338, { size: 12, color: DOT.white });
     else {
       textCenter(c, clipText(pick.description, 12, view.guides[1]?.pad ? 230 : 320), W / 2, 331, { size: 12, color: DOT.white });
-      textCenter(c, `특수기 · ${getMove(pick.moves.special).name}`, W / 2, 348, { size: 11, color: DOT.gold });
+      textCenter(c, tr('특수기 · {0}', getMove(pick.moves.special).name), W / 2, 348, { size: 11, color: DOT.gold });
     }
   });
 }
@@ -477,7 +478,7 @@ export function drawSkinNews(g: CanvasRenderingContext2D, news: { characterId: s
     slab(c, W / 2 - 122, 76, 244, 30, DOT.ink);
     slab(c, W / 2 - 119, 79, 238, 24, DOT.p1);
     if ('ramp' in skin) { box(c, W / 2 - 99, 82, 18, 18, DOT.ink); box(c, W / 2 - 98, 83, 16, 16, skin.ramp[2]); box(c, W / 2 - 98, 83, 16, 5, skin.ramp[3]); }
-    textCenter(c, `${who} 새 색이 열렸어요! ${skin.name}`, W / 2 + 12, 91, { size: 13, color: DOT.white });
+    textCenter(c, tr('{0} 새 색이 열렸어요! {1}', who, skin.name), W / 2 + 12, 91, { size: 13, color: DOT.white });
   });
 }
 
@@ -550,16 +551,16 @@ export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): v
     box(c, rx - 3, 9, 90, 46, random ? DOT.gold : DOT.shade);
     box(c, rx, 12, 84, 40, DOT.deep);
     title(c, '?', rx + 17, 32, 28, DOT.gold, { align: 'center', two: DOT.goldDark });
-    title(c, '랜덤', rx + 54, 32, 19, DOT.white, { align: 'center', rim: 0 });
+    title(c, '랜덤', rx + 54, 32, 19, DOT.white, { align: 'center', rim: 0, max: 50 });
     slab(c, -20, 16, 210, 28, DOT.ink);
-    title(c, '경기장 고르기', 18, 30, 19, DOT.white, { rim: 0 });
+    title(c, '경기장 고르기', 18, 30, 19, DOT.white, { rim: 0, max: 166 });
     const nameW = dotTextWidth(name, 38) + 70;
     slab(c, -20, 206, nameW + 20, 50, DOT.ink);
     slab(c, nameW + 5, 206, 7, 50, DOT.gold);
     title(c, name, 26, 231, 38, picked.locked ? DOT.dim : DOT.gold, { rim: 0, two: picked.locked ? undefined : DOT.goldDark });
     if (picked.locked) {
       drawLock(c, nameW + 40, 230);
-      text(c, secret ? '숨은 경기장! 스토리 모드 엔딩을 보면 열려요' : '스토리 모드에서 이 경기장 상대를 이기면 열려요', nameW + 62, 226, { size: 13, color: DOT.white });
+      text(c, secret ? '숨은 경기장! 스토리 모드 엔딩을 보면 열려요' : '스토리 모드에서 이 경기장 상대를 이기면 열려요', nameW + 62, 226, { size: 13, color: DOT.white, max: W - nameW - 70 });
     }
 
     box(c, 0, 268, W, H - 268, DOT.ink);
@@ -623,8 +624,8 @@ export function drawVsScreen(g: CanvasRenderingContext2D, view: VsView): void {
 
     box(c, 0, 304, W, H - 304, 'rgba(18, 13, 28, 0.86)');
     const off = Math.round(slide * slide * 280);
-    title(c, view.p1.name, 16 - off, 322, 24, DOT.white, { two: '#ff9a8a' });
-    title(c, view.p2.name, W - 16 + off, 322, 24, DOT.white, { align: 'right', two: '#9ad0ff' });
+    title(c, view.p1.name, 16 - off, 322, 24, DOT.white, { two: '#ff9a8a', max: 236 });
+    title(c, view.p2.name, W - 16 + off, 322, 24, DOT.white, { align: 'right', two: '#9ad0ff', max: 236 });
     textCenter(c, '막는 중에 잡기를 누르면 밀쳐내요', W / 2, 344, { size: 11, color: DOT.gold });
     textCenter(c, clipText(view.status, 11, 200), W / 2, 318, { size: 11, color: DOT.dim });
   });
@@ -683,7 +684,7 @@ export function drawResultScreen(g: CanvasRenderingContext2D, view: ResultView):
     box(c, 0, 0, W, H, 'rgba(18, 13, 28, 0.58)');
     box(c, 0, RESULT_DOCK_TOP, W, H - RESULT_DOCK_TOP, DOT.ink);
     const color = view.winner === 0 ? DOT.p1 : view.winner === 1 ? DOT.p2 : DOT.stone;
-    const head = view.headline ?? (view.winner === null ? '무승부' : `${view.winner + 1}P 승리`);
+    const head = view.headline ?? (view.winner === null ? '무승부' : tr('{0} 승리', `${view.winner + 1}P`));
     slab(c, -40, 14, W + 80, 54, 'rgba(18, 13, 28, 0.8)', 0);
     box(c, 0, 66, W, 4, color);
     title(c, head, W / 2, 41, 42, DOT.white, { align: 'center', two: view.winner === null ? DOT.dim : color, rim: 3 });

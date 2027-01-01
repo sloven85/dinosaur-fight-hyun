@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { GameContext } from '../core/GameContext';
 import type { TouchButton } from '../input/TouchPad';
 import { BaseScene } from './BaseScene';
@@ -32,7 +33,7 @@ export class TitleScene extends BaseScene {
       padHint: input.touching ? '' : input.padBlocked
         ? '브라우저가 패드를 막았습니다 · 게임 주소를 새 탭에서 열어 주세요'
         : seen === 0 ? '패드: 아직 안 보임 · 패드 버튼을 한 번 눌러 주세요'
-                  : `패드 ${seen}개 보임 · 아래쪽 얼굴 버튼으로 참가`,
+                  : tr('패드 {0}개 보임 · 아래쪽 얼굴 버튼으로 참가', seen),
       p1: input.touching ? '화면 버튼' : padLabel(input.padIndex(0)),
       p2: padLabel(input.padIndex(1)),
       sound: this.soundLabel(),
