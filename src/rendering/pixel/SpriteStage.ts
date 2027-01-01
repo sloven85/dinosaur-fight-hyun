@@ -17,7 +17,6 @@ import { flightPose, grabPose } from './GrabMotion';
 import { drawCrestFlare, showFor } from './Showcase';
 import { uniqueTips } from './UniqueTips';
 import { inkAt, projectileInk, shotNames, type Mask } from './InkCollision';
-import type { World } from './Weather';
 import { dotSprites } from './DotSprites';
 import { renderDotBackdrop } from './PixelStageFallback';
 
@@ -322,7 +321,7 @@ export class SpriteStage {
   private poseStep = 0;
   private readonly background: PixelBackground;
   /** 이야기에서 눈이 오던 판이면 싸울 때도 눈을 내린다. */
-  snow: World | null = null;
+  snow = false;
   private round = 0;
   /** 동종 미러 경기인가 — 이때만 발밑 링·머리 마커를 그린다(판정·타점은 건드리지 않는다). */
   private mirror = false;

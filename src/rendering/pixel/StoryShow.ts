@@ -6,7 +6,7 @@ import type { AssetLoader } from '../AssetLoader';
 import { dotSprites, drawFace } from './DotSprites';
 import { drawKeyHint, type GuideKeys } from './KeyGuide';
 import { board, fallbackBackdrop, type ResultBackdrop } from './PixelScreens';
-import { drawChill, drawIslePowers, drawMeadow, drawSnowfall, drawSunbeams, type World } from './Weather';
+import { drawBreeze, drawChill, drawIslePowers, drawMeadow, drawSnowfall, drawSunbeams, type World } from './Weather';
 import { DOT, DOT_K_UI, box, dotTextWidth, linePieces, inDotGrid, outline, panel, text, textCenter } from './PixelStyle';
 
 const W = 640;
@@ -84,17 +84,17 @@ export interface StoryView {
   /** 취소를 누르고 있는 정도 0~1. */
   skip: number;
   background: ResultBackdrop;
-  /** 이 장면이 시작될 때 이미 깨어나 있던 돌의 힘(해님·나뭇잎·바람). */
-  awake: World;
   guides: readonly GuideKeys[];
 }
 
 /** index번째 박자의 세계. 깨어나는 박자에서는 힘이 서서히 퍼진다. */
-export function worldAt(script: StoryScript, index: number, beatTime: number, awake: World): World {
-  const levels: [number, number, number] = [awake[0], awake[1], awake[2]];
-  for (const beat of script.beats.slice(0, index)) if (beat.wake !== undefined) levels[beat.wake] = 1;
-  const now = script.beats[index];
-  if (now.wake !== undefined) levels[now.wake] = Math.min(1, beatTime / moveSeconds(now));
+export function worldAt(script: StoryScript, index: number, beatTime: number): World {
+  const start = script.whole ? 1 : 0;
+  let levels: [number, number, number] = [start, start, start];
+  script.beats.slice(0, index + 1).forEach((beat, i) => {
+    if (beat.sleep) levels = [0, 0, 0];
+    if (beat.wake !== undefined) levels[beat.wake] = i < index ? 1 : Math.min(1, beatTime / moveSeconds(beat));
+  });
   return levels;
 }
 
@@ -103,9 +103,7 @@ export function drawStoryScreen(g: CanvasRenderingContext2D, view: StoryView): v
   const beat = script.beats[index];
   const from = stateAfter(script, index), to = stateAfter(script, index + 1);
   const t = Math.min(1, beatTime / moveSeconds(beat));
-  const world = worldAt(script, index, beatTime, view.awake);
-  // 화산과 동굴은 본래 춥지 않아 바깥 날씨가 닿지 않는다.
-  const outside = to.snow || !!script.snow;
+  const world = worldAt(script, index, beatTime);
 
   inDotGrid(g, DOT_K_UI, (c) => {
     const shake = beat.shake && beatTime < 0.35 ? Math.round(5 * (1 - beatTime / 0.35)) * (Math.floor(time * 30) % 2 ? 1 : -1) : 0;
@@ -116,11 +114,14 @@ export function drawStoryScreen(g: CanvasRenderingContext2D, view: StoryView): v
       c.restore();
       // 돌이 깨진 뒤로는 어디나 푸르스름하게 식어 있다.
       if (to.snow) drawChill(c, world, -8, 0, W + 16, 360);
-      if (outside) { drawSunbeams(c, world, time); drawMeadow(c, world, time); }
+      drawSunbeams(c, world, time);
+      drawMeadow(c, world, time);
       drawProps(c, beat, from, to, t, time, false);
       for (const id of Object.keys(to.actors)) drawActor(c, view, id, beat, from.actors[id], to.actors[id], t);
       drawProps(c, beat, from, to, t, time, true);
-      if (to.snow) drawSnowfall(c, time, world);
+      drawBreeze(c, world, time);
+      // 바람이 깨어나며 눈구름을 밀어낸다.
+      if (to.snow) drawSnowfall(c, time, world, W, beat.wake === 2 ? 1 - t : 1);
     };
     c.save();
     c.translate(shake, 0);
@@ -211,12 +212,12 @@ const FACE = 40;
 function drawMap(c: CanvasRenderingContext2D, view: StoryView, beat: Beat, t: number, world: World): void {
   board(c, view.loader, 'stage', DOT.shade);
   // 떠돌아다니는 동안은 늘 돌이 깨진 뒤라, 눈 없는 동굴·화산으로 갈 때도 바깥은 춥다.
-  const cold = !!beat.trip || beat.map === 'cold' || beat.map === 'wake';
+  const cold = !!beat.trip || beat.map === 'cold';
   if (cold) drawChill(c, world, -8, 0, W + 16, 360);
-  // 깨어난 힘은 정글 섬에서 시작해 섬마다 차례로 퍼진다.
-  if (cold || beat.map === 'warm') ISLES.forEach((spot, i) => {
-    const spread = world.map((level) => Math.max(0, Math.min(1, level * ISLES.length - i))) as unknown as World;
-    drawIslePowers(c, SPOTS[spot][0], SPOTS[spot][1], spread, view.time, i);
+  // 온전한 돌의 힘은 정글 섬에서 시작해 섬마다 차례로 퍼진다.
+  if (beat.map === 'warm') ISLES.forEach((spot, i) => {
+    const level = Math.max(0, Math.min(1, t * ISLES.length - i));
+    drawIslePowers(c, SPOTS[spot][0], SPOTS[spot][1], [level, level, level], view.time, i);
   });
   if (cold) drawSnowfall(c, view.time, world);
   textCenter(c, beat.map === 'fly' ? '조각은 어디로 갔을까?' : beat.map === 'cold' ? '모두 꽁꽁!' : '공룡 나라', W / 2, 30, { size: 18, color: DOT.ink });
