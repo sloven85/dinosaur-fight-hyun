@@ -177,7 +177,7 @@ export const EN: Readonly<Record<string, string>> = {
   '음악 크기': 'Music volume', '뒤에 깔리는 음악의 크기예요': 'How loud the music is', '효과음·목소리 크기': 'Sound and voice volume', '때리는 소리와 진행자 목소리의 크기예요': 'How loud the hits and the announcer are',
   '화면 흔들림': 'Screen shake', '세게 맞으면 화면이 흔들려요. 어지러우면 끄세요': 'Shakes on big hits. Turn it off if you feel dizzy', '패드 진동': 'Gamepad rumble', '게임 패드를 쓸 때 맞으면 손에 떨림이 와요': 'The gamepad shakes when you get hit',
   '전체화면': 'Full screen', '주소창을 숨기고 화면에 꽉 채워요': 'Hides the address bar and fills the screen', '싸울 때 키 안내': 'Key guide in fights', '싸우는 동안 아래에 누를 키를 보여 줘요': 'Shows the keys at the bottom while you fight',
-  '공룡·경기장 모두 열기': 'Unlock everything', '스토리를 깨지 않아도 모두 골라요. 공룡 색도 열려요': 'All dinos, stages and colors without the story',
+  '공룡·경기장 모두 열기': 'Unlock everything', '스토리를 깨지 않아도 모두 골라요. 색은 도전과제로 열어요': 'All dinos and stages without the story. Earn colors by playing',
   '1P 키 재지정': '1P keys', '왼쪽 사람이 쓰는 키를 바꿔요': 'Change the keys for the left player', '2P 키 재지정': '2P keys', '오른쪽 사람이 쓰는 키를 바꿔요': 'Change the keys for the right player',
   '키 재지정 초기화': 'Reset keys', '바꾼 키를 모두 처음으로 되돌려요': 'Puts all keys back to normal', '스토리 처음부터': 'Restart the story', '이야기 기록을 지우고 처음부터 해요. 색은 남아요': 'Clears the story. You keep your colors', '돌아가기': 'Go back', '메뉴로 가요': 'Back to the menu',
   '이야기 기록과 연 공룡·경기장을 지웁니다': 'Clears the story, dinos and stages', '네, 지울게요': 'Yes, clear it', '정말 지울까요? 지우면 되돌릴 수 없어요': 'Are you sure? This cannot be undone',
