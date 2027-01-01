@@ -1,4 +1,6 @@
-import type { Feat } from '../data/skins';
+import { DEX } from '../data/dex';
+import { RIVALS } from '../data/skins';
+import { FeatTally } from '../combat/FeatTally';
 import type { GameContext } from '../core/GameContext';
 import { getStage } from '../data';
 import { Match, SPECIAL_CUTIN_FRAMES, type Projectile } from '../combat/Match';
@@ -261,18 +263,22 @@ export class BattleScene extends BaseScene {
     this.prevPhase = this.match.phase;
   }
 
-  /** 공룡 색을 여는 기록. 둘이 같은 공룡으로 싸워도 한 판은 한 판이다. */
+  /** 이 판에서 두 사람이 해낸 것. 공룡 색을 연다. */
+  private readonly tally = new FeatTally();
+
   private recordFeats(): void {
-    const { matchWinner, fighters } = this.match, { characters } = this.context.session;
-    const done = new Map<string, Feat[]>();
-    for (const player of [0, 1]) if (this.mine(player)) done.set(characters[player], ['plays']);
-    if (matchWinner !== null && this.mine(matchWinner)) {
-      const feats = done.get(characters[matchWinner])!;
-      feats.push('wins');
-      if (fighters[1 - matchWinner].roundWins === 0) feats.push('cleans');
-      if (this.specialFinish) feats.push('finishes');
+    const { matchWinner } = this.match, { characters, stage } = this.context.session, { progress } = this.context;
+    if (matchWinner !== null && this.specialFinish) this.tally.did(matchWinner, 'finishes');
+    // 둘이 같은 공룡으로 싸워도 한 판은 한 판이다.
+    const used = new Set<string>();
+    for (const player of [0, 1]) if (this.mine(player)) {
+      const id = characters[player], foe = characters[1 - player];
+      if (!used.has(id)) this.tally.did(player, 'plays');
+      if (RIVALS[id] === foe) this.tally.did(player, 'rivals');
+      if (DEX[id].stage === stage) this.tally.did(player, 'homes');
+      used.add(id);
+      progress.recordFight(id, foe, this.tally.done[player]);
     }
-    for (const [id, feats] of done) this.context.progress.recordFight(id, feats);
   }
 
   /** 이 기기의 사람이 맡은 쪽인지. 한 기기에서 둘이 하면 둘 다다. */
@@ -293,6 +299,7 @@ export class BattleScene extends BaseScene {
       return;
     }
     for (const event of this.match.consumeEvents()) {
+      this.tally.add(event);
       const y = groundY + event.y;
       if (event.type === 'fx') {
         // 베는 자국(slash)은 ComboShow가 때린 자리에 그린다.

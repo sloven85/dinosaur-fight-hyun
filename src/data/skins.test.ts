@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CHARACTERS } from '.';
-import { SKINS, resolveLooks, skinColor, type Feat } from './skins';
+import { CHARACTERS, getStage } from '.';
+import { DEX } from './dex';
+import { RIVALS, SKINS, resolveLooks, skinColor, type Feat } from './skins';
 import { ProgressStore } from '../core/progress';
 
 const memory = () => {
@@ -38,19 +39,30 @@ describe('공룡 색', () => {
 });
 
 describe('색 도전과제', () => {
+  it('고향 경기장은 모두 스토리로 열 수 있는 곳이다', () => {
+    for (const { id } of CHARACTERS) expect(getStage(DEX[id].stage).hidden, id).toBeFalsy();
+  });
+
+  it('라이벌은 열두 마리가 모두 둘씩 짝이다', () => {
+    for (const { id } of CHARACTERS) expect([RIVALS[id] !== id, RIVALS[RIVALS[id]]]).toEqual([true, id]);
+  });
+
   it('그 공룡으로 해낸 만큼 그 공룡의 색이 열리고, 열릴 때 한 번만 알린다', () => {
     const storage = memory(), progress = new ProgressStore(storage), hero = 'tyrannosaurus';
     expect([...progress.skins(hero)]).toEqual(['base']);
-    const told: string[] = [];
-    const fight = (n: number, ...feats: Feat[]): void => {
-      progress.recordFight(hero, ['plays', ...feats]);
-      for (let news = progress.takeNews(); news; news = progress.takeNews()) told.push(`${n}:${news.skin}`);
+    const fight = (foe: string, done: Partial<Record<Feat, number>> = {}): string[] => {
+      progress.recordFight(hero, foe, { plays: 1, ...done });
+      const told: string[] = [];
+      for (let news = progress.takeNews(); news; news = progress.takeNews()) told.push(news.skin);
+      return told;
     };
-    for (let n = 1; n <= 5; n++) fight(n);
-    for (let n = 6; n <= 11; n++) fight(n, 'wins');
-    expect(told).toEqual(['1:red', '2:green', '3:sky', '5:pink', '7:purple', '7:white', '10:black']);
-    for (let n = 12; n <= 15; n++) fight(n, 'wins', 'cleans', 'finishes');
-    expect(told.slice(7)).toEqual(['14:silver', '14:gold']);
+    expect(fight('triceratops', { guards: 9 })).toEqual(['red']);
+    expect(fight('triceratops', { guards: 4, throws: 5 })).toEqual(['green', 'pink']);
+    expect(fight('triceratops', { guards: 20 })).toEqual([]);
+    expect(fight(hero, { homes: 2, specials: 5 })).toEqual(['sky', 'purple']);
+    expect(fight('velociraptor', { rivals: 2 })).toEqual(['black']);
+    expect(fight('pteranodon')).toEqual(['white']);
+    expect(fight('pteranodon', { perfects: 3, finishes: 3 })).toEqual(['silver', 'gold']);
     expect(progress.skins(hero).size).toBe(SKINS.length);
     expect(progress.skins('triceratops').has('red')).toBe(false);
     // 다시 켜도 남고, 스토리를 처음으로 되돌려도 색은 남는다.
@@ -63,8 +75,8 @@ describe('색 도전과제', () => {
 
   it('저장값이 이상해도 처음 상태로 읽는다', () => {
     const storage = memory();
-    storage.setItem('dino-fighters.arcade.v1', JSON.stringify({ feats: { tyrannosaurus: { plays: -2, wins: 3 }, triceratops: null, x: { plays: 9 } } }));
+    storage.setItem('dino-fighters.arcade.v1', JSON.stringify({ feats: { tyrannosaurus: { plays: -2, guards: 3 }, triceratops: null, x: { plays: 9 } }, met: { tyrannosaurus: ['x', 'triceratops', 'tyrannosaurus'], triceratops: 4 } }));
     const progress = new ProgressStore(storage), hero = 'tyrannosaurus';
-    expect([progress.times(hero, 'plays'), progress.times(hero, 'wins'), progress.times('triceratops', 'plays'), progress.times('x', 'plays')]).toEqual([0, 3, 0, 0]);
+    expect([progress.times(hero, 'plays'), progress.times(hero, 'guards'), progress.times(hero, 'foes'), progress.times('triceratops', 'plays'), progress.times('x', 'plays')]).toEqual([0, 3, 1, 0, 0]);
   });
 });
