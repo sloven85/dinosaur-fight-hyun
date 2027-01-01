@@ -6187,6 +6187,8 @@
       "script": {
         "frames": 60,
         "reach": 700,
+        "dashMax": 1700,
+        "faceFoe": 14,
         "passThrough": true,
         "keys": [
           {
@@ -6326,9 +6328,9 @@
             "from": 20,
             "to": 25,
             "box": {
-              "x": -30,
+              "x": -150,
               "y": -298,
-              "w": 150,
+              "w": 270,
               "h": 175,
               "anchor": "front"
             },

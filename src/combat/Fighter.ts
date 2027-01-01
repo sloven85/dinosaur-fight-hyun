@@ -1269,7 +1269,7 @@ export class Fighter {
         startX: this.x,
         startY: this.y,
         startFacing: this.facing,
-        dashDistance: Math.max(260, Math.min(900, dash)),
+        dashDistance: Math.max(260, Math.min(move.script.dashMax ?? 900, dash)),
         wallDistance: Math.max(0, wall),
         opponentGap: opp ? (opp.x - this.x) * this.facing : 400,
         countered: false,

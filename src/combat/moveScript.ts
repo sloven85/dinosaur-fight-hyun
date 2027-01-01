@@ -214,6 +214,10 @@ export interface MoveScript {
   clipSpans?: ClipSpan[];
   /** CPU 사거리 판단용 도달 거리(중심에서, px). */
   reach: number;
+  /** xr=1이 갈 수 있는 가장 먼 거리(없으면 900). */
+  dashMax?: number;
+  /** 이 프레임부터는 상대가 있는 쪽을 본다(등 뒤로 순간이동한 다음). */
+  faceFoe?: number;
 }
 
 /** 클립을 한 사이클 끝까지 재생할 프레임 구간(양끝 포함). */
