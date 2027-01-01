@@ -172,7 +172,7 @@ export const EN: Readonly<Record<string, string>> = {
   '반격!': 'HIT BACK!', '밀쳐내기': 'SHOVE', '가드': 'BLOCK', '잡기 방어': 'GRAB SAFE', '게이지 부족': 'NOT YET', '특수기 준비': 'SPECIAL!', '딱 막기!': 'PERFECT!', '밀쳐내기!': 'SHOVE!', '연타': 'HITS', '속았지!': 'FOOLED YOU!',
   '맞을 때마다 다음 단추를 바로 누르면 이어져요!': 'Each time you hit, press the next button right away!',
   // 설정
-  '언어 (Language)': 'Language', '메뉴와 이야기 글의 언어예요. 목소리는 한국어로 나와요': 'Language for menus and stories. Voices are in Korean',
+  '언어 (Language)': 'Language', '글과 진행자 목소리의 언어예요': 'Language for the words and the announcer',
   'CPU 난이도': 'Computer level', '컴퓨터가 얼마나 잘 싸우는지 정해요': 'How well the computer fights', '어린이 도움 설정': 'Help for kids', '컴퓨터와 싸울 때 체력이 늘고 막기가 쉬워져요': 'More health and easier blocks against the computer',
   '음악 크기': 'Music volume', '뒤에 깔리는 음악의 크기예요': 'How loud the music is', '효과음·목소리 크기': 'Sound and voice volume', '때리는 소리와 진행자 목소리의 크기예요': 'How loud the hits and the announcer are',
   '화면 흔들림': 'Screen shake', '세게 맞으면 화면이 흔들려요. 어지러우면 끄세요': 'Shakes on big hits. Turn it off if you feel dizzy', '패드 진동': 'Gamepad rumble', '게임 패드를 쓸 때 맞으면 손에 떨림이 와요': 'The gamepad shakes when you get hit',

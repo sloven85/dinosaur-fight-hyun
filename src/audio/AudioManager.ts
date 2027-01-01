@@ -1,3 +1,4 @@
+import { language } from '../i18n';
 import { AUDIO_TRACKS, trackById } from './tracks';
 
 /**
@@ -107,7 +108,16 @@ export class AudioManager {
   startLoading(): void {
     this.loading = true;
     for (const id of ['title', 'story', this.currentBgmId]) if (id) this.prepareBgm(id);
-    for (const [id, element] of this.elements) if (trackById(id)?.kind === 'sfx') this.fetch(element);
+    this.loadSfx();
+  }
+
+  /** 효과음과 지금 언어의 목소리를 받는다. 언어를 바꾼 뒤에도 부른다. */
+  loadSfx(): void {
+    if (!this.loading) return;
+    for (const [id, element] of this.elements) {
+      const track = trackById(id);
+      if (track?.kind === 'sfx' && (!track.language || track.language === language())) this.fetch(element);
+    }
   }
 
   /** 곧 나올 곡을 미리 받는다. */
@@ -200,8 +210,10 @@ export class AudioManager {
     return element;
   }
 
-  playSfx(id: string, gain = 1): void {
+  playSfx(name: string, gain = 1): void {
     if (!this.unlocked) return;
+    // 목소리는 지금 언어의 것으로. 그 언어의 파일이 없으면 한국어로 말한다.
+    const spoken = `${name}@${language()}`, id = this.elements.has(spoken) ? spoken : name;
     const base = this.elements.get(id);
     if (!base || !this.readyIds.has(id)) return;
     const element = this.sfxElement(id, base);

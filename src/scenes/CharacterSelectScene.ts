@@ -1,4 +1,4 @@
-import { tr } from '../i18n';
+import { language, tr } from '../i18n';
 import { nameCall } from '../audio/tracks';
 import type { GameContext } from '../core/GameContext';
 import { CHARACTERS, getStage, type CharacterData } from '../data';
@@ -28,7 +28,7 @@ interface PlayerPick {
 const RANDOM = CHARACTERS.length;
 
 /** 진행자가 이름 하나를 부르는 시간(초). 둘이 한꺼번에 골라도 차례로 부른다. */
-const CALL_SECONDS = 1.3;
+const CALL_SECONDS = { ko: 1.3, en: 1.8 };
 
 /** 공룡 고르기. 아래 얼굴 줄에서 고르면 위에 크게 마주 선다. */
 export class CharacterSelectScene extends BaseScene {
@@ -61,7 +61,7 @@ export class CharacterSelectScene extends BaseScene {
     this.time += dt;
     if (this.calls.length && this.time >= this.callUntil) {
       this.context.audio.playSfx(nameCall(this.calls.shift()!));
-      this.callUntil = this.time + CALL_SECONDS;
+      this.callUntil = this.time + CALL_SECONDS[language()];
     }
     const input = this.context.input;
     const session = this.context.session;
