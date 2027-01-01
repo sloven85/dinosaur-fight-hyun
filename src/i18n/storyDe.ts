@@ -1,8 +1,9 @@
 /** 스토리 대본의 독일어. 어린이가 소리 내어 읽기 쉽게 짧은 문장과 쉬운 낱말만 쓴다. */
 export const STORY_DE: Readonly<Record<string, string>> = {
   // 처음 이야기
-  '반짝반짝 태양의 돌은\n공룡 나라의 난로예요.': 'Der helle Sonnenstein\nhält das Dinoland warm.',
-  '정글 섬도, 사막 섬도, 바닷가 섬도\n모두 따뜻하게 해 줘요.': 'Er wärmt den Dschungel, die Wüste,\nden Strand und alle anderen Inseln.',
+  '반짝반짝 태양의 돌은\n공룡 나라를 지키는 보물이에요.': 'Der helle Sonnenstein ist ein Schatz,\nder das Dinoland beschützt.',
+  '돌 속에는 해님, 나뭇잎, 바람,\n세 가지 힘이 들어 있어요.': 'In ihm stecken drei Kräfte:\ndie Sonne, das Blatt und der Wind.',
+  '그 힘으로 섬마다 햇살이 비치고\n꽃이 피고, 바람이 불어요.': 'Sie bringen jeder Insel Sonnenschein,\nBlumen und eine sanfte Brise.',
   '내가 제일 세! 비켜!': 'Ich bin der Stärkste! Aus dem Weg!',
   '밀지 마!': 'Schubs mich nicht!',
   '어, 어어…?': 'Oh... oh nein...!',
@@ -10,7 +11,7 @@ export const STORY_DE: Readonly<Record<string, string>> = {
   '어? 돌이 부들부들 떨려!': 'Huch? Der Stein wackelt!',
   '펑! 햇빛이 터지면서\n돌이 세 조각으로 깨졌어요!': 'Peng! Das ganze Licht kam heraus,\nund der Stein zerbrach in drei Stücke!',
   '조각은 별똥별처럼 날아가서\n다른 섬까지 멀리멀리 떨어졌어요.': 'Die Stücke flogen wie Sternschnuppen\nweit, weit weg.',
-  '난로가 꺼져서 섬마다 눈이 와요.\n더운 사막 섬에도요!': 'Jetzt schneit es auf allen Inseln.\nSogar in der Wüste!',
+  '세 힘이 모두 잠들어서\n섬마다 눈이 와요. 더운 사막 섬에도요!': 'Die drei Kräfte sind eingeschlafen. Jetzt schneit es\nauf allen Inseln. Sogar in der Wüste!',
   '으, 추워! 조각 세 개를 모두 모아야\n다시 따뜻해져요.': 'Brr, wie kalt! Nur mit allen drei Stücken\nwird es wieder warm.',
 
   // 티라노
@@ -157,7 +158,10 @@ export const STORY_DE: Readonly<Record<string, string>> = {
   '아니야! 다 같이 살살 하자.': 'Nein! Ganz sanft, alle zusammen.',
   '좋아! 하나, 둘…': 'Gut! Eins, zwei...',
   '셋!': 'Drei!',
-  '태양의 돌이 다시 반짝!\n공룡 나라의 난로가 켜졌어요!': 'Der Sonnenstein leuchtet wieder!\nIm Dinoland wird es warm!',
+  '태양의 돌이 다시 반짝!\n잠자던 세 힘이 깨어나요!': 'Der Sonnenstein leuchtet wieder!\nDie drei Kräfte wachen auf!',
+  '해님의 힘이 깨어나\n구름 사이로 햇살이 비쳐요!': 'Die Kraft der Sonne wacht auf,\nund Licht scheint durch die Wolken!',
+  '나뭇잎의 힘이 깨어나\n눈 사이로 꽃이 활짝 피어요!': 'Die Kraft des Blattes wacht auf,\nund Blumen blühen mitten im Schnee!',
+  '바람의 힘이 깨어나\n눈구름을 멀리멀리 날려 보내요!': 'Die Kraft des Windes wacht auf\nund pustet die Schneewolken weit, weit weg!',
   '모든 섬에 눈이 그쳤어요.\n이제 어디나 따뜻해요!': 'Auf allen Inseln schneit es nicht mehr.\nJetzt ist es überall warm!',
   '와, 따뜻하다! 이제 안 추워!': 'Hurra, so warm! Nie mehr frieren!',
   '그런데 우리 중에 누가 제일 세?': 'Und... wer von uns dreien ist der Stärkste?',

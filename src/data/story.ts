@@ -49,8 +49,14 @@ export interface Beat {
   shake?: boolean;
   flash?: boolean;
   snow?: boolean;
+  /** 태양의 돌을 크게 비춘다. */
+  closeup?: boolean;
   /** 지도 장면: 온기가 퍼짐(warm), 세 조각이 날아가 떨어짐(fly), 모든 섬이 얼어붙음(cold). */
   map?: 'warm' | 'fly' | 'cold';
+  /** 이 조각의 힘이 깨어난다(0 해님, 1 나뭇잎, 2 바람). time초 동안 세계에 퍼진다. */
+  wake?: 0 | 1 | 2;
+  /** 돌이 깨져 세 힘이 모두 잠든다. */
+  sleep?: boolean;
   /** 지도 위를 걸어 다른 곳으로 가는 장면. piece는 그곳에서 반짝이는 조각, mate는 뒤따라가는 친구. */
   trip?: { who: string; path: MapSpot[]; piece?: 0 | 1 | 2; mate?: string };
   /** 같은 경기장의 다른 자리. 배경을 좌우로 뒤집어 그린다. */
@@ -63,6 +69,8 @@ export interface StoryScript {
   props?: Record<string, PropState>;
   snow?: boolean;
   mirror?: boolean;
+  /** 처음부터 돌이 온전해 세 힘이 깨어 있는지. */
+  whole?: boolean;
   beats: Beat[];
 }
 
@@ -97,19 +105,22 @@ const riseUp = (rival: string): Beat => act(0.9, { pose: { [rival]: 'lie' }, emo
 
 /*
  * 이 이야기의 규칙
- * - 태양의 돌은 여섯 섬이 모인 공룡 나라의 난로다. 온전할 때만 모든 섬을 데운다.
- * - 깨지면 난로가 꺼져 모든 섬에 눈이 온다. 화산은 뜨겁고 동굴은 땅속이라 눈이 없다.
+ * - 태양의 돌은 여섯 섬이 모인 공룡 나라를 지키는 보물이다. 온전할 때만 햇살·꽃·바람이 온 섬에 돈다.
+ * - 깨지면 세 힘이 잠들어 모든 섬에 눈이 온다. 화산은 뜨겁고 동굴은 땅속이라 눈이 없다.
+ * - 돌에는 해님·나뭇잎·바람의 세 힘이 조각마다 하나씩 들었다. 깨지면 셋 다 잠들어 눈보라가 친다.
+ *   조각 하나로는 아무 힘도 안 깨어난다. 셋이 다시 붙어야 햇살·꽃·바람이 차례로 돌아오고 눈이 그친다.
  * - 조각 하나는 손난로만큼만 따뜻하다. 떨어진 곳이 더워지지 않는다.
  * - 벨로는 둘이 미는 바람에 밀렸을 뿐 잘못이 없다. 무서워서 아프다고 말하지 못한 것이 벨로의 이야기다.
  * - 돌이 있던 자리는 배경을 뒤집어(mirror) 정글의 다른 곳과 구별한다.
  */
 export const PROLOGUE: StoryScript = {
-  stage: 'jungle', mirror: true,
+  stage: 'jungle', mirror: true, whole: true,
   cast: { [T]: { x: 105, face: 1 }, [R]: { x: 285, face: 1 }, [V]: { x: 435, face: 1 } },
   props: { pedestal: { kind: 'pedestal', x: 560 }, stone: { kind: 'stone', x: 560, y: 22, glow: true } },
   beats: [
-    tell('반짝반짝 태양의 돌은\n공룡 나라의 난로예요.'),
-    tell('정글 섬도, 사막 섬도, 바닷가 섬도\n모두 따뜻하게 해 줘요.', { map: 'warm', time: 2 }),
+    tell('반짝반짝 태양의 돌은\n공룡 나라를 지키는 보물이에요.'),
+    tell('돌 속에는 해님, 나뭇잎, 바람,\n세 가지 힘이 들어 있어요.', { closeup: true, sound: 'star_twinkle' }),
+    tell('그 힘으로 섬마다 햇살이 비치고\n꽃이 피고, 바람이 불어요.', { map: 'warm', time: 2 }),
     say(T, '내가 제일 세! 비켜!', { pose: { [T]: 'roar' }, face: { [R]: -1, [V]: -1 } }),
     act(0.45, { pose: { [T]: 'stand', [R]: 'reel' }, to: { [T]: 140, [R]: 305 }, time: 0.18, sound: 'hit_light' }),
     say(R, '밀지 마!', { pose: { [R]: 'roar' } }),
@@ -121,7 +132,7 @@ export const PROLOGUE: StoryScript = {
     }),
     say(V, '어? 돌이 부들부들 떨려!', { emote: { [V]: '!' }, pose: { [V]: 'shiver' } }),
     act(0.35, {
-      pose: { [T]: 'reel', [R]: 'reel', [V]: 'reel' }, sound: 'meteor_impact', shake: true, flash: true,
+      pose: { [T]: 'reel', [R]: 'reel', [V]: 'reel' }, sound: 'meteor_impact', shake: true, flash: true, sleep: true,
       props: {
         stone: null, piece0: { kind: 'piece0', x: 572, y: 8, glow: true }, piece1: { kind: 'piece1', x: 578, y: 26, glow: true }, piece2: { kind: 'piece2', x: 586, y: 8, glow: true },
       },
@@ -132,7 +143,7 @@ export const PROLOGUE: StoryScript = {
     }),
     tell('펑! 햇빛이 터지면서\n돌이 세 조각으로 깨졌어요!', { props: { piece0: null, piece1: null, piece2: null } }),
     tell('조각은 별똥별처럼 날아가서\n다른 섬까지 멀리멀리 떨어졌어요.', { map: 'fly', time: 2.2, sound: 'star_twinkle' }),
-    tell('난로가 꺼져서 섬마다 눈이 와요.\n더운 사막 섬에도요!', { map: 'cold', time: 1.2, snow: true }),
+    tell('세 힘이 모두 잠들어서\n섬마다 눈이 와요. 더운 사막 섬에도요!', { map: 'cold', time: 1.2, snow: true }),
     tell('으, 추워! 조각 세 개를 모두 모아야\n다시 따뜻해져요.', { snow: true, pose: { [T]: 'shiver', [R]: 'shiver', [V]: 'shiver' } }),
   ],
 };
@@ -493,10 +504,13 @@ export const TRUE_ENDING: StoryScript = {
     }),
     act(1.3, {
       props: { piece0: null, piece1: null, piece2: null, stone: { kind: 'stone', x: 375, y: 40, glow: true } },
-      flash: true, shake: true, sound: 'star_twinkle', snow: false, emote: { [T]: 'heart', [R]: 'heart', [V]: 'heart' },
+      flash: true, shake: true, sound: 'star_twinkle', emote: { [T]: 'heart', [R]: 'heart', [V]: 'heart' },
     }),
-    tell('태양의 돌이 다시 반짝!\n공룡 나라의 난로가 켜졌어요!'),
-    tell('모든 섬에 눈이 그쳤어요.\n이제 어디나 따뜻해요!', { map: 'warm', time: 2 }),
+    tell('태양의 돌이 다시 반짝!\n잠자던 세 힘이 깨어나요!'),
+    tell('해님의 힘이 깨어나\n구름 사이로 햇살이 비쳐요!', { wake: 0, time: 1.6, sound: 'star_twinkle' }),
+    tell('나뭇잎의 힘이 깨어나\n눈 사이로 꽃이 활짝 피어요!', { wake: 1, time: 2, sound: 'leaves_rustle' }),
+    tell('바람의 힘이 깨어나\n눈구름을 멀리멀리 날려 보내요!', { wake: 2, time: 2.4, sound: 'leaves_rustle' }),
+    tell('모든 섬에 눈이 그쳤어요.\n이제 어디나 따뜻해요!', { map: 'warm', time: 2, snow: false }),
     say(R, '와, 따뜻하다! 이제 안 추워!'),
     say(T, '그런데 우리 중에 누가 제일 세?', { emote: { [T]: '?' } }),
     say(V, '또 시작이야!', { pose: { [V]: 'roar', [R]: 'roar' }, face: { [V]: -1 }, shake: true, sound: 'velo_screech' }),

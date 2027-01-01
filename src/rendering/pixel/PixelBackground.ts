@@ -1,6 +1,6 @@
 import { STAGES } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
-import { SNOW_TINT, drawSnowfall } from './Snowfall';
+import { ASLEEP, CALM_SNOW, drawChill, drawSnowfall } from './Weather';
 
 /**
  * 도트 배경 3레이어 재생기 (개발 비교판).
@@ -39,8 +39,11 @@ export interface PixelStageLayers {
   native: [number, number];
   /** 캐릭터가 서는 지면선(원본 행). 캐릭터 셀의 footY와 같은 값이어야 한다. */
   standLine: number;
-  layers: { far: PixelLayerRef | string; mid: PixelLayerRef | string; ground: PixelLayerRef | string };
+  /** dim은 먼 그림에서 햇살을 걷어 낸 판. 해가 들지 않는 날씨에만 먼 그림 위에 덮는다(없어도 된다). */
+  layers: { far: PixelLayerRef | string; mid: PixelLayerRef | string; ground: PixelLayerRef | string; dim?: PixelLayerRef | string };
 }
+
+const layerNames = (spec: PixelStageLayers): ('far' | 'mid' | 'ground' | 'dim')[] => ['far', 'mid', 'ground', ...(spec.layers.dim ? ['dim' as const] : [])];
 
 /** 문자열(파일 이름) 또는 {file, pad} 둘 다 받는다. */
 export function layerRef(value: PixelLayerRef | string): PixelLayerRef {
@@ -135,6 +138,7 @@ export interface PixelLayerSet {
   far: CanvasImageSource;
   mid: CanvasImageSource;
   ground: CanvasImageSource;
+  dim: CanvasImageSource | null;
 }
 
 /** VS 화면에서 경기장 레이어를 미리 받아 둔다 — 대전 첫 프레임부터 배경이 서게(정종길 11/27). */
@@ -143,8 +147,8 @@ export async function preloadPixelStage(loader: AssetLoader, id: string): Promis
   const stage = artOf(id);
   const raw = await loader.loadJson<PixelStageLayers>(`dev-art/stages/${stage}/layers.json`);
   if (!raw?.layers) throw new Error('경기장 정보 누락');
-  const layers = await Promise.all((['far', 'mid', 'ground'] as const).map((name) => (
-    loader.loadImage(`dev-art/stages/${stage}/${layerRef(raw.layers[name]).file}`)
+  const layers = await Promise.all(layerNames(raw).map((name) => (
+    loader.loadImage(`dev-art/stages/${stage}/${layerRef(raw.layers[name]!).file}`)
   )));
   if (!layers.every(Boolean)) throw new Error('경기장 배경 누락');
   stageSpecs.set(stage, raw);
@@ -175,7 +179,8 @@ export class PixelBackground {
     const mid = this.images.get(pathFor('mid'));
     const ground = this.images.get(pathFor('ground'));
     if (!far || !mid || !ground) { this.ensure(stage); return null; }
-    return { spec, far, mid, ground };
+    const dim = spec.layers.dim ? this.images.get(`${this.root}${stage}/${layerRef(spec.layers.dim).file}`) ?? null : null;
+    return { spec, far, mid, ground, dim };
   }
 
   /** 이 무대의 도트 배경을 그릴 수 있으면 true. */
@@ -214,19 +219,19 @@ export class PixelBackground {
       g.fillRect(0, 0, width, top);
     }
     for (const [ref, image, coef] of [
-      [layerRef(spec.layers.far), layers.far, parallax.far],
+      [layerRef(spec.layers.far), this.snow && layers.dim ? layers.dim : layers.far, parallax.far],
       [layerRef(spec.layers.mid), layers.mid, parallax.mid],
       [layerRef(spec.layers.ground), layers.ground, parallax.ground],
     ] as const) {
       drawCenteredLayer(g, image, k, offset(coef, ref.pad), ref.pad ?? 0, top, width);
     }
     g.restore();
-    if (this.snow || hasSnow(stage)) {
-      g.fillStyle = SNOW_TINT;
-      g.fillRect(-shift, -60, width + 2 * shift, height + 120);
+    const world = this.snow ? ASLEEP : hasSnow(stage) ? CALM_SNOW : null;
+    if (world) {
+      drawChill(g, world, -shift, -60, width + 2 * shift, height + 120);
       g.save();
       g.scale(k, k);
-      drawSnowfall(g, seconds(), Math.ceil(width / k));
+      drawSnowfall(g, seconds(), world, Math.ceil(width / k));
       g.restore();
     }
 
@@ -250,6 +255,7 @@ export class PixelBackground {
     focusX: number,
     width: number,
     parallax: { far: number; mid: number; ground: number } = LAYER_PARALLAX,
+    shade = this.snow ? 1 : 0,
   ): boolean {
     const layers = this.layersFor(stage);
     if (!layers) return false;
@@ -263,12 +269,18 @@ export class PixelBackground {
       [layerRef(layers.spec.layers.ground), layers.ground, parallax.ground],
     ] as const) {
       drawCenteredLayer(g, image, 1, offset(coef), ref.pad ?? 0, 0, width);
+      // 해가 가려진 만큼 햇살 없는 판을 덮는다.
+      if (image === layers.far && layers.dim && shade > 0) {
+        g.globalAlpha = shade;
+        drawCenteredLayer(g, layers.dim, 1, offset(coef), ref.pad ?? 0, 0, width);
+        g.globalAlpha = 1;
+      }
     }
     g.restore();
-    if (this.snow || hasSnow(stage)) {
-      g.fillStyle = SNOW_TINT;
-      g.fillRect(0, 0, width, PIXEL_LAYER_H);
-      drawSnowfall(g, seconds(), width);
+    const world = this.snow ? ASLEEP : hasSnow(stage) ? CALM_SNOW : null;
+    if (world) {
+      drawChill(g, world, 0, 0, width, PIXEL_LAYER_H);
+      drawSnowfall(g, seconds(), world, width);
     }
     return true;
   }
@@ -278,8 +290,8 @@ export class PixelBackground {
     const cached = stageSpecs.get(stage);
     if (!cached) return null;
     this.specs.set(stage, cached);
-    (['far', 'mid', 'ground'] as const).forEach((name) => {
-      const path = `${this.root}${stage}/${layerRef(cached.layers[name]).file}`;
+    layerNames(cached).forEach((name) => {
+      const path = `${this.root}${stage}/${layerRef(cached.layers[name]!).file}`;
       const image = this.loader.image(path);
       if (image) this.images.set(path, image);
     });
@@ -295,8 +307,8 @@ export class PixelBackground {
         const raw = await this.loader.loadJson<PixelStageLayers>(`${this.root}${stage}/layers.json`);
         if (!raw || !raw.layers || !Number.isFinite(raw.standLine)) throw new Error(`${stage} 배경 레이어 정보를 읽지 못했습니다.`);
         const loaded = await Promise.all(
-          (['far', 'mid', 'ground'] as const).map(async (name) => {
-            const path = `${this.root}${stage}/${layerRef(raw.layers[name]).file}`;
+          layerNames(raw).map(async (name) => {
+            const path = `${this.root}${stage}/${layerRef(raw.layers[name]!).file}`;
             const image = await this.loader.loadImage(path);
             return [path, image] as const;
           }),
