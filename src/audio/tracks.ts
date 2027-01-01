@@ -38,7 +38,7 @@ const SPECIES = Object.keys(SPECIES_VOICE);
 function voice(id: string, file: string): AudioTrack[] {
   return [
     { id, path: `assets/audio/voice/${file}.mp3`, kind: 'sfx', language: 'ko' },
-    ...(['en', 'es', 'pt'] as const).map((language): AudioTrack => ({ id: `${id}@${language}`, path: `assets/audio/voice/${language}/${file}.mp3`, kind: 'sfx', language })),
+    ...(['en', 'es', 'pt', 'de', 'fr', 'ja'] as const).map((language): AudioTrack => ({ id: `${id}@${language}`, path: `assets/audio/voice/${language}/${file}.mp3`, kind: 'sfx', language })),
   ];
 }
 

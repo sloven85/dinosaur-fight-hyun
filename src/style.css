@@ -31,7 +31,7 @@ body {
 
 /* --- 휴대폰 화면 버튼 --- */
 body.touching, .touch { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
-.touch { position: fixed; inset: 0; pointer-events: none; font-family: BlackHanSans, sans-serif; --u: 1vmin; -webkit-tap-highlight-color: transparent; }
+.touch { position: fixed; inset: 0; pointer-events: none; font-family: BlackHanSans, DelaGothicOne, sans-serif; --u: 1vmin; -webkit-tap-highlight-color: transparent; }
 .touch[hidden], .touch [hidden] { display: none; }
 .touch-stick, .touch-actions, .touch-small { position: absolute; pointer-events: auto; }
 .touch-stick {
@@ -111,7 +111,7 @@ body.touching, .touch { touch-action: none; user-select: none; -webkit-user-sele
   background: #120d1c;
   border: 3px solid #ffc62e;
   color: #fff6e0;
-  font: 16px 'DoHyeon', system-ui, sans-serif;
+  font: 16px 'DoHyeon', 'RocknRollOne', system-ui, sans-serif;
 }
 .ask strong { font-size: 20px; color: #ffc62e; font-weight: normal; }
 .ask label { display: grid; gap: 4px; }

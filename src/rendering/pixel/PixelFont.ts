@@ -2,15 +2,18 @@
  * 화면 글꼴 로더.
  *  - 큰 글씨(제목·이름·숫자): Black Han Sans
  *  - 작은 글씨(설명·안내): Do Hyeon
- *  - 두 글꼴에 없는 기호(가운뎃점·화살표 등): Galmuri11
- * 셋 다 SIL Open Font License 1.1 (public/fonts/LICENSE-*).
+ *  - 가나: 큰 글씨 Dela Gothic One, 작은 글씨 RocknRoll One
+ *  - 이 글꼴들에 없는 기호(가운뎃점·화살표 등): Galmuri11
+ * 모두 SIL Open Font License 1.1 (public/fonts/LICENSE-*).
  *
- * 앞의 두 글꼴은 게임에 나오는 글자만 담았다. 새 글자를 쓰면 scripts/build-fonts.py 로 다시 뽑는다
+ * Galmuri11 말고는 게임에 나오는 글자만 담았다. 새 글자를 쓰면 scripts/build-fonts.py 로 다시 뽑는다
  * (빠진 글자는 PixelFont.test.ts 가 잡는다).
  */
 
 export const TITLE_FONT = 'BlackHanSans';
 export const BODY_FONT = 'DoHyeon';
+/** 위 두 글꼴과 짝을 이루는 가나 글꼴. */
+export const KANA_FONT: Record<string, string> = { [TITLE_FONT]: 'DelaGothicOne', [BODY_FONT]: 'RocknRollOne' };
 
 export interface TextFace {
   family: string;
@@ -23,6 +26,8 @@ export interface TextFace {
 export const PIXEL_FONT_FILES: ReadonlyArray<{ family: string; file: string }> = [
   { family: TITLE_FONT, file: 'fonts/BlackHanSans.woff2' },
   { family: BODY_FONT, file: 'fonts/DoHyeon.woff2' },
+  { family: KANA_FONT[TITLE_FONT], file: 'fonts/DelaGothicOne.woff2' },
+  { family: KANA_FONT[BODY_FONT], file: 'fonts/RocknRollOne.woff2' },
   { family: 'Galmuri11', file: 'fonts/Galmuri11.woff2' },
 ];
 

@@ -1,5 +1,8 @@
+import { DE } from './de';
 import { EN } from './en';
 import { ES } from './es';
+import { FR } from './fr';
+import { JA } from './ja';
 import { PT } from './pt';
 
 /**
@@ -7,15 +10,17 @@ import { PT } from './pt';
  * 글자를 그리는 곳(PixelStyle의 bake)이 tr을 거치므로, 통째로 그리는 글은 사전에 넣기만 하면 된다.
  * 말을 끼워 넣거나 줄을 나누는 글만 쓰는 곳에서 tr을 부른다.
  */
-export const LANGUAGES = [{ id: 'ko', name: '한국어' }, { id: 'en', name: 'English' }, { id: 'es', name: 'Español' }, { id: 'pt', name: 'Português' }] as const;
+export const LANGUAGES = [{ id: 'ko', name: '한국어' }, { id: 'en', name: 'English' }, { id: 'es', name: 'Español' }, { id: 'pt', name: 'Português' },
+  { id: 'de', name: 'Deutsch' }, { id: 'fr', name: 'Français' }, { id: 'ja', name: 'にほんご' },
+] as const;
 export type Language = (typeof LANGUAGES)[number]['id'];
 
-const BOOKS: Record<Language, Readonly<Record<string, string>> | null> = { ko: null, en: EN, es: ES, pt: PT };
+const BOOKS: Record<Language, Readonly<Record<string, string>> | null> = { ko: null, en: EN, es: ES, pt: PT, de: DE, fr: FR, ja: JA };
 let now: Language = 'ko';
 
 export const language = (): Language => now;
 /** 진행자 목소리의 언어. 목소리를 아직 안 만든 언어는 영어로 말한다. */
-const SPOKEN = ['ko', 'en', 'es', 'pt'] as const;
+const SPOKEN = ['ko', 'en', 'es', 'pt', 'de', 'fr', 'ja'] as const;
 export const voiceLanguage = (): (typeof SPOKEN)[number] => SPOKEN.find((one) => one === now) ?? 'en';
 export const isLanguage = (value: unknown): value is Language => LANGUAGES.some((one) => one.id === value);
 
