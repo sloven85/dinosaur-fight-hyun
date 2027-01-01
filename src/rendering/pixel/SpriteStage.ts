@@ -614,7 +614,7 @@ export class SpriteStage {
     for (const { pose: past, alpha } of this.trails[fighter.player].visible()) {
       g.save();
       g.globalAlpha *= alpha;
-      drawSpriteFrame(g, past.assets, past.frame, past.x, groundY + past.y, past.dir ?? 1, scale, fighter.useAlternatePalette, past.lean, past.sole);
+      drawSpriteFrame(g, past.assets, past.frame, past.x, groundY + past.y, past.dir ?? 1, scale, fighter.look, past.lean, past.sole);
       g.restore();
     }
     const diving = !!pose && diveDepth(fighter) > 0;
@@ -628,7 +628,7 @@ export class SpriteStage {
     if (this.aura[fighter.player] && !diving) {
       drawKiAura(g, pose?.assets ?? assets, frame, fighter.player, drawX, feetY, pose?.dir ?? fighter.facing, scale, lean ?? 0, sole ?? 0, this.aura[fighter.player]);
     }
-    drawSpriteFrame(g, pose?.assets ?? assets, frame, drawX, feetY, pose?.dir??fighter.facing, scale, fighter.useAlternatePalette, lean, sole);
+    drawSpriteFrame(g, pose?.assets ?? assets, frame, drawX, feetY, pose?.dir??fighter.facing, scale, fighter.look, lean, sole);
     if (diving) {
       g.restore();
       drawFoam(g, fighter, drawX, groundY);

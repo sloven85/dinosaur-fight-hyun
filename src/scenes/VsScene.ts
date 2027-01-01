@@ -1,4 +1,5 @@
 import { getCharacter, getStage } from '../data';
+import { resolveLooks } from '../data/skins';
 import type { GameContext } from '../core/GameContext';
 import { loadCharacterAssets, type CharacterAssets } from '../rendering/CharacterAssets';
 import { BaseScene } from './BaseScene';
@@ -129,13 +130,14 @@ export class VsScene extends BaseScene {
     const p1 = getCharacter(session.characters[0]);
     const p2 = getCharacter(session.characters[1]);
     const stage = getStage(session.stage);
+    const looks = resolveLooks(session.characters, session.skins);
 
     this.backdrop ??= new PixelBackground(this.context.assets);
     this.backdrop.snow = fightSnow(this.context);
     drawVsScreen(g, {
       loader: this.context.assets,
-      p1: { id: p1.id, name: p1.name },
-      p2: { id: p2.id, name: p2.name },
+      p1: { id: p1.id, name: p1.name, look: looks[0] },
+      p2: { id: p2.id, name: p2.name, look: looks[1] },
       stage: stage.name,
       guides: guideKeys(this.context),
       stageId: stage.id,

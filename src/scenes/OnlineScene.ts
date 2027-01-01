@@ -3,6 +3,7 @@ import type { GameContext } from '../core/GameContext';
 import { seedRandom } from '../core/random';
 import { safeLocalStorage } from '../core/settings';
 import { CHARACTERS, STAGES } from '../data';
+import { SKINS, skinKey } from '../data/skins';
 import { NetPlay, type Link } from '../net/NetPlay';
 import { NAME_MAX, PASSWORD_MAX, browseRooms, cleanName, hostRoom, type Room, type RoomBrowser } from '../net/PeerLink';
 import { drawOnlineScreen, type OnlineView } from '../rendering/pixel/OnlineScreen';
@@ -151,8 +152,8 @@ export class OnlineScene extends BaseScene {
   private greet(link: Link, host: boolean): void {
     const { settings, progress } = this.context;
     const open = settings.value.unlockAll
-      ? [...CHARACTERS, ...STAGES].map((one) => one.id)
-      : [...progress.characters(), ...progress.stages()];
+      ? [...[...CHARACTERS, ...STAGES].map((one) => one.id), ...CHARACTERS.flatMap(({ id }) => SKINS.map((skin) => skinKey(id, skin.id)))]
+      : [...progress.characters(), ...progress.stages(), ...CHARACTERS.flatMap(({ id }) => [...progress.skins(id)].map((skin) => skinKey(id, skin)))];
     this.closeForm();
     this.message = '';
     this.net = new NetPlay(link, host, { version: CODE_VERSION, open, name: this.name });

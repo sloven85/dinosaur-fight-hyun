@@ -1,3 +1,5 @@
+import type { Look } from '../../data/skins';
+import { paintFrame } from './SkinPaint';
 import type { Fighter } from '../../combat/Fighter';
 import { clipSpanAt } from '../../combat/moveScript';
 import { moveTotalFrames, type MoveData } from '../../combat/types';
@@ -89,8 +91,8 @@ export interface SpriteAssets {
 }
 
 /** 이 캐릭터가 지금 어느 시트로 그려지는가. 2P(미러)만 팔레트 시트를 쓴다 — 모양은 같다. */
-export function spriteSheetFor(assets: SpriteAssets, alternatePalette: boolean): CanvasImageSource & { width: number; height: number } {
-  return alternatePalette && assets.p2 ? assets.p2 : assets.image;
+export function spriteSheetFor(assets: SpriteAssets, look: Look): CanvasImageSource & { width: number; height: number } {
+  return look === true && assets.p2 ? assets.p2 : assets.image;
 }
 
 export interface SpriteSample { state: SpriteState; frame: number; /** 클립 안에서 몇 번째 그림인지. */ step: number }
@@ -366,12 +368,12 @@ export function drawSpriteFrame(
   y: number,
   facing: 1 | -1,
   scale: number,
-  alternatePalette = false,
+  look: Look = false,
   lean=0, sole=0,
 ): void {
   const { manifest } = assets;
   // 같은 프레임 사각형, 같은 배율. 2P는 팔레트만 다른 시트를 쓴다(모양·크기 동일).
-  const image = spriteSheetFor(assets, alternatePalette);
+  const image = spriteSheetFor(assets, look), painted = paintFrame(image, frame, manifest.character, look);
   const flip = facing * (manifest.facing === 'right' ? 1 : -1);
   g.save();
   g.imageSmoothingEnabled = false;
@@ -380,7 +382,7 @@ export function drawSpriteFrame(
   g.translate(snapToScale(x, scale), snapToScale(y, scale));
   g.scale(flip, 1);
   if(lean){g.translate(0,-sole*scale);g.rotate(lean);}
-  g.drawImage(image as CanvasImageSource, frame.x, frame.y, frame.w, frame.h,
+  g.drawImage(painted ?? image, painted ? 0 : frame.x, painted ? 0 : frame.y, frame.w, frame.h,
     -frame.anchor.x * scale, -frame.anchor.y * scale, frame.w * scale, frame.h * scale);
   g.restore();
 }

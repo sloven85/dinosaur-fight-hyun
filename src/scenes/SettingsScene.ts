@@ -40,11 +40,11 @@ const ROWS: Row[] = [
   { kind: 'vibration', label: '패드 진동', note: '게임 패드를 쓸 때 맞으면 손에 떨림이 와요' },
   { kind: 'fullscreen', label: '전체화면', note: '주소창을 숨기고 화면에 꽉 채워요' },
   { kind: 'keyGuide', label: '싸울 때 키 안내', note: '싸우는 동안 아래에 누를 키를 보여 줘요' },
-  { kind: 'unlockAll', label: '공룡·경기장 모두 열기', note: '스토리를 깨지 않아도 모두 고를 수 있어요' },
+  { kind: 'unlockAll', label: '공룡·경기장 모두 열기', note: '스토리를 깨지 않아도 모두 골라요. 공룡 색도 열려요' },
   { kind: 'keys1', label: '1P 키 재지정', note: '왼쪽 사람이 쓰는 키를 바꿔요' },
   { kind: 'keys2', label: '2P 키 재지정', note: '오른쪽 사람이 쓰는 키를 바꿔요' },
   { kind: 'resetKeys', label: '키 재지정 초기화', note: '바꾼 키를 모두 처음으로 되돌려요' },
-  { kind: 'resetArcade', label: '스토리 처음부터', note: '이야기 기록을 지우고 처음부터 해요' },
+  { kind: 'resetArcade', label: '스토리 처음부터', note: '이야기 기록을 지우고 처음부터 해요. 색은 남아요' },
   { kind: 'back', label: '돌아가기', note: '첫 화면으로 가요' },
 ];
 

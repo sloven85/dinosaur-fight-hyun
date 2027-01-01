@@ -224,5 +224,5 @@ export function flightPose(d: Fighter, p: Pose): { x: number; y: number } | unde
 export function jaw(a: Fighter, p: Pose, [pose, row]: readonly [number, number]): void {
   if (!p.assets.bite) return;
   p.assets = { manifest: p.assets.manifest, image: p.assets.bite, pixels: p.assets.jawPixels };
-  p.frame = { x: pose * 208, y: (row + (a.useAlternatePalette ? 8 : 0)) * 160, w: 208, h: 160, anchor: { x: 104, y: 144 }, source: 'bite.png' };
+  p.frame = { x: pose * 208, y: (row + (a.look === true ? 8 : 0)) * 160, w: 208, h: 160, anchor: { x: 104, y: 144 }, source: 'bite.png' };
 }

@@ -5,7 +5,9 @@
  * - 2P 팔레트 시트가 있으면 미러전 2P는 그 시트에서 그린다(같은 좌표·같은 크기).
  * - 시트는 요청한 캐릭터만 그때 받는다. 준비 전에는 false/null을 돌려주고 호출부가 대체 그림을 그린다.
  */
+import type { Look } from '../../data/skins';
 import type { AssetLoader } from '../AssetLoader';
+import { paintFrame } from './SkinPaint';
 
 type SpriteState = 'idle' | 'walk' | 'jump' | 'light' | 'strong' | 'special' | 'hit' | 'flail' | 'down' | 'victory';
 
@@ -27,11 +29,11 @@ export interface DotPortrait {
 export interface DotSpritesApi {
   request(characterId: string): void;
   warm(characterIds: readonly string[]): Promise<void>;
-  portrait(characterId: string, alternatePalette?: boolean, size?: number): DotPortrait | null;
-  drawPortrait(g: CanvasRenderingContext2D, characterId: string, x: number, y: number, size: number, alternatePalette?: boolean): boolean;
+  portrait(characterId: string, look?: Look, size?: number): DotPortrait | null;
+  drawPortrait(g: CanvasRenderingContext2D, characterId: string, x: number, y: number, size: number, look?: Look): boolean;
   drawState(
     g: CanvasRenderingContext2D, characterId: string, state: SpriteState, step: number,
-    x: number, footY: number, facing: 1 | -1, alternatePalette?: boolean,
+    x: number, footY: number, facing: 1 | -1, look?: Look,
   ): boolean;
   has(characterId: string): boolean;
   /** 서 있는 그림의 크기와, 그 안에서 발이 놓인 자리. */
@@ -146,14 +148,14 @@ class DotSpriteSet implements DotSpritesApi {
     return frame && this.has(characterId) ? { w: frame.w, h: frame.h, x: frame.anchor.x, y: frame.anchor.y } : null;
   }
 
-  private sheet(characterId: string, alternatePalette: boolean): CanvasImageSource | null {
-    return (alternatePalette ? this.p2Sheets.get(characterId) ?? this.sheets.get(characterId) : this.sheets.get(characterId)) ?? null;
+  private sheet(characterId: string, look: Look): CanvasImageSource | null {
+    return (look === true ? this.p2Sheets.get(characterId) ?? this.sheets.get(characterId) : this.sheets.get(characterId)) ?? null;
   }
 
-  portrait(characterId: string, alternatePalette = false, size = PORTRAIT_SIZE): DotPortrait | null {
+  portrait(characterId: string, look: Look = false, size = PORTRAIT_SIZE): DotPortrait | null {
     const manifest = this.manifests.get(characterId);
     if (!manifest) { this.request(characterId); return null; }
-    const image = this.sheet(characterId, alternatePalette);
+    const image = this.sheet(characterId, look);
     const frame = manifest.frames[manifest.clips.idle.frames[0]];
     if (!image || !frame) return null;
     // 머리는 앞쪽(오른쪽)·위쪽. 상자를 프레임 안으로 밀어 넣는다(1:1 그대로, 확대 없음).
@@ -165,11 +167,12 @@ class DotSpriteSet implements DotSpritesApi {
     // Stegosaurus carries its eye at (161,64), below the dorsal plates.
     const top = characterId === 'stegosaurus' ? 64 - sh / 2 : frame.h * 0.02;
     const sy = clamp(frame.y + Math.round(top), frame.y, frame.y + frame.h - sh);
-    return { image, sx, sy, sw, sh };
+    const painted = paintFrame(image, frame, characterId, look);
+    return painted ? { image: painted, sx: sx - frame.x, sy: sy - frame.y, sw, sh } : { image, sx, sy, sw, sh };
   }
 
-  drawPortrait(g: CanvasRenderingContext2D, characterId: string, x: number, y: number, size: number, alternatePalette = false): boolean {
-    const portrait = this.portrait(characterId, alternatePalette, size);
+  drawPortrait(g: CanvasRenderingContext2D, characterId: string, x: number, y: number, size: number, look: Look = false): boolean {
+    const portrait = this.portrait(characterId, look, size);
     if (!portrait) return false;
     g.save();
     g.imageSmoothingEnabled = false;
@@ -187,11 +190,11 @@ class DotSpriteSet implements DotSpritesApi {
   /** 상태 클립의 n번째 그림을 발 기준으로 1:1로 그린다. */
   drawState(
     g: CanvasRenderingContext2D, characterId: string, state: SpriteState, step: number,
-    x: number, footY: number, facing: 1 | -1, alternatePalette = false,
+    x: number, footY: number, facing: 1 | -1, look: Look = false,
   ): boolean {
     const manifest = this.manifests.get(characterId);
     if (!manifest) { this.request(characterId); return false; }
-    const image = this.sheet(characterId, alternatePalette);
+    const image = this.sheet(characterId, look);
     const clip = manifest.clips[state] ?? manifest.clips.idle;
     if (!image || !clip || clip.frames.length === 0) return false;
     const index = clip.frames[((step % clip.frames.length) + clip.frames.length) % clip.frames.length];
@@ -201,8 +204,9 @@ class DotSpriteSet implements DotSpritesApi {
     g.imageSmoothingEnabled = false;
     g.translate(Math.round(x), Math.round(footY));
     g.scale(facing, 1);
+    const painted = paintFrame(image, frame, characterId, look);
     g.drawImage(
-      image, frame.x, frame.y, frame.w, frame.h,
+      painted ?? image, painted ? 0 : frame.x, painted ? 0 : frame.y, frame.w, frame.h,
       -frame.anchor.x, -frame.anchor.y, frame.w, frame.h,
     );
     g.restore();
@@ -216,13 +220,13 @@ function clamp(value: number, min: number, max: number): number {
 
 /** 작은 칸에 머리 전체가 들어가게 초상을 3분의 2로 그린다(640×360 격자에서 도트 한 칸 = 화면 2px). */
 export function drawFace(
-  g: CanvasRenderingContext2D, sprites: DotSpritesApi, id: string, x: number, y: number, size: number, alternate = false, flip = false,
+  g: CanvasRenderingContext2D, sprites: DotSpritesApi, id: string, x: number, y: number, size: number, look: Look = false, flip = false,
 ): boolean {
   const zoom = 2 / 3;
   g.save();
   g.translate(flip ? x + size : x, y);
   g.scale(flip ? -zoom : zoom, zoom);
-  const drawn = sprites.drawPortrait(g, id, 0, 0, Math.floor(size / zoom), alternate);
+  const drawn = sprites.drawPortrait(g, id, 0, 0, Math.floor(size / zoom), look);
   g.restore();
   return drawn;
 }

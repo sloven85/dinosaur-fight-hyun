@@ -1,3 +1,4 @@
+import type { Look } from '../../data/skins';
 import type { Match } from '../../combat/Match';
 import type { DotSpritesApi } from './DotSprites';
 import { PIXEL_ART_SCALE as S } from './PixelBackground';
@@ -60,8 +61,8 @@ export class DecoyShow {
     for (const id of this.seen.keys()) if (!match.fighters.some((f) => f.attack?.attackId === id)) this.seen.delete(id);
   }
 
-  /** 공룡보다 먼저 그린다. alternate는 그 선수가 다른 색을 쓰는지. */
-  render(g: CanvasRenderingContext2D, sprites: DotSpritesApi, ground: number, alternate: (player: number) => boolean): void {
+  /** 공룡보다 먼저 그린다. lookOf는 그 선수의 공룡 색. */
+  render(g: CanvasRenderingContext2D, sprites: DotSpritesApi, ground: number, lookOf: (player: number) => Look): void {
     for (const fake of this.fakes) {
       const x = Math.round(fake.x / S), y = Math.round(ground / S);
       g.save();
@@ -69,7 +70,7 @@ export class DecoyShow {
       if (fake.pop === 0) {
         // 가짜 티가 살짝 나게 깜박이며 숨만 쉰다.
         g.globalAlpha = fake.age % 10 < 2 ? 0.45 : 0.9;
-        sprites.drawState(g, fake.id, 'idle', Math.floor(fake.age / 9), x, y, fake.facing, alternate(fake.player));
+        sprites.drawState(g, fake.id, 'idle', Math.floor(fake.age / 9), x, y, fake.facing, lookOf(fake.player));
       } else puff(g, x, y - 26, fake.pop / POP);
       g.restore();
     }

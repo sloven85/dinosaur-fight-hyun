@@ -1,3 +1,4 @@
+import { resolveLooks, type SkinId } from '../data/skins';
 import {
   COMBO_FALL_DELAY,
   COMBO_SHOT_GAP,
@@ -131,6 +132,8 @@ export interface MatchOptions {
   /** 아케이드 세기: 컴퓨터가 공격하는 빈도와 체력의 배율. */
   cpuTempo?: number;
   cpuHealth?: number;
+  /** [1P, 2P]가 고른 공룡 색. */
+  skins?: readonly [SkinId, SkinId];
 }
 
 interface HitEvent {
@@ -207,6 +210,7 @@ export class Match {
     this.fighters[1].opponent = this.fighters[0];
     // 동일 캐릭터일 때만 2P에 보조색을 적용해 구분한다.
     this.fighters[1].useAlternatePalette = this.mirrorMatch;
+    if (options.skins) resolveLooks(characterIds, options.skins).forEach((look, i) => { this.fighters[i].skin = look; });
 
     this.cpu =
       this.mode === 'cpu'

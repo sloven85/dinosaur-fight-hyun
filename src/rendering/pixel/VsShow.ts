@@ -1,4 +1,5 @@
 import { CHARACTERS } from '../../data';
+import type { Look } from '../../data/skins';
 import type { DotSpritesApi } from './DotSprites';
 import { DOT, box, textCenter } from './PixelStyle';
 
@@ -63,7 +64,7 @@ export function drawVsBackdrop(c: CanvasRenderingContext2D, time: number): void 
 
 const splitX = (y: number): number => Math.round((W / 2 + (216 - y) * 0.22) / 2) * 2;
 
-export function drawVsActor(c: CanvasRenderingContext2D, sprites: DotSpritesApi, id: string, player: 0 | 1, time: number): void {
+export function drawVsActor(c: CanvasRenderingContext2D, sprites: DotSpritesApi, id: string, player: 0 | 1, time: number, look: Look = false): void {
   const facing = player === 0 ? 1 : -1;
   const act = vsActor(id, player, time);
   const at = (away: number): number => (player === 0 ? STAND_X - away : W - STAND_X + away);
@@ -71,11 +72,11 @@ export function drawVsActor(c: CanvasRenderingContext2D, sprites: DotSpritesApi,
     c.save();
     for (const [lag, alpha] of [[52, 0.18], [26, 0.32]]) {
       c.globalAlpha = alpha;
-      sprites.drawState(c, id, act.clip, act.step, at(act.away + lag), GROUND, facing);
+      sprites.drawState(c, id, act.clip, act.step, at(act.away + lag), GROUND, facing, look);
     }
     c.restore();
   } else box(c, at(0) - 46, GROUND - 3, 92, 3, 'rgba(0, 0, 0, 0.38)');
-  sprites.drawState(c, id, act.clip, act.step, at(act.away), GROUND, facing);
+  sprites.drawState(c, id, act.clip, act.step, at(act.away), GROUND, facing, look);
   if (act.away <= 8 && time < VS_BEATS.arrive + 0.35) drawDust(c, at(0), (time - VS_BEATS.arrive + 0.1) / 0.45);
   if (act.roar) drawRoar(c, id, at(0), facing, act.roar);
 }
