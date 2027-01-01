@@ -338,8 +338,11 @@ describe('대전 잠금', () => {
       expect((scenes[0] as unknown as { picks: { cursor: number }[] }).picks.map((one) => CHARACTERS[one.cursor].id)).toEqual(picked);
       tick(30);
       expect(id()).toBe('CharacterSelectScene');
-      tick(40);
+      // 진행자가 두 이름을 차례로 다 부른 다음 넘어간다.
+      tick(60);
       expect(id()).toBe('StageSelectScene');
+      const called = vi.mocked(context.audio.playSfx).mock.calls.map(([sound]) => sound).filter((sound) => sound.startsWith('name_'));
+      expect(called).toEqual(picked.map((one) => `name_${one}`));
       expect(context.session.characters).toEqual(picked);
       for (const one of context.session.characters) expect(STARTERS).toContain(one);
       pressed.add('confirm'); tick(); pressed.clear(); tick(70);
