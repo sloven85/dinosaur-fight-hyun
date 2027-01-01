@@ -14,7 +14,8 @@ let now: Language = 'ko';
 
 export const language = (): Language => now;
 /** 진행자 목소리의 언어. 목소리를 아직 안 만든 언어는 영어로 말한다. */
-export const voiceLanguage = (): 'ko' | 'en' => (now === 'ko' ? 'ko' : 'en');
+const SPOKEN = ['ko', 'en', 'es'] as const;
+export const voiceLanguage = (): (typeof SPOKEN)[number] => SPOKEN.find((one) => one === now) ?? 'en';
 export const isLanguage = (value: unknown): value is Language => LANGUAGES.some((one) => one.id === value);
 
 /** 기기 언어. 우리가 모르는 언어면 영어. */
