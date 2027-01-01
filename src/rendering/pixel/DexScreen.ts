@@ -10,7 +10,7 @@ import type { GuideKeys } from './KeyGuide';
 import { FACE_INKS, SELECT_CELL, SELECT_FACE, bigDino, board, menuKeys, wrap, type ResultBackdrop } from './PixelScreens';
 import { DOT, DOT_K_UI, box, dotTextWidth, inDotGrid, slab, text, textCenter, textLines, title } from './PixelStyle';
 
-/** 공룡 도감: 왼쪽에 공룡, 오른쪽에 설명 네 장, 아래에 열두 얼굴. */
+/** 공룡 도감. 열두 얼굴에서 공룡을 고르면, 왼쪽에 공룡을 두고 오른쪽에서 설명 네 장을 넘긴다. */
 const W = 640, H = 360;
 const LEFT = 318, RIGHT = 628;
 const CHILD = 1.2;
@@ -20,7 +20,8 @@ export const DEX_PAGES = ['소개', '살던 곳', '크기', '게임에서'] as c
 export interface DexView {
   loader: AssetLoader;
   index: number;
-  page: number;
+  /** 읽고 있는 설명. 아직 공룡을 고르는 중이면 null. */
+  page: number | null;
   time: number;
   /** 이름을 부르는 동안 제자리에서 걷는다. */
   walking: boolean;
@@ -29,24 +30,27 @@ export interface DexView {
 }
 
 export function drawDexScreen(g: CanvasRenderingContext2D, view: DexView): void {
-  const sprites = dotSprites(view.loader), one = CHARACTERS[view.index], dex = DEX[one.id];
+  const picking = view.page === null, sprites = dotSprites(view.loader), one = CHARACTERS[view.index], dex = DEX[one.id];
   for (const { id } of CHARACTERS) sprites.request(id);
   inDotGrid(g, DOT_K_UI, (c) => {
     // 공룡 발이 아래 얼굴 줄 위에 오게 배경을 끌어올린다.
     c.save();
     c.translate(0, -62);
-    if (!view.background.renderArt(c, dex.stage, 150, W)) board(c, view.loader, 'menu', DOT.shade);
+    if (!view.background.renderArt(c, dex.stage, picking ? W / 2 : 150, W)) board(c, view.loader, 'menu', DOT.shade);
     c.restore();
     box(c, 0, 0, W, 42, 'rgba(18, 13, 28, 0.55)');
     title(c, one.name, 14, 22, 25, DOT.white);
-    bigDino(c, sprites, one.id, view.walking ? 'walk' : 'idle', Math.floor(view.time * (view.walking ? 9 : 5)), 148, 236, 1, 4);
+    bigDino(c, sprites, one.id, view.walking ? 'walk' : 'idle', Math.floor(view.time * (view.walking ? 9 : 5)), picking ? W / 2 : 148, 236, 1, 4);
 
-    slab(c, LEFT - 46, 0, W, 250, 'rgba(18, 13, 28, 0.9)', 0.14);
-    tabs(c, view.page);
+    if (view.page === null) title(c, '공룡 도감', RIGHT, 22, 20, DOT.gold, { align: 'right' });
+    else {
+      slab(c, LEFT - 46, 0, W, 250, 'rgba(18, 13, 28, 0.9)', 0.14);
+      tabs(c, view.page, view.time);
+    }
     if (view.page === 0) about(c, dex);
     else if (view.page === 1) where(c, dex, view.time);
     else if (view.page === 2) size(c, sprites, one.id, dex);
-    else inGame(c, one.id);
+    else if (view.page === 3) inGame(c, one.id);
 
     box(c, 0, 246, W, H - 246, DOT.ink);
     CHARACTERS.forEach((character, i) => {
@@ -54,25 +58,28 @@ export function drawDexScreen(g: CanvasRenderingContext2D, view: DexView): void 
       if (mine) box(c, x - 3, y - 3, SELECT_FACE + 6, SELECT_FACE + 6, DOT.gold);
       box(c, x, y, SELECT_FACE, SELECT_FACE, FACE_INKS[character.id]);
       drawFace(c, sprites, character.id, x, y, SELECT_FACE);
+      // 설명을 읽는 동안에는 고른 공룡만 밝다.
+      if (!picking && !mine) box(c, x, y, SELECT_FACE, SELECT_FACE, 'rgba(18, 13, 28, 0.72)');
     });
-    const used = menuKeys(c, view.guide, [['confirm', '이름'], ['cancel', '뒤로']], 14, 318);
-    arrow(c, 250, 331, 'left'); arrow(c, 262, 331, 'right');
-    text(c, '다른 공룡', 274, 326, { size: 12 });
-    arrow(c, 350, 331, 'up'); arrow(c, 362, 331, 'down');
-    text(c, '다음 장', 374, 326, { size: 12 });
+    const used = menuKeys(c, view.guide, [['confirm', picking ? '보기' : '이름'], ['cancel', '뒤로']], 14, 318);
+    arrow(c, 268, 331, 'left'); arrow(c, 280, 331, 'right');
+    text(c, picking ? '공룡 고르기' : '설명 넘기기', 294, 326, { size: 12 });
     if (used < 300) text(c, `${view.index + 1} / ${CHARACTERS.length}`, RIGHT, 326, { size: 12, color: DOT.gold, align: 'right' });
   });
 }
 
-function arrow(c: CanvasRenderingContext2D, x: number, y: number, to: 'left' | 'right' | 'up' | 'down'): void {
+function arrow(c: CanvasRenderingContext2D, x: number, y: number, to: 'left' | 'right'): void {
   for (let i = 0; i < 4; i++) {
-    const d = to === 'left' || to === 'up' ? i : 3 - i;
-    if (to === 'left' || to === 'right') box(c, x - 2 + i, y - d, 1, d * 2 + 1, DOT.gold);
-    else box(c, x - d, y - 2 + i, d * 2 + 1, 1, DOT.gold);
+    const d = to === 'left' ? i : 3 - i;
+    box(c, x - 2 + i, y - d, 1, d * 2 + 1, DOT.gold);
   }
 }
 
-function tabs(c: CanvasRenderingContext2D, page: number): void {
+function tabs(c: CanvasRenderingContext2D, page: number, time: number): void {
+  // 좌우로 넘긴다는 것을 양옆 화살표로 알린다.
+  const nudge = Math.floor(time * 2) % 2;
+  arrow(c, LEFT - 5 - nudge, 21, 'left'); arrow(c, 632 + nudge, 21, 'right');
+
   DEX_PAGES.forEach((label, i) => {
     const w = 70, x = LEFT + 4 + i * 77;
     slab(c, x, 10, w, 22, i === page ? DOT.gold : DOT.shade);
