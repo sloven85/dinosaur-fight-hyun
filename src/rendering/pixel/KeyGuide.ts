@@ -1,6 +1,7 @@
+import { tr } from '../../i18n';
 import { keyCodeLabel, type KeyboardBinding } from '../../input/bindings';
 import type { Action } from '../../input/actions';
-import { DOT, box, dotTextHeight, dotTextWidth, outline, text, title } from './PixelStyle';
+import { DOT, box, dotTextHeight, dotTextWidth, fitSize, outline, text, title } from './PixelStyle';
 
 /**
  * 키 안내 그림. 키를 한 줄로 늘어놓지 않고 실제 키보드(또는 패드)에 놓인 자리대로 그린다.
@@ -84,9 +85,12 @@ export function guideWord(player: 0 | 1, action: GuideAction): string {
   return ATTACK_INKS[action].label;
 }
 
+/** 키에 적는 짧은 이름. 어느 쪽 Shift인지는 자리로 보인다. */
+const shortKey = (code: string): string => keyCodeLabel(code).replace(/^오른쪽 /, '');
+
 function keyLabel(keys: GuideKeys, action: GuideAction): string {
   if (keys.pad) return { up: '↑', down: '↓', left: '←', right: '→' }[action as 'up'] ?? '';
-  return keyCodeLabel(keys.binding[action][0] ?? '').replace('오른쪽 ', '');
+  return shortKey(keys.binding[action][0] ?? '');
 }
 
 /** 키 글자. 쌍반점과 작은따옴표는 글꼴 그대로면 점처럼 작아서 크게 찍는다. */
@@ -99,7 +103,7 @@ function glyph(g: CanvasRenderingContext2D, label: string, cx: number, cy: numbe
     box(g, x - 1, y + u * 2 - 1, u, 1, color);
     return;
   }
-  let fit = size, value = label;
+  let fit = size, value = tr(label);
   while (fit > 9 && dotTextWidth(value, fit) > room) fit--;
   while (value.length > 1 && dotTextWidth(value, fit) > room) value = value.slice(0, -1);
   text(g, value, cx, cy - Math.round(dotTextHeight(value, fit) / 2), { size: fit, color, align: 'center' });
@@ -124,7 +128,10 @@ function keycap(
   box(g, x, top, w, face, state.down ? ink.top : state.dim ? DOT.shade : ink.fill);
   const color = state.down ? DOT.ink : state.dim ? DOT.stoneLight : '#ffffff';
   const wordAt = (cx: number, cy: number): void =>
-    text(g, word, cx, cy - dotTextHeight(word, 11) / 2, { size: 11, color, align: 'center' });
+    {
+      const size = fitSize(word, 11, h >= 26 ? w - 4 : label ? w - 19 : w - 4);
+      text(g, word, cx, cy - dotTextHeight(word, size) / 2, { size, color, align: 'center' });
+    };
   if (!label) { wordAt(x + w / 2, top + face / 2); return; }
   if (h >= 26) {
     const roomy = h >= 34;
@@ -191,7 +198,7 @@ export function drawMenuKeys(
   words.forEach(([action, word], i) => {
     const slot = real ? at[i]!.x - left : i;
     far = Math.max(far, slot + 1);
-    keycap(g, keyCodeLabel(codes[i]).replace('오른쪽 ', ''), word, MENU_INKS[action], x + slot * MENU_W, y, MENU_W - 2, MENU_H, {});
+    keycap(g, shortKey(codes[i]), word, MENU_INKS[action], x + slot * MENU_W, y, MENU_W - 2, MENU_H, {});
   });
   return far * MENU_W;
 }
@@ -200,7 +207,7 @@ export function drawMenuKeys(
 export function drawKeyHint(g: CanvasRenderingContext2D, codes: readonly string[], word: string, x: number, y: number): number {
   let cx = x;
   for (const code of codes) {
-    const label = keyCodeLabel(code).replace('오른쪽 ', '');
+    const label = shortKey(code);
     const w = Math.max(14, dotTextWidth(label, 11) + 6);
     box(g, cx, y, w, 14, MOVE_INK.edge);
     box(g, cx, y, w, 12, MOVE_INK.fill);

@@ -2,6 +2,7 @@
  * 전투 정보 — 얼굴·이름·체력·게이지·이긴 판·남은 시간·키 안내, 그리고 라운드 글자.
  * 640×360 격자에 비스듬한 띠로 그린다. 1P 자리를 정하고 2P는 거울처럼 뒤집는다.
  */
+import { SHORT_NAMES } from '../../data/story';
 import type { Action } from '../../input/actions';
 import type { Fighter } from '../../combat/Fighter';
 import { MAX_METER, ROUNDS_TO_WIN, SHOVE_COST } from '../../core/constants';
@@ -9,6 +10,9 @@ import { EMOTION_LABELS, emotionFor, type Emotion } from '../../combat/emotion';
 import { drawKeyStrip, type GuideKeys } from './KeyGuide';
 import { drawFace, type DotSpritesApi } from './DotSprites';
 import { DOT, DOT_K_UI, box, dotTextWidth, inDotGrid, slab, title } from './PixelStyle';
+
+/** 이름이 이보다 넓으면 짧은 이름을 쓴다. 그 옆에 알림말이 들어갈 자리를 남긴다. */
+const NAME_W = 165;
 
 export interface HudView {
   result?: string;
@@ -128,11 +132,12 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, _height
       drawFace(c, sprites, fighter.data.id, px + 2, 8, 40, fighter.look, mirrored);
 
       const align = mirrored ? 'right' : 'left', at = (x: number): number => (mirrored ? VIEW_W - x : x);
-      title(c, fighter.data.name, at(55), 48, 15, DOT.white, { align, rim: 1, drop: 1 });
+      const long = fighter.data.name, name = dotTextWidth(long, 15) > NAME_W ? SHORT_NAMES[fighter.data.id] ?? long : long;
+      title(c, name, at(55), 48, 15, DOT.white, { align, rim: 1, drop: 1 });
       const guard = fighter.state === 'guard';
       const label = fighter.punishFrames ? '반격!' : fighter.shoveFrames ? '밀쳐내기' : guard ? '가드'
         : fighter.throwGrace ? '잡기 방어' : fighter.specialFlashFrames && !ready ? '게이지 부족' : ready ? SPECIAL_READY_LABEL : '';
-      if (label) title(c, label, at(68 + dotTextWidth(fighter.data.name, 15)), 48, 14, guard && !fighter.punishFrames ? '#89eaff' : DOT.gold, { align, rim: 1, drop: 1 });
+      if (label) title(c, label, at(68 + dotTextWidth(name, 15)), 48, 14, guard && !fighter.punishFrames ? '#89eaff' : DOT.gold, { align, rim: 1, drop: 1 });
     }
 
     for (const { keys, held } of view.guides ?? []) {

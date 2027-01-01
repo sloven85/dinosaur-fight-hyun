@@ -5,6 +5,8 @@
  * localStorage를 못 쓰거나 저장이 실패해도 예외를 밖으로 던지지 않는다(게임은 계속 진행).
  */
 
+import { isLanguage, type Language } from '../i18n';
+
 export type CpuDifficulty = 'easy' | 'normal';
 
 export interface GameSettings {
@@ -27,6 +29,8 @@ export interface GameSettings {
    * 비어 있으면 기본 매핑을 쓴다.
    */
   keyMapping: Record<string, string[]>;
+  /** 글의 언어. null이면 기기 언어를 따른다. */
+  language: Language | null;
 }
 
 /** 계획서 2절: 도움 설정의 1P 체력 배율. */
@@ -45,6 +49,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   keyGuide: true,
   unlockAll: false,
   keyMapping: {},
+  language: null,
 };
 
 const STORAGE_KEY = 'dino-fighters.settings.v1';
@@ -97,6 +102,7 @@ export function sanitizeSettings(raw: unknown): GameSettings {
     keyGuide: typeof value.keyGuide === 'boolean' ? value.keyGuide : DEFAULT_SETTINGS.keyGuide,
     unlockAll: typeof value.unlockAll === 'boolean' ? value.unlockAll : DEFAULT_SETTINGS.unlockAll,
     keyMapping: sanitizeKeyMapping(value.keyMapping),
+    language: isLanguage(value.language) ? value.language : null,
   };
 }
 

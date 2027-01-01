@@ -1,3 +1,4 @@
+import { tr } from '../i18n';
 import type { PlayerIndex } from '../input/InputManager';
 import type { CharacterAssets } from '../rendering/CharacterAssets';
 import { BaseScene } from './BaseScene';
@@ -70,7 +71,7 @@ export class ResultScene extends BaseScene {
       winnerId,
       winnerLook: this.winner === null ? false : resolveLooks(this.context.session.characters, this.context.session.skins)[this.winner],
       headline: this.context.session.arcade ? '아깝다! 한 번 더!'
-        : this.winner !== null && this.context.net ? `${this.context.net.nameOf(this.winner)} 승리` : undefined,
+        : this.winner !== null && this.context.net ? tr('{0} 승리', this.context.net.nameOf(this.winner)) : undefined,
       winnerName: winnerId ? CHARACTERS.find((character) => character.id === winnerId)?.name : undefined,
       options: this.options.map((option) => option.label),
       index: this.index,

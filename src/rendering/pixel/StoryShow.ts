@@ -1,3 +1,4 @@
+import { language, tr } from '../../i18n';
 import type { Beat, MapSpot, Pose, PropState, StoryScript } from '../../data/story';
 import { SHORT_NAMES } from '../../data/story';
 import { CHARACTERS } from '../../data';
@@ -11,7 +12,8 @@ import { DOT, DOT_K_UI, box, dotTextWidth, inDotGrid, outline, panel, text, text
 const W = 640;
 /** 배우의 발이 닿는 바닥(경기장 그림의 지면선). */
 const GROUND = 298;
-const LETTERS_PER_SECOND = 30;
+/** 영어는 같은 말에 글자가 더 많이 들어 그만큼 빨리 찍는다. */
+const lettersPerSecond = (): number => (language() === 'ko' ? 30 : 48);
 const HOP = 0.36;
 /** 말풍선 한 줄과 해설 한 줄의 최대 너비, 글자 크기(아트 px). */
 export const LINE_WIDTH = 312;
@@ -45,11 +47,11 @@ export function stateAfter(script: StoryScript, count: number): StageState {
 }
 
 const moveSeconds = (beat: Beat): number => beat.time ?? 0.6;
-export const typingSeconds = (beat: Beat): number => (beat.text?.length ?? 0) / LETTERS_PER_SECOND;
+export const typingSeconds = (beat: Beat): number => tr(beat.text ?? '').length / lettersPerSecond();
 
 /** 정해진 너비에 맞춰 띄어쓰기에서 줄을 바꾼다. */
 export function wrapLine(value: string, width = LINE_WIDTH, size = LINE_SIZE): string[] {
-  return value.split('\n').flatMap((part) => {
+  return tr(value).split('\n').flatMap((part) => {
     const lines: string[] = [];
     let line = '';
     for (const word of part.split(' ')) {
@@ -413,7 +415,7 @@ function drawTyped(c: CanvasRenderingContext2D, lines: string[], letters: number
 
 /** 다 찍은 뒤 깜빡이는 '다음' 표시. */
 function drawNext(c: CanvasRenderingContext2D, view: StoryView, value: string, x: number, y: number, color: string): void {
-  if (view.beatTime < value.length / LETTERS_PER_SECOND || Math.floor(view.time * 3) % 2 === 0) return;
+  if (view.beatTime < tr(value).length / lettersPerSecond() || Math.floor(view.time * 3) % 2 === 0) return;
   for (let i = 0; i < 5; i++) box(c, x + i, y + i, 10 - i * 2, 1, color);
 }
 
@@ -425,7 +427,7 @@ function drawCaption(c: CanvasRenderingContext2D, view: StoryView, value: string
   const now = view.script.beats[view.index];
   const x = Math.round((W - w) / 2), y = now.map || now.trip ? 356 - h : 44;
   panel(c, x, y, w, h, { fill: DOT.deep, top: DOT.shade, border: DOT.gold });
-  drawTyped(c, lines, Math.floor(view.beatTime * LETTERS_PER_SECOND), W / 2, y + 11, DOT.gold, true);
+  drawTyped(c, lines, Math.floor(view.beatTime * lettersPerSecond()), W / 2, y + 11, DOT.gold, true);
   drawNext(c, view, value, x + w - 18, y + h - 11, DOT.white);
 }
 
@@ -451,7 +453,7 @@ function drawBubble(c: CanvasRenderingContext2D, view: StoryView, beat: Beat, id
   }
   panel(c, x + 10, y - 11, nameW, 19, { fill: DOT.panel, top: DOT.panelTop });
   textCenter(c, name, x + 10 + nameW / 2, y - 2, { size: 13, color: DOT.gold });
-  drawTyped(c, lines, Math.floor(view.beatTime * LETTERS_PER_SECOND), x + 16, y + 14, DOT.ink);
+  drawTyped(c, lines, Math.floor(view.beatTime * lettersPerSecond()), x + 16, y + 14, DOT.ink);
   drawNext(c, view, value, x + w - 17, y + h - 11, DOT.p1);
   const mood = beat.emote?.[id];
   if (mood) drawEmote(c, mood, x + w - 16, y - 6);

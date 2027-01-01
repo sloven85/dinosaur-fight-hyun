@@ -1,3 +1,4 @@
+import { tr } from '../../i18n';
 import type { AssetLoader } from '../AssetLoader';
 import type { GuideKeys } from './KeyGuide';
 import { dotSprites } from './DotSprites';
@@ -38,7 +39,7 @@ export function drawOnlineScreen(g: CanvasRenderingContext2D, view: OnlineView):
     const listed = step === 'rooms' && view.rooms.length > 0;
     if (step === 'menu') {
       listRows(c, ['방 만들기', '방 들어가기', '내 이름'], view.index, 32, 66, 262, 46, 22);
-      const words = ['방을 만들고 상대를 기다려요', '상대가 만든 방에 들어가요', view.name ? `지금 이름: ${view.name}` : '대전할 때 보일 이름을 정해요'];
+      const words = ['방을 만들고 상대를 기다려요', '상대가 만든 방에 들어가요', view.name ? tr('지금 이름: {0}', view.name) : '대전할 때 보일 이름을 정해요'];
       textLines(c, wrap(words[view.index], 13, 168), 26, 218, { size: 13 }, 6);
     } else {
       const help = linked ? '곧 공룡 고르기로 넘어가요'
@@ -52,7 +53,7 @@ export function drawOnlineScreen(g: CanvasRenderingContext2D, view: OnlineView):
     if (view.message) note(c, view.message, cx, listed ? 24 : 120);
     else if (step !== 'menu' && !listed) {
       if (step === 'hosting') title(c, view.room, cx, 172, 22, DOT.white, { align: 'center' });
-      const label = linked ? '이어졌어요!' : (step === 'making' ? '방을 만드는 중' : step === 'hosting' ? '상대를 기다리는 중' : '방을 찾는 중') + dots(time);
+      const label = linked ? '이어졌어요!' : tr(step === 'making' ? '방을 만드는 중' : step === 'hosting' ? '상대를 기다리는 중' : '방을 찾는 중') + dots(time);
       textCenter(c, label, cx, 136, { size: 24, color: DOT.gold });
     }
     menuKeys(c, view.guide, step === 'menu' || listed ? [['confirm', '고르기'], ['cancel', '뒤로']] : [['cancel', '그만두기']], 26, 314);
@@ -70,16 +71,19 @@ function roomRows(c: CanvasRenderingContext2D, rooms: OnlineView['rooms'], index
   });
 }
 
+/** 알림 글의 가장 넓은 폭. 더 길면 글자를 줄인다. */
+const NOTE_W = 290;
+
 function note(c: CanvasRenderingContext2D, message: string, cx: number, y: number): void {
-  const w = Math.round(dotTextWidth(message, 14)) + 30;
+  const w = Math.round(Math.min(NOTE_W, dotTextWidth(message, 14))) + 30;
   slab(c, cx - w / 2 - 4, y, w, 26, DOT.p1);
-  textCenter(c, message, cx, y + 13, { size: 14, color: '#ffffff' });
+  textCenter(c, message, cx, y + 13, { size: 14, color: '#ffffff', max: NOTE_W });
 }
 
 /** 상대 버튼이 늦을 때 화면 위에 겹친다. */
 export function drawNetWait(g: CanvasRenderingContext2D, time: number): void {
   inDotGrid(g, DOT_K_UI, (c) => {
     slab(c, 190, 150, 260, 44, DOT.ink);
-    textCenter(c, `상대를 기다리는 중${dots(time)}`, W / 2, 172, { size: 18, color: DOT.gold });
+    textCenter(c, tr('상대를 기다리는 중') + dots(time), W / 2, 172, { size: 18, color: DOT.gold });
   });
 }
