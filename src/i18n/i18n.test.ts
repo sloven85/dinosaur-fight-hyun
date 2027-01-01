@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { EN } from './en';
 import { ES } from './es';
+import { PT } from './pt';
 import { setLanguage, tr } from './index';
 
 afterEach(() => setLanguage('ko'));
@@ -22,7 +23,7 @@ function koreanIn(file: string): { plain: string[]; mixed: string[] } {
   return { plain: found.filter((one) => !one.includes('${')).map(read), mixed: found.filter((one) => one.startsWith('`') && hangul(one.replace(/\$\{[^}]*\}/g, ''))) };
 }
 
-describe.each([['en', EN], ['es', ES]] as const)('번역 %s', (_id, BOOK) => {
+describe.each([['en', EN], ['es', ES], ['pt', PT]] as const)('번역 %s', (_id, BOOK) => {
   const shown = files('src').filter((file) => /\.(ts|json)$/.test(file) && !HIDDEN_FILES.test(file));
 
   it('화면에 나오는 한국어 글이 모두 사전에 있다', () => {
@@ -47,5 +48,7 @@ describe('언어', () => {
     expect([tr('설정'), tr('특수기 · {0}', '대포효'), tr('지훈')]).toEqual(['Settings', 'Special: Mighty Roar', '지훈']);
     setLanguage('es');
     expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['Ajustes', '¡GANA 1P!']);
+    setLanguage('pt');
+    expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['Ajustes', '1P VENCEU!']);
   });
 });

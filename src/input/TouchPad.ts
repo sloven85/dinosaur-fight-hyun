@@ -115,7 +115,7 @@ export class TouchPad {
       const el = document.createElement('b');
       el.dataset.a = action;
       el.textContent = tr(label);
-      el.classList.toggle('longer', el.textContent.length > 7); // Especial
+      el.classList.toggle('longer', el.textContent.length > 6); // Agarrão, Especial
       el.classList.toggle('long', el.textContent.length > 3); // Heavy, Special처럼 긴 말은 작게
       this.actions.append(el);
       return { action, el };

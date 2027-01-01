@@ -64,7 +64,7 @@ export const ES: Readonly<Record<string, string>> = {
   '낮은 뿔 찌르기': 'Cuerno bajo', '몸 던져 박치기': 'Cabezazo en plancha', '뿔로 밀어내기': 'Empujón de cuernos', '몸 날려 들이받기': 'Choque volador', '뿔 걸어 올리기': 'Gancho de cuerno',
   '치고 빠지기': 'Pegar y huir', '투우 대돌진': 'Gran embestida',
   '이마 콩콩': 'Doble coscorrón', '박치기': 'Cabezazo', '되받아 치기': 'Golpe devuelto', '머리로 밀치기': 'Empujón mareante', '파고들어 박치기': 'Cabezazo al frente',
-  '솟구쳐 박치기': 'Cabezazo al cielo', '콩 찍고 빠지기': 'Coscorrón y atrás', '공중제비 박치기': 'Cabezazo mortal',
+  '솟구쳐 박치기': 'Cabezazo al cielo', '콩 찍고 빠지기': 'Coscorrón y atrás', '공중제비 박치기': 'Cabezazo pirueta',
   '되돌려 할퀴기': 'Arañazo de vuelta', '내려 베기': 'Tajo abajo', '손끝 찌르기': 'Punta de garra', '발톱 찌르기': 'Estocada', '무릎 베기': 'Tajo bajo',
   '발톱 올려 베기': 'Tajo arriba', '가위 베기': 'Tajo tijera', '발톱 돌개바람': 'Tornado de garras',
   '앞발 치기': 'Patada', '앞발 밀치기': 'Empujón de patas', '목으로 밀어내기': 'Empujón de cuello', '목 휩쓸기': 'Barrida de cuello', '목 걷어올리기': 'Cuello cuchara', '목 채찍': 'Latigazo', '쿵쿵 내려찍기': 'Pisotones pum pum',

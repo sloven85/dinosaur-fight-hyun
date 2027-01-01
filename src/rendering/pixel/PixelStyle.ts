@@ -158,6 +158,8 @@ interface BakedText {
   width: number;
   height: number;
   inset: number;
+  /** 맞춤 기준선 위로 솟은 잉크 높이(É의 점 등). 낮은 글자뿐이면 음수. */
+  rise: number;
 }
 
 const FALLBACK = '"Galmuri11", "NanumSquare", "Noto Sans CJK KR", system-ui, sans-serif';
@@ -196,7 +198,7 @@ function bake(korean: string, size: number, color: string, body = false, fx?: Ti
     baked.set(key, result);
     return result;
   };
-  const blank = { canvas: null, width: Math.max(1, value.length * (/[\u3131-\uD7A3]/.test(value) ? face.advance : face.advance * 0.62)), height: size, inset: 0 };
+  const blank = { canvas: null, width: Math.max(1, value.length * (/[\u3131-\uD7A3]/.test(value) ? face.advance : face.advance * 0.62)), height: size, inset: 0, rise: 0 };
   const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
   const c = canvas?.getContext('2d');
   if (!canvas || !c) return keep(blank);
@@ -206,6 +208,9 @@ function bake(korean: string, size: number, color: string, body = false, fx?: Ti
   const left = Math.ceil(m.actualBoundingBoxLeft), right = Math.ceil(m.actualBoundingBoxRight);
   const up = Math.ceil(m.actualBoundingBoxAscent), down = Math.ceil(m.actualBoundingBoxDescent);
   const w = left + right, h = up + down;
+  // 로마자는 대문자 높이에 맞춘다. 잉크 위쪽에 맞추면 É나 소문자만 든 줄이 저마다 오르내린다.
+  const roman = /[A-Za-z\u00C0-\u017F]/.test(value) && !/[\u3131-\uD7A3]/.test(value);
+  const caps = roman ? Math.ceil(c.measureText('H').actualBoundingBoxAscent) : up;
   if (w <= 0 || h <= 0) return keep({ ...blank, width: m.width / k });
   const rim = (fx?.rim ?? 0) * k, drop = (fx?.drop ?? 0) * k, lean = fx?.lean ?? 0;
   const pad = Math.ceil(rim + drop + h * Math.abs(lean)) + 1;
@@ -234,7 +239,7 @@ function bake(korean: string, size: number, color: string, body = false, fx?: Ti
     c.fillText(value, 0, y);
     c.restore();
   }
-  return keep({ canvas, width: w / k, height: h / k, inset: pad / k });
+  return keep({ canvas, width: w / k, height: (roman ? caps : h) / k, inset: pad / k, rise: (up - caps) / k });
 }
 
 /** 구운 글자를 화면 픽셀에 맞춰 놓는다. (x, y)는 정렬 기준의 잉크 위쪽. */
@@ -243,7 +248,7 @@ function stamp(g: CanvasRenderingContext2D, b: BakedText, x: number, y: number, 
   const left = align === 'center' ? x - b.width / 2 : align === 'right' ? x - b.width : x;
   const at = (v: number): number => Math.round((v - b.inset) * gridK) / gridK;
   g.imageSmoothingEnabled = false;
-  g.drawImage(b.canvas, at(left), at(y), b.canvas.width / gridK, b.canvas.height / gridK);
+  g.drawImage(b.canvas, at(left), at(y - b.rise), b.canvas.width / gridK, b.canvas.height / gridK);
 }
 
 /** 글씨. (x, y)는 style.align 기준의 **글자 잉크 위쪽**이다. */
