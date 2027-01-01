@@ -39,13 +39,13 @@ function draw() {
  const spike=(L,x,y0,len,w,dir,cols)=>{for(let i=0;i<len;i++){const t=i/len,ww=Math.max(1,Math.round(w*(1-t)**1.25+(h(x|0,i>>2)-.5)*1.6*(1-t)));const wob=Math.round((vn(i/9,x)-.5)*3);for(let q=0;q<ww;q++){const s=q/ww;L.p(x-ww/2+q+wob,y0+dir*i,cols[s<.14?0:s<.4?1:s<.75?2:3])}}};
  for(let i=0;i<46;i++){const x=rnd()*960;if(Math.abs(x-lx)<74)continue;spike(F,x,0,22+rnd()*74*Math.min(1,.4+Math.abs(x-lx)/400),7+rnd()*13,1,['#5a6ba6','#3b4280','#282a58','#191838'])}
  // 수정
- const pal={b:['#e8fbff','#8fe6f5','#3fb3d8','#2473a8','#164a78'],p:['#ffe9ff','#eda6f0','#b765d2','#7a3da0','#4b256c'],y:['#fffbdc','#ffe07a','#f2ab35','#b86d22','#753f1a']};
+ const pal={b:['#e8fbff','#8fe6f5','#3fb3d8','#2473a8','#164a78'],p:['#ffe9ff','#eda6f0','#b765d2','#7a3da0','#4b256c'],y:['#fffbdc','#ffe07a','#f2ab35','#b86d22','#753f1a'],w:['#ffffff','#e9eefb','#bcc6e6','#8790bd','#4d4f82']};
  const crystal=(L,x,y,len,w,ang,c)=>{const [w0,l,m,d,o]=pal[c],ux=Math.sin(ang),uy=-Math.cos(ang);const r=len+w;for(let j=-r;j<=2;j++)for(let i=-r;i<=r;i++){const a=i*ux+j*uy,b=i*-uy+j*ux;if(a<-1||a>len)continue;const half=a>len-w*1.15?(len-a)/1.15*.5:w/2;const e=half-Math.abs(b);if(e<0)continue;const s=b/(w/2);L.p(x+i,y+j,e<1?o:s<-.25?(a>len-w*1.15?w0:l):s<.28?(Math.abs(s-.2)<.1?l:m):d)}};
  const cluster=(L,x,y,n,size,c)=>{for(let i=0;i<n;i++){const t=n>1?(i/(n-1)-.5)*2:0,o=[...Array(n).keys()];const l=size*(1-.45*Math.abs(t))*(.75+rnd()*.4);crystal(L,x+t*size*.38,y,l,Math.max(5,size*.24),t*.62+(rnd()-.5)*.12,c)}};
  // 밑동은 바닥 층에 가려진다.
  for(const[x,y,n,s,c]of[[150,304,4,40,'p'],[352,303,3,26,'b'],[610,303,3,28,'p'],[806,304,4,44,'y']])cluster(F,x,y,n,s,c);
  for(const[x,y]of[[180,120],[205,150],[770,110],[812,146],[300,180],[690,186],[400,206],[560,210],[90,170],[900,180]]){F.p(x,y-1,'#bfe9ff',1,3);F.p(x-1,y,'#bfe9ff',3,1);F.p(x,y,'#ffffff')}
- // --- 가운데: 바위·수정·보물 ---
+ // --- 가운데: 바위·수정·석영 ---
  const rk=['#a5a2c8','#77749f','#524f7c','#373560','#1c1a38'];
  const rock=(x,y,w,ht)=>{for(let j=-ht;j<=0;j++)for(let i=-w;i<=w;i++){const top=ht*(1-Math.pow(Math.abs(i/w),2.4))*(.82+.3*vn((x+i)/8,y));if(-j>top)continue;const k=cell((x+i)/11,(y+j)/9),edge=-j>top-1.4||Math.abs(i)>w-1;const lt=1.7+(i/w)*1.3+(j+ht)/ht*1.0+(k.id-.5)*1.4+(k.e<.1?.9:0);M.p(x+i,y+j,edge?rk[4]:rk[Math.max(0,Math.min(3,Math.floor(lt)))])}};
  const Y=300;
@@ -55,10 +55,14 @@ function draw() {
  cluster(M,520,Y,3,22,'b');rock(502,Y,18,9);
  cluster(M,664,Y-26,5,62,'p');rock(664,Y,58,34);cluster(M,618,Y,3,26,'b');
  spike(M,574,Y,48,18,-1,['#a5a2c8','#77749f','#524f7c','#2a2850']);
- // 보물 상자와 금화
- const chest=(x,y)=>{const p=M.p;p(x-1,y-27,'#2a1420',40,28);p(x,y-26,'#a85a2c',38,11);p(x,y-26,'#d08040',38,2);p(x,y-17,'#6e3520',38,2);p(x,y-15,'#8a4526',38,14);for(let i=6;i<38;i+=8)p(x+i,y-13,'#6e3520',1,12);p(x+2,y-26,'#ffd35a',4,25);p(x+32,y-26,'#ffd35a',4,25);p(x+5,y-26,'#b8792a',1,25);p(x+35,y-26,'#b8792a',1,25);p(x+15,y-19,'#ffd35a',8,8);p(x+18,y-16,'#2a1420',2,3)};
- chest(398,Y);
- const coins=(x,w,ht)=>{for(let i=0;i<w*2.6;i++){const t=(rnd()-.5)*2,yy=Y-1-rnd()*ht*(1-t*t);M.p(x+t*w,yy-1,'#8a5018',4,3);M.p(x+t*w,yy-1,'#f2ab35',4,2);M.p(x+t*w+1,yy-1,'#fff0a0',2,1)}};coins(452,20,9);coins(384,12,5);
+ // 저절로 자란 석영: 바위에 돋은 큰 수정 무리와, 반으로 쪼개져 속이 보이는 자수정 돌
+ cluster(M,398,Y-10,7,54,'w');rock(398,Y,40,17);cluster(M,372,Y,3,20,'w');
+ const geode=(x,y,w,ht)=>{for(let j=-ht;j<=ht;j++)for(let i=-w;i<=w;i++){const q=Math.hypot(i/w,j/ht)+(vn((x+i)/5,(y+j)/5)-.5)*.14;if(q>1||y+j>Y)continue;
+  const k=cell((x+i)/5,(y+j)/5),up=j<0;let c;
+  if(q>.9)c=rk[4];else if(q>.74)c=rk[up?(i<0?0:1):2];else if(q>.64)c='#f4eefc';else if(q>.56)c='#b9a2dc';
+  else if(q>.2)c=k.e<.1?pal.p[4]:k.id>.72?pal.p[0]:k.id>.45?pal.p[1]:k.id>.2?pal.p[2]:pal.p[3];else c=k.e<.14?'#2a1440':pal.p[4];M.p(x+i,y+j,c)}};
+ geode(458,Y-15,23,18);
+ for(const[x,n]of[[432,6],[352,5],[486,5]])for(let i=0;i<n;i++){const q=x+(rnd()-.5)*24,t=2+rnd()*4|0;M.p(q,Y-t,pal.w[3],4,t);M.p(q,Y-t,pal.w[1],2,t);M.p(q,Y-t,pal.w[0])}
  // --- 바닥 ---
  const fl=['#2a2850','#383666','#4a487e','#605e98','#8683b8'];
  for(let y=296;y<360;y++)for(let x=0;x<832;x++){const d=(y-296)/64,sc=1+d*1.6,k=cell((x-416)/(26*sc)+40,Math.log(1+d*5)*4.2),lit=(k.id-.5)*1.7+(fbm(x/22,y/7)-.5)*1.4+Math.max(0,1-Math.abs(x-416)/230)*1.1;let v=2.1+lit-d*.9;if(k.e<.075)v=0;else if(k.e<.13)v+=.7;if(y<298)v=4;G.p(x,y,fl[Math.max(0,Math.min(4,Math.floor(v)))])}
