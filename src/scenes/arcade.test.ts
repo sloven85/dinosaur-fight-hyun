@@ -326,6 +326,22 @@ describe('대전 잠금', () => {
     expect(pick('versus', false)).toBe(false);
     expect(pick('versus', true)).toBe(true);
   });
+  it('모두 열기를 켜도 색은 도전과제를 채워야 쓴다', () => {
+    const choose = (played: boolean): boolean => {
+      const { context, pressed, tick, scenes } = world();
+      context.session.mode = 'cpu';
+      context.settings.update({ unlockAll: true });
+      if (played) context.progress.recordFight(CHARACTERS[0].id, CHARACTERS[1].id, { plays: 1 });
+      context.setScene(new CharacterSelectScene());
+      const one = (scenes[0] as unknown as { picks: { cursor: number; skin: number; locked: boolean }[] }).picks[0];
+      one.cursor = 0;
+      pressed.add('confirm'); tick(); pressed.clear(); tick();
+      one.skin = 1; // 레드: 1판 싸우기
+      pressed.add('confirm'); tick(); pressed.clear(); tick();
+      return one.locked;
+    };
+    expect([choose(false), choose(true)]).toEqual([false, true]);
+  });
   it('컴퓨터도 열린 공룡 가운데서만 고른다', () => {
     for (let round = 0; round < 12; round++) {
       const { context, pressed, tick, id } = world();

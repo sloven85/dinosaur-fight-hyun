@@ -230,9 +230,9 @@ export class CharacterSelectScene extends BaseScene {
 
   private isSkinLocked(pick: PlayerPick, skin: string): boolean {
     const { id } = CHARACTERS[pick.cursor];
-    const { settings, progress, net } = this.context;
-    if (net) return !net.isOpen(skinKey(id, skin));
-    return !settings.value.unlockAll && !progress.skins(id).has(skin);
+    const { progress, net } = this.context;
+    // 색은 '모두 열기'와 상관없이 도전과제로만 열린다.
+    return net ? !net.isOpen(skinKey(id, skin)) : !progress.skins(id).has(skin);
   }
 
   /** 잠긴 색을 가리킬 때, 여는 방법과 지금까지 한 횟수. 온라인에서는 이 기기 사람 것을 먼저 본다. */
