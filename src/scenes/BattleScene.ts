@@ -44,6 +44,9 @@ export class BattleScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'BattleScene';
   readonly pausable = true;
+  get specialReady(): boolean {
+    return !!this.match?.p1.isMeterFull();
+  }
 
   private match!: Match;
   private debugBoxes = false;

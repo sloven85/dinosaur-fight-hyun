@@ -42,6 +42,16 @@ function createHeldMap(): HeldMap {
   return held;
 }
 
+/** 화면 버튼을 키처럼 다루기 위한 이름. 짧은 탭·입력 막기·초기화가 키보드와 똑같이 돈다. */
+const touchCode = (action: Action): string => `Touch.${action}`;
+
+/** 혼자 할 때만 쓰므로 화면 버튼은 1P에만 붙인다. */
+function withTouch(bindings: readonly [KeyboardBinding, KeyboardBinding]): readonly [KeyboardBinding, KeyboardBinding] {
+  const first = {} as Record<Action, readonly string[]>;
+  for (const action of ACTIONS) first[action] = [...bindings[0][action], touchCode(action)];
+  return [first, bindings[1]];
+}
+
 interface PlayerSlot {
   keyboard: KeyboardBinding;
   padIndex: number | null;
@@ -84,7 +94,7 @@ export class InputManager {
     keyMapping: KeyMapping = {},
   ) {
     this.keyMapping = keyMapping;
-    const bindings = buildKeyboardBindings(keyMapping);
+    const bindings = withTouch(buildKeyboardBindings(keyMapping));
     this.players = PLAYERS.map((index) => ({
       keyboard: bindings[index],
       padIndex: null,
@@ -189,6 +199,26 @@ export class InputManager {
     return this.readPads().filter((pad) => pad !== null && pad.connected).length;
   }
 
+  // --- 화면 버튼(터치 화면) ---
+
+  /** 지금 화면 버튼으로 하고 있는지. 키보드를 누르거나 패드로 참가하면 꺼진다. */
+  touching = false;
+
+  setTouch(action: Action, down: boolean): void {
+    const code = touchCode(action);
+    if (!down) this.keys.delete(code);
+    else if (!this.keys.has(code)) {
+      this.pendingPresses.add(code);
+      this.keys.add(code);
+    }
+  }
+
+  /** 눌렀다 바로 뗀 것으로 친다. */
+  tapTouch(action: Action): void {
+    this.setTouch(action, true);
+    this.setTouch(action, false);
+  }
+
   // --- 일시정지 ---
 
   requestPause(reason: PauseReason): void {
@@ -218,7 +248,7 @@ export class InputManager {
   /** 저장된 키 재지정을 즉시 반영한다. 다음 틱부터 새 매핑으로 읽는다. */
   setKeyMapping(mapping: KeyMapping): void {
     this.keyMapping = mapping;
-    const bindings = buildKeyboardBindings(mapping);
+    const bindings = withTouch(buildKeyboardBindings(mapping));
     this.players.forEach((slot, index) => {
       slot.keyboard = bindings[index];
     });
@@ -249,7 +279,11 @@ export class InputManager {
   /** 패드 진동. 미지원 패드·미참가 플레이어면 조용히 넘어간다. */
   rumble(player: PlayerIndex, strength = 0.6, durationMs = 120): void {
     const padIndex = this.players[player].padIndex;
-    if (padIndex === null) return;
+    if (padIndex === null) {
+      // 안드로이드는 기기 자체를 떨게 할 수 있다(애플 기기는 지원하지 않는다).
+      if (player === 0 && this.touching && typeof navigator !== 'undefined') navigator.vibrate?.(Math.round(durationMs * strength / 2));
+      return;
+    }
     try {
       if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
       const pad = navigator.getGamepads()[padIndex];
@@ -307,6 +341,7 @@ export class InputManager {
       const free = this.players.findIndex((slot) => slot.padIndex === null);
       if (free === -1) continue;
       this.players[free].padIndex = index;
+      this.touching = false;
     }
   }
 
@@ -392,6 +427,7 @@ export class InputManager {
   }
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
+    this.touching = false;
     // 재지정 대기 중이면 이 키를 게임 동작으로 쓰지 않고 잡는다.
     if (this.keyCapture) {
       const capture = this.keyCapture;
