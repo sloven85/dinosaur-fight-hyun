@@ -100,10 +100,10 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
   });
 
   it('공룡 도감: 열두 마리 네 장 모두', () => {
-    CHARACTERS.forEach((character, index) => DEX_PAGES.forEach((label, page) => {
+    CHARACTERS.forEach((character, index) => [null, ...DEX_PAGES.keys()].forEach((page) => {
       const { ctx, calls } = recorder();
       drawDexScreen(ctx, { loader, index, page, time: 1.3, walking: false, background: { renderArt: () => false } });
-      assertDotOnly(calls, `도감 ${character.name} ${label}`);
+      assertDotOnly(calls, `도감 ${character.name} ${page}`);
       expect(getStage(DEX[character.id].stage).id).toBe(DEX[character.id].stage);
     }));
   });
