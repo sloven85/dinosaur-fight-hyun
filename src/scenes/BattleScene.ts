@@ -5,6 +5,7 @@ import type { Fighter } from '../combat/Fighter';
 import type { Rect } from '../combat/types';
 import { EffectSystem } from '../rendering/effects';
 import type { CharacterAssets } from '../rendering/CharacterAssets';
+import { DecoyShow } from '../rendering/pixel/Decoy';
 import { moveSound } from '../audio/hitSounds';
 import { SPECIES_VOICE, bgmForStage, sfxIdForEvent } from '../audio/tracks';
 import { BaseScene } from './BaseScene';
@@ -64,6 +65,7 @@ export class BattleScene extends BaseScene {
   private koLogoAt = -1;
   /** 라운드 시작 아나운서를 이번 라운드에 냈는지. */
   private announcedRound = 0;
+  private readonly decoys = new DecoyShow();
   /** 마지막으로 맞힌 기술과 때. */
   private lastHit: { move?: string; at: number } = { at: -9 };
   private announcedFight = 0;
@@ -98,6 +100,7 @@ export class BattleScene extends BaseScene {
     this.effects.clear();
     this.dots.clear();
     this.combo.clear();
+    this.decoys.clear();
     this.shakeFrames = 0;
     this.flashFrames = 0;
     this.prevPhase = '';
@@ -190,6 +193,7 @@ export class BattleScene extends BaseScene {
     }
     this.dots.tick();
     this.combo.tick();
+    this.decoys.tick(this.match);
     this.combo.swings(this.match, (player) => this.spriteStage?.contact(player), stage.groundY);
     this.consumeMatchEvents(stage.groundY, settings.screenShake, settings.vibration);
     if (this.effectsOn) this.spawnLandingDust(stage.groundY);
@@ -241,6 +245,7 @@ export class BattleScene extends BaseScene {
       this.match.consumeEvents();
       this.dots.clear();
       this.combo.clear();
+      this.decoys.clear();
       this.effects.clear();
       this.shakeFrames = this.flashFrames = this.finishFrames = this.koFrames = 0;
       return;
@@ -507,6 +512,8 @@ export class BattleScene extends BaseScene {
     const focusX = (this.match.p1.x + this.match.p2.x) / 2;
     this.spriteStage.renderBackground(g, stage.id, stage.groundY, focusX, width, height);
 
+    if (this.effectsOn) this.decoys.render(g, dotSprites(this.context.assets), stage.groundY, (player) => player === 1);
+
     // 잡힌 쪽은 잡은 쪽 뒤에 그린다(입에 물린 것처럼).
     const order = drawOrder(this.match.fighters);
     for (const fighter of order) {
@@ -524,6 +531,7 @@ export class BattleScene extends BaseScene {
     if (this.effectsOn) {
       this.dots.render(g);
       this.combo.renderWorld(g);
+      this.decoys.renderWords(g, stage.groundY);
     }
 
     if (this.debugBoxes) {
