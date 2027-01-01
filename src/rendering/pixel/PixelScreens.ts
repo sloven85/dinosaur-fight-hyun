@@ -400,7 +400,7 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
       textCenter(c, tag, chipX + tagW / 2 + 3, 52.5, { size: 12, color: '#ffffff' });
       ([['빠름', pick.speed], ['힘', pick.power], ['단단함', pick.toughness]] as const).forEach(([label, value], i) => {
         const y = 69 + i * 14;
-        text(c, label, at(14), y, { size: 11, color: DOT.white, align });
+        text(c, label, at(14), y, { size: 11, color: DOT.white, align, max: 35 });
         for (let n = 0; n < 5; n++) slab(c, left ? 52 + n * 11 : W - 62 - n * 11, y + 1, 9, 8, n < value ? DOT.gold : 'rgba(18, 13, 28, 0.55)', left ? 0.35 : -0.35);
       });
       if (pick.locked) title(c, '준비!', at(left ? 210 : 210), 210, 28, DOT.gold, { align: 'center', two: DOT.goldDark });

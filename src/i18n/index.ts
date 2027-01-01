@@ -1,22 +1,27 @@
 import { EN } from './en';
+import { ES } from './es';
 
 /**
  * 화면 글의 언어. 코드와 자료에는 한국어로 적고, 그 글을 그대로 열쇠로 써서 바꾼다.
  * 글자를 그리는 곳(PixelStyle의 bake)이 tr을 거치므로, 통째로 그리는 글은 사전에 넣기만 하면 된다.
  * 말을 끼워 넣거나 줄을 나누는 글만 쓰는 곳에서 tr을 부른다.
  */
-export const LANGUAGES = [{ id: 'ko', name: '한국어' }, { id: 'en', name: 'English' }] as const;
+export const LANGUAGES = [{ id: 'ko', name: '한국어' }, { id: 'en', name: 'English' }, { id: 'es', name: 'Español' }] as const;
 export type Language = (typeof LANGUAGES)[number]['id'];
 
-const BOOKS: Record<Language, Readonly<Record<string, string>> | null> = { ko: null, en: EN };
+const BOOKS: Record<Language, Readonly<Record<string, string>> | null> = { ko: null, en: EN, es: ES };
 let now: Language = 'ko';
 
 export const language = (): Language => now;
+/** 진행자 목소리의 언어. 목소리를 아직 안 만든 언어는 영어로 말한다. */
+const SPOKEN = ['ko', 'en', 'es'] as const;
+export const voiceLanguage = (): (typeof SPOKEN)[number] => SPOKEN.find((one) => one === now) ?? 'en';
 export const isLanguage = (value: unknown): value is Language => LANGUAGES.some((one) => one.id === value);
 
-/** 기기가 한국어면 한국어, 아니면 영어. */
+/** 기기 언어. 우리가 모르는 언어면 영어. */
 export function deviceLanguage(): Language {
-  return typeof navigator !== 'undefined' && !/^ko\b/i.test(navigator.language ?? 'ko') ? 'en' : 'ko';
+  const own = typeof navigator === 'undefined' ? 'ko' : (navigator.language ?? 'ko').slice(0, 2).toLowerCase();
+  return isLanguage(own) ? own : 'en';
 }
 
 export function setLanguage(next: Language): void {
