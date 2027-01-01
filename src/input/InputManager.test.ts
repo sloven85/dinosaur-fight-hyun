@@ -386,3 +386,41 @@ describe('화면 버튼(터치 화면)', () => {
     expect(input.isPressed(0, 'heavy')).toBe(true);
   });
 });
+
+describe('두 기기로 하기', () => {
+  it('내 누름을 숫자로 담아 보내면, 어느 쪽을 맡든 그대로 되살아난다', () => {
+    const { win, dispatch } = createFakeWindow();
+    const input = new InputManager(win);
+    input.startOnline(1);
+    dispatch('keydown', KEYBOARD_BINDINGS[0].light[0]);
+    input.setTouch('left', true);
+    const first = input.sample(), second = input.sample();
+    input.setTouch('left', false);
+    dispatch('keyup', KEYBOARD_BINDINGS[0].light[0]);
+    // 두 번 보내는 사이에 짧게 눌렀다 뗀 것도 빠지지 않는다.
+    input.tapTouch('heavy');
+    const third = input.sample();
+
+    input.setMasks([0, first]);
+    expect([input.isPressed(1, 'light'), input.isHeld(1, 'left'), input.isHeld(0, 'light')]).toEqual([true, true, false]);
+    input.setMasks([0, second]);
+    expect([input.isPressed(1, 'light'), input.isHeld(1, 'light')]).toEqual([false, true]);
+    input.setMasks([0, third]);
+    expect([input.isReleased(1, 'light'), input.isPressed(1, 'heavy')]).toEqual([true, true]);
+    input.setMasks([0, input.sample()]);
+    expect(input.isHeld(1, 'heavy')).toBe(false);
+  });
+
+  it('창이 가려져도 혼자 멈추지 않고 손만 뗀 것으로 한다', () => {
+    const { win, dispatch } = createFakeWindow();
+    const input = new InputManager(win);
+    input.startOnline(0);
+    input.setTouch('right', true);
+    dispatch('blur', '');
+    expect(input.isPaused).toBe(false);
+    expect(input.sample()).toBe(0);
+    input.stopOnline();
+    dispatch('blur', '');
+    expect(input.isPaused).toBe(true);
+  });
+});

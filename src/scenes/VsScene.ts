@@ -20,6 +20,9 @@ export class VsScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'VsScene';
   readonly tapConfirm = true;
+  get netReady(): boolean {
+    return !!this.characterAssets;
+  }
   private elapsed = 0;
   private characterAssets: [CharacterAssets, CharacterAssets] | null = null;
   private disposed = false;
@@ -66,13 +69,19 @@ export class VsScene extends BaseScene {
       ]);
       if (this.disposed) return;
       if (!loaded.every((a) => a.rig)) {
-        this.loadFailed = true;
+        this.failed(context);
         return;
       }
       this.characterAssets = loaded;
     } catch {
-      if (!this.disposed) this.loadFailed = true;
+      if (!this.disposed) this.failed(context);
     }
+  }
+
+  /** 두 기기로 할 때는 상대가 기다리고 있으니 알아서 다시 받는다. */
+  private failed(context: GameContext): void {
+    if (!context.net) { this.loadFailed = true; return; }
+    setTimeout(() => { if (!this.disposed) void this.preload(context); }, 1500);
   }
 
   /**

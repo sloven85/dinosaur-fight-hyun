@@ -15,6 +15,7 @@ interface TitleOption {
 export class TitleScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'TitleScene';
+  readonly local = true;
   readonly tapConfirm = true;
   readonly touchButtons: readonly TouchButton[] = [['confirm', '확인']];
   private index = 0;

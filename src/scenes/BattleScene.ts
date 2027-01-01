@@ -17,6 +17,7 @@ import { COLORS, FONTS } from '../ui/theme';
 import type { SpriteStage } from '../rendering/pixel/SpriteStage';
 import { drawPixelCallout, drawPixelHud } from '../rendering/pixel/PixelHud';
 import { dotSprites } from '../rendering/pixel/DotSprites';
+import { drawNameTag } from '../rendering/pixel/NetMarks';
 import { ComboShow } from '../rendering/pixel/ComboShow';
 import { drawShot } from '../rendering/pixel/ShotArt';
 import { ImpactDots } from '../rendering/pixel/ImpactDots';
@@ -45,7 +46,14 @@ export class BattleScene extends BaseScene {
   readonly sceneId = 'BattleScene';
   readonly pausable = true;
   get specialReady(): boolean {
-    return !!this.match?.p1.isMeterFull();
+    return !!this.match?.fighters[this.context.net?.me ?? 0].isMeterFull();
+  }
+  get netReady(): boolean {
+    return !!this.spriteStage;
+  }
+  netState(): number[] {
+    const { fighters, roundNumber, phaseFrames } = this.match;
+    return [roundNumber, phaseFrames, ...fighters.flatMap((f) => [f.x, f.y, f.health, f.meter])];
   }
 
   private match!: Match;
@@ -86,18 +94,7 @@ export class BattleScene extends BaseScene {
   enter(context: GameContext): void {
     super.enter(context);
     this.disposed = false;
-    void import('../rendering/pixel/SpriteStage').then(async ({ SpriteStage }) => {
-      if (this.disposed) return;
-      const stage = new SpriteStage(context.assets);
-      stage.snow = fightSnow(context);
-      try { await stage.prime(this.match); }
-      catch (error) { stage.dispose(); throw error; }
-      if (this.disposed) stage.dispose();
-      else this.spriteStage = stage;
-    }).catch(async () => {
-      const { VsScene } = await import('./VsScene');
-      if (!this.disposed) context.setScene(new VsScene());
-    });
+    this.loadStage(context);
     const { session, settings } = context;
     this.elapsed = 0;
     this.effects.clear();
@@ -120,6 +117,24 @@ export class BattleScene extends BaseScene {
     this.koLogoAt = -1;
     this.announcedRound = 0;
     this.announcedFight = 0;
+  }
+
+  private loadStage(context: GameContext): void {
+    void import('../rendering/pixel/SpriteStage').then(async ({ SpriteStage }) => {
+      if (this.disposed) return;
+      const stage = new SpriteStage(context.assets);
+      stage.snow = fightSnow(context);
+      try { await stage.prime(this.match); }
+      catch (error) { stage.dispose(); throw error; }
+      if (this.disposed) stage.dispose();
+      else this.spriteStage = stage;
+    }).catch(async () => {
+      const { VsScene } = await import('./VsScene');
+      if (this.disposed) return;
+      // 두 기기로 할 때 혼자 화면을 바꾸면 어긋난다. 제자리에서 다시 받는다.
+      if (context.net) setTimeout(() => { if (!this.disposed) this.loadStage(context); }, 1500);
+      else context.setScene(new VsScene());
+    });
   }
 
   exit(): void {
@@ -537,6 +552,15 @@ export class BattleScene extends BaseScene {
       this.decoys.renderWords(g, stage.groundY);
     }
 
+    const { net } = this.context;
+    if (net && this.match.phase !== 'roundOver') {
+      for (const f of this.match.fighters) {
+        if (f.state === 'fallen' || (f.player !== net.me && f.isIntangible())) continue;
+        const top = stage.groundY + f.y - f.data.displayHeight - 24;
+        inDotScale(g, DOT_K_UI, () => drawNameTag(g, f.player, net.nameOf(f.player), f.player === net.me, Math.round(f.x / DOT_K_UI), Math.round(top / DOT_K_UI)));
+      }
+    }
+
     if (this.debugBoxes) {
       this.renderDebugBoxes(g, stage.groundY);
     }
@@ -562,12 +586,16 @@ export class BattleScene extends BaseScene {
 
   // --- HUD ---
 
+  private winWords(player: 0 | 1): string {
+    return `${this.context.net?.nameOf(player) ?? `${player + 1}P`} 승리`;
+  }
+
   private renderHud(g: CanvasRenderingContext2D, width: number): void {
     const [p1, p2] = this.match.fighters;
     drawPixelHud(g, width, 1080, {
       result: this.match.phase !== 'roundOver' ? undefined
         : this.koLogoAt >= 0 && this.elapsed - this.koLogoAt < 1.6 ? 'K.O.'
-        : this.match.roundWinner === null ? '무승부' : `${this.match.roundWinner + 1}P 승리`,
+        : this.match.roundWinner === null ? '무승부' : this.winWords(this.match.roundWinner),
       intro: this.match.phase === 'intro',
       p1,
       p2,
@@ -597,7 +625,7 @@ export class BattleScene extends BaseScene {
     if (phase === 'matchOver') {
       drawPixelCallout(
         g, width, height,
-        this.match.matchWinner === null ? '무승부' : `${this.match.matchWinner + 1}P 승리`,
+        this.match.matchWinner === null ? '무승부' : this.winWords(this.match.matchWinner),
       );
     }
   }
