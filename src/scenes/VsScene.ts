@@ -10,7 +10,7 @@ import { fightSnow } from './arcadeFlow';
 import { drawVsScreen } from '../rendering/pixel/PixelScreens';
 import { PixelBackground } from '../rendering/pixel/PixelBackground';
 import { VS_BEATS } from '../rendering/pixel/VsShow';
-import { SPECIES_VOICE } from '../audio/tracks';
+import { SPECIES_VOICE, bgmForStage } from '../audio/tracks';
 
 /** 키 안내를 읽을 시간을 준다. 확인을 누르면 바로 넘어간다. */
 const HOLD_SECONDS = 4.5;
@@ -37,6 +37,8 @@ export class VsScene extends BaseScene {
     this.characterAssets = null;
     this.disposed = false;
     this.loadFailed = false;
+    context.audio?.prepareBgm(bgmForStage(context.session.stage));
+    context.audio?.prepareBgm('victory');
     void this.preload(context);
   }
 

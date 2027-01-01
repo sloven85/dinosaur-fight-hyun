@@ -58,7 +58,7 @@ export class Game {
     this.assets = new AssetLoader();
     this.audio = new AudioManager(this.assets.resolve(''), undefined, new Set(AUDIO_FILES));
     this.audio.setVolume(this.settings.value.volume);
-    // 그림을 먼저 받고 소리는 그다음에 받는다. 소리(3.6MB)가 앞서면 공룡 사진이 늦게 뜬다.
+    // 그림을 먼저 받고 소리는 그다음에 받는다. 소리가 앞서면 공룡 사진이 늦게 뜬다.
     this.audio.preload(true);
     this.installAudioUnlock();
     this.scenes = new SceneManager(this.input, createSession(), this.assets, this.settings, this.audio);

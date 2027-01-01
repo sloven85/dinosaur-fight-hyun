@@ -37,7 +37,7 @@ function world(progress = new ProgressStore(null)) {
   const scenes: Scene[] = [];
   const context = {
     session: createSession(), progress, settings: new SettingsStore(null), assets: loader,
-    audio: { playBgm: vi.fn(), stopBgm: vi.fn(), duckBgm: vi.fn(), playSfx: vi.fn() },
+    audio: { playBgm: vi.fn(), stopBgm: vi.fn(), duckBgm: vi.fn(), prepareBgm: vi.fn(), playSfx: vi.fn() },
     input: {
       anyPressed: (action: string) => pressed.has(action), isPressed: (player: number, action: string) => player === 0 && pressed.has(action),
       anyHeld: (action: string) => held.has(action), isHeld: () => false, padIndex: () => null, currentKeyMapping: {},

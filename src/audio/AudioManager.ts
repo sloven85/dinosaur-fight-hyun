@@ -51,6 +51,8 @@ export class AudioManager {
   private blocked = false;
   private currentBgmId: string | null = null;
   private ducked = false;
+  /** 그림을 다 받아 소리를 받아도 되는지. */
+  private loading = false;
 
   constructor(
     private readonly baseUrl: string = './',
@@ -99,9 +101,17 @@ export class AudioManager {
     }
   }
 
-  /** 미뤄 둔 음원을 받기 시작한다(그림을 먼저 받은 뒤 부른다). */
+  /** 미뤄 둔 음원을 받기 시작한다(그림을 먼저 받은 뒤 부른다). 곡은 커서 제목·이야기 곡만 받고 나머지는 쓸 때 받는다. */
   startLoading(): void {
-    for (const element of new Set(this.elements.values())) this.fetch(element);
+    this.loading = true;
+    for (const id of ['title', 'story', this.currentBgmId]) if (id) this.prepareBgm(id);
+    for (const [id, element] of this.elements) if (trackById(id)?.kind === 'sfx') this.fetch(element);
+  }
+
+  /** 곧 나올 곡을 미리 받는다. */
+  prepareBgm(id: string): void {
+    const element = this.elements.get(id);
+    if (element) this.fetch(element);
   }
 
   private fetch(element: AudioElementLike): void {
@@ -215,6 +225,8 @@ export class AudioManager {
       if (next) next.currentTime = 0;
     }
     this.currentBgmId = id;
+    // 아직 안 받은 곡이면 받기 시작하고, 도착하는 대로 markReady가 튼다.
+    if (next && this.loading) this.fetch(next);
     if (!this.unlocked) return;
     const track = trackById(id);
     const element = this.elements.get(id);

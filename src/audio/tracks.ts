@@ -106,6 +106,9 @@ export const AUDIO_TRACKS: readonly AudioTrack[] = [
   { id: 'bowling_strike', path: 'assets/audio/sfx/bowling_strike.mp3', kind: 'sfx' },
   { id: 'star_twinkle', path: 'assets/audio/sfx/star_twinkle.mp3', kind: 'sfx' },
   { id: 'leaves_rustle', path: 'assets/audio/sfx/leaves_rustle.mp3', kind: 'sfx' },
+  // 동작별로 맞는 소리(hitSounds.ts가 기술과 짝짓는다).
+  ...['bite', 'bite_big', 'claw', 'claw_big', 'stab', 'bump', 'ram', 'tail', 'stomp'].map((name): AudioTrack => (
+    { id: `move_${name}`, path: `assets/audio/sfx/move_${name}.mp3`, kind: 'sfx' })),
   // 진행자 목소리. 공룡 이름은 고를 때 불러 준다.
   ...['round1', 'round2', 'round3', 'fight', 'ko', 'win', 'draw'].map((name) => voice(`ann_${name}`, name)),
   ...SPECIES.map((id) => voice(nameCall(id), `name_${id}`)),

@@ -5,6 +5,7 @@ import type { Fighter } from '../combat/Fighter';
 import type { Rect } from '../combat/types';
 import { EffectSystem } from '../rendering/effects';
 import type { CharacterAssets } from '../rendering/CharacterAssets';
+import { moveSound } from '../audio/hitSounds';
 import { SPECIES_VOICE, bgmForStage, sfxIdForEvent } from '../audio/tracks';
 import { BaseScene } from './BaseScene';
 import { guideKeys } from './guideKeys';
@@ -63,6 +64,8 @@ export class BattleScene extends BaseScene {
   private koLogoAt = -1;
   /** 라운드 시작 아나운서를 이번 라운드에 냈는지. */
   private announcedRound = 0;
+  /** 마지막으로 맞힌 기술과 때. */
+  private lastHit: { move?: string; at: number } = { at: -9 };
   private announcedFight = 0;
   private readonly combo = new ComboShow();
   private finishX = 960;
@@ -310,7 +313,12 @@ export class BattleScene extends BaseScene {
       }
       // 음악에 묻히지 않을 만큼 키우되, 연타가 겹쳐도 찌그러지지 않는 크기다.
       const gain = blocked ? 0.8 : event.kind === 'light' ? 1 : 0.46;
-      this.context.audio.playSfx(sfx === 'light' ? 'light_review' : sfx, gain);
+      // 물고 흔들기처럼 한 기술이 잇달아 때리면 첫 번째만 크게 낸다.
+      const again = event.type === 'hit' && event.moveId === this.lastHit.move && this.elapsed - this.lastHit.at < 0.6;
+      if (event.type === 'hit') this.lastHit = { move: event.moveId, at: this.elapsed };
+      const own = event.type === 'hit' ? moveSound(event, again) : undefined;
+      if (own) this.context.audio.playSfx(own.id, own.gain);
+      else this.context.audio.playSfx(sfx === 'light' ? 'light_review' : sfx, gain);
 
       if (vibration) {
         const special = event.kind === 'special';
