@@ -401,8 +401,7 @@ function drawProp(c: CanvasRenderingContext2D, prop: PropState, x: number, groun
     box(c, x - 30, ground - 8, 60, 8, '#6b4a2a'); box(c, x - 26, ground - 10, 52, 4, '#9a7040');
     for (const dx of [-17, 0, 17]) drawEgg(c, x + dx, ground - 6);
   } else if (prop.kind === 'shell') {
-    for (let r = 0; r < 10; r++) box(c, x - 4 - r, ground - 14 + r, 8 + r * 2, 1, r % 3 === 0 ? '#d98aa0' : '#f6d5d8');
-    box(c, x - 6, ground - 4, 12, 4, '#d98aa0');
+    drawShell(c, x, ground, time);
   } else if (prop.kind === 'flowers' || prop.kind === 'crushed') {
     for (let i = 0; i < 11; i++) {
       const fx = x - 125 + i * 25, h = 20 + (i % 3) * 6, ink = [DOT.p1, DOT.gold, '#e58ac0'][i % 3];
@@ -448,6 +447,35 @@ function drawCracks(c: CanvasRenderingContext2D, cx: number, cy: number, time: n
       for (let k = 0; k <= steps; k++) box(c, cx + Math.round(ax + ((bx - ax) * k) / steps) - grow, cy + Math.round(ay + ((by - ay) * k) / steps) - grow, 1 + grow * 2, 1 + grow * 2, ink);
     }
   }
+}
+
+/** 조개: 부채꼴로 펼친 가리비. 골 일곱 줄과 물결진 가장자리로 한눈에 알아보게 한다. */
+const SHELL_SPREAD = 1.2, SHELL_RIBS = 7, SHELL_LONG = 31;
+function shellInk(px: number, py: number): string | null {
+  // 아래 꼭지 양옆의 작은 귀
+  if (py <= 0 && py > -7 && Math.abs(px) <= 11 + py * 0.4) return Math.abs(px) > 6 ? '#e58a9c' : '#c9607e';
+  const far = Math.hypot(px, py), angle = Math.atan2(px, -py);
+  if (py > 0 || Math.abs(angle) > SHELL_SPREAD) return null;
+  const rib = ((angle + SHELL_SPREAD) / (SHELL_SPREAD * 2)) * SHELL_RIBS, off = Math.abs((rib % 1) - 0.5) * 2;
+  if (far > SHELL_LONG - off * off * 4) return null;
+  if (off > 0.78 && far > 8) return '#c9607e';
+  if (far > 25 - off * 2) return off < 0.35 ? '#fff6ee' : '#ffdcd2';
+  if (far > 15 && far < 18) return '#ee93a4';
+  return off < 0.3 ? '#ffd9d4' : '#f7b3b6';
+}
+
+function drawShell(c: CanvasRenderingContext2D, x: number, ground: number, time: number): void {
+  const at = (px: number, py: number): string | null => shellInk(px, py);
+  for (let py = -33; py <= 1; py++) for (let px = -32; px <= 32; px++) {
+    const ink = at(px, py) ?? (at(px - 1, py) || at(px + 1, py) || at(px, py - 1) || at(px, py + 1) ? DOT.ink : null);
+    if (ink) box(c, x + px, ground - 2 + py, 1, 1, ink);
+  }
+  // 반짝이라고 부를 만하게 번갈아 반짝인다.
+  const beat = Math.floor(time * 3) % 4;
+  ([[-15, -27], [17, -22]] as const).forEach(([sx, sy], i) => {
+    if (beat !== i * 2) return;
+    box(c, x + sx - 4, ground + sy, 9, 1, DOT.white); box(c, x + sx, ground + sy - 4, 1, 9, DOT.white); box(c, x + sx - 1, ground + sy - 1, 3, 3, DOT.white);
+  });
 }
 
 function drawEgg(c: CanvasRenderingContext2D, x: number, ground: number): void {
