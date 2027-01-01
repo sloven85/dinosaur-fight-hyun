@@ -172,7 +172,7 @@ export const PT: Readonly<Record<string, string>> = {
   '반격!': 'CONTRA!', '밀쳐내기': 'EMPURRÃO', '가드': 'BLOQUEIO', '잡기 방어': 'SEM AGARRÃO', '게이지 부족': 'AINDA NÃO', '특수기 준비': 'ESPECIAL!', '딱 막기!': 'PERFEITO!', '밀쳐내기!': 'EMPURRÃO!', '연타': 'GOLPES', '속았지!': 'ENGANEI VOCÊ!',
   '맞을 때마다 다음 단추를 바로 누르면 이어져요!': 'Cada vez que acertar, aperte logo o botão seguinte!',
   // 설정
-  '언어 (Language)': 'Idioma (Language)', '글과 진행자 목소리의 언어예요': 'O idioma do texto. A voz fala em inglês',
+  '언어 (Language)': 'Idioma (Language)', '글과 진행자 목소리의 언어예요': 'O idioma do texto e do locutor',
   'CPU 난이도': 'Nível do computador', '컴퓨터가 얼마나 잘 싸우는지 정해요': 'Quão bem o computador luta', '어린이 도움 설정': 'Ajuda para crianças', '컴퓨터와 싸울 때 체력이 늘고 막기가 쉬워져요': 'Mais vida e bloqueio mais fácil contra o computador',
   '음악 크기': 'Volume da música', '뒤에 깔리는 음악의 크기예요': 'A altura da música', '효과음·목소리 크기': 'Volume dos sons e da voz', '때리는 소리와 진행자 목소리의 크기예요': 'A altura dos golpes e do locutor',
   '화면 흔들림': 'Tremor da tela', '세게 맞으면 화면이 흔들려요. 어지러우면 끄세요': 'Treme nos golpes fortes. Desligue se ficar com tontura', '패드 진동': 'Vibração do controle', '게임 패드를 쓸 때 맞으면 손에 떨림이 와요': 'O controle vibra quando você leva um golpe',
