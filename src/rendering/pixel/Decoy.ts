@@ -3,66 +3,81 @@ import type { DotSpritesApi } from './DotSprites';
 import { PIXEL_ART_SCALE as S } from './PixelBackground';
 import { DOT, box, title } from './PixelStyle';
 
-/** 진짜가 사라지는 프레임과, 가짜가 남아 있는 시간·펑 터지는 시간(프레임). */
-const VANISH = 8, STAY = 40, POP = 14;
+/** 마지막으로 문 뒤 가짜가 남아 있는 시간, 펑 터지는 시간, 말이 떠 있는 시간(프레임). */
+const STAY = 12, POP = 14, WORD = 44;
+/** 진짜가 이만큼 가까이 나타나면 그 자리의 가짜는 치운다. */
+const SAME_SPOT = 260;
 const SMOKE = ['#fffbd0', '#ffe04a', '#e8dcb8'];
 
-interface Fake { x: number; facing: 1 | -1; player: number; id: string; age: number; word?: { x: number; y: number; age: number } }
+interface Fake { attack: number; x: number; facing: 1 | -1; player: number; id: string; age: number; pop: number }
+interface Word { x: number; y: number; age: number }
 
 /**
- * 딜로포의 '분신 페이크': 제자리에 가짜를 남기고 진짜는 상대 등 뒤로 사라진다.
+ * 딜로포의 '분신 페이크': 제자리에 가짜를 남기고 진짜는 상대 등 뒤로 사라진다. 상대가 돌아보면 또 반대쪽이다.
  * 화면에만 쓴다 — 가짜는 맞지도 때리지도 않는다.
  */
 export class DecoyShow {
-  private readonly fakes = new Map<number, Fake>();
+  private fakes: Fake[] = [];
+  private words: Word[] = [];
+  private readonly seen = new Map<number, { left: number; told: boolean }>();
 
   clear(): void {
-    this.fakes.clear();
+    this.fakes = [];
+    this.words = [];
+    this.seen.clear();
   }
 
   /** 지금 서 있는 가짜의 수(테스트용). */
   get count(): number {
-    return this.fakes.size;
+    return this.fakes.filter((f) => f.pop === 0).length;
   }
 
   tick(match: Pick<Match, 'fighters'>): void {
-    for (const [attack, fake] of this.fakes) {
-      fake.age += 1;
-      if (fake.word) fake.word.age += 1;
-      if (fake.age > STAY + POP && (!fake.word || fake.word.age > 40)) this.fakes.delete(attack);
-    }
+    for (const word of this.words) word.age += 1;
+    this.words = this.words.filter((w) => w.age < WORD);
     for (const f of match.fighters) {
-      const a = f.attack;
-      if (a?.move.id !== 'dilophosaurus_special' || !a.script) continue;
-      const fake = this.fakes.get(a.attackId);
-      if (!fake && a.frame >= VANISH && a.frame < VANISH + 6) {
-        this.fakes.set(a.attackId, { x: a.script.startX, facing: a.script.startFacing, player: f.player, id: f.data.id, age: 0 });
-      } else if (fake && !fake.word && a.script.landed.size > 0) {
+      const a = f.attack, run = a?.script, script = a?.move.script;
+      if (!a || !run || !script?.blinks) continue;
+      const seen = this.seen.get(a.attackId) ?? { left: 0, told: false };
+      this.seen.set(a.attackId, seen);
+      for (; seen.left < run.decoys.length; seen.left++) {
+        this.fakes = this.fakes.filter((fake) => fake.pop > 0 || fake.attack !== a.attackId || Math.abs(fake.x - f.x) > SAME_SPOT);
+        this.fakes.push({ ...run.decoys[seen.left], attack: a.attackId, player: f.player, id: f.data.id, age: 0, pop: 0 });
+      }
+      if (!seen.told && run.landed.size === script.hits?.length) {
+        seen.told = true;
         const foe = match.fighters[1 - f.player];
-        fake.word = { x: foe.x, y: -foe.bodyHeight - 110, age: 0 };
+        this.words.push({ x: foe.x, y: -foe.bodyHeight - 110, age: 0 });
       }
     }
+    for (const fake of this.fakes) {
+      fake.age += 1;
+      const a = match.fighters[fake.player].attack;
+      const over = a?.attackId !== fake.attack || a.frame > (a.move.script?.hits?.at(-1)?.to ?? 0) + STAY;
+      if (over || fake.pop > 0) fake.pop += 1;
+    }
+    this.fakes = this.fakes.filter((f) => f.pop <= POP);
+    for (const id of this.seen.keys()) if (!match.fighters.some((f) => f.attack?.attackId === id)) this.seen.delete(id);
   }
 
   /** 공룡보다 먼저 그린다. alternate는 그 선수가 다른 색을 쓰는지. */
   render(g: CanvasRenderingContext2D, sprites: DotSpritesApi, ground: number, alternate: (player: number) => boolean): void {
-    for (const fake of this.fakes.values()) {
-      const x = Math.round(fake.x / S), y = Math.round(ground / S), t = fake.age - STAY;
+    for (const fake of this.fakes) {
+      const x = Math.round(fake.x / S), y = Math.round(ground / S);
       g.save();
       g.scale(S, S);
-      if (t < 0) {
+      if (fake.pop === 0) {
         // 가짜 티가 살짝 나게 깜박이며 숨만 쉰다.
         g.globalAlpha = fake.age % 10 < 2 ? 0.45 : 0.9;
         sprites.drawState(g, fake.id, 'idle', Math.floor(fake.age / 9), x, y, fake.facing, alternate(fake.player));
-      } else if (t <= POP) puff(g, x, y - 26, t / POP);
+      } else puff(g, x, y - 26, fake.pop / POP);
       g.restore();
     }
   }
 
   /** 속인 뒤의 말은 공룡보다 앞에 쓴다. */
   renderWords(g: CanvasRenderingContext2D, ground: number): void {
-    for (const { word } of this.fakes.values()) {
-      if (!word || word.age > 40) continue;
+    for (const word of this.words) {
       g.save();
       g.scale(S, S);
       title(g, '속았지!', Math.round(word.x / S), Math.round((ground + word.y) / S - Math.min(8, word.age / 3)), 22 + Math.max(0, 4 - word.age) * 2, DOT.gold, { align: 'center' });

@@ -36,7 +36,7 @@ import { comboMoves, hasCombos, isFinisher, type ComboRoute, type ComboSet } fro
 import { commandMove, RisingInput, type Command } from './commands';
 import { newReaction, stepReaction } from './reaction';
 import { DAZE_FRAMES, DAZE_REST, HEAVY_HOPS, isFirstLight, lunge } from './traits';
-import {
+import { type ScriptRuntime,
   hasChannel,
   sampleChannel,
   sampleFace,
@@ -832,6 +832,7 @@ export class Fighter {
     const run = this.attack?.script;
     if (!script || !run || !this.attack) return;
     const f = this.attack.frame;
+    if (this.opponent && f >= (script.blinks?.[run.decoys.length] ?? Infinity)) this.blink(this.opponent, run);
     const forward =
       sampleChannel(script, 'x', f) +
       sampleChannel(script, 'xr', f) * run.dashDistance +
@@ -856,6 +857,14 @@ export class Fighter {
       sink: sampleChannel(script, 'sink', f),
       parts: sampleParts(script, f),
     };
+  }
+
+  /** 가짜를 남기고 상대의 반대쪽 바로 옆으로 옮긴다. 벽에 막히면 벽까지만 간다. */
+  private blink(foe: Fighter, run: ScriptRuntime): void {
+    run.decoys.push({ x: this.x, facing: this.facing });
+    const side = this.x < foe.x ? 1 : -1;
+    const to = this.arenaX(foe.x + side * (foe.bodyWidth / 2 + this.bodyFront * 0.6), -side as 1 | -1);
+    run.startX += to - this.x;
   }
 
   /** 땅속·순간이동 중이라 맞지 않는지. */
@@ -1269,7 +1278,7 @@ export class Fighter {
         startX: this.x,
         startY: this.y,
         startFacing: this.facing,
-        dashDistance: Math.max(260, Math.min(move.script.dashMax ?? 900, dash)),
+        dashDistance: Math.max(260, Math.min(900, dash)),
         wallDistance: Math.max(0, wall),
         opponentGap: opp ? (opp.x - this.x) * this.facing : 400,
         countered: false,
@@ -1277,6 +1286,7 @@ export class Fighter {
         landed: new Set(),
         grabbed: false,
         grabResolved: false,
+        decoys: [],
       };
       this.applyScriptFrame();
     }
