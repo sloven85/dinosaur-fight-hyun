@@ -284,14 +284,14 @@ describe('아케이드 처음부터', () => {
   };
   it('네를 골라야만 지우고, 지운 기록은 다시 켜도 처음 상태다', () => {
     const { progress, storage, context, press } = open();
-    context.settings.update({ volume: 0.3 });
+    context.settings.update({ sfxVolume: 0.3 });
     press('confirm');
     expect(progress.isCleared('power')).toBe(true);
     press('confirm', 'down', 'cancel');
     expect(progress.isCleared('power')).toBe(true);
     press('confirm', 'right', 'confirm');
     expect(progress.untouched).toBe(true);
-    expect(context.settings.value.volume).toBe(0.3);
+    expect(context.settings.value.sfxVolume).toBe(0.3);
     const again = new ProgressStore(storage);
     expect(again.untouched).toBe(true);
     expect([...again.characters()]).toEqual([...STARTERS]);

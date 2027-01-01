@@ -1,7 +1,7 @@
 /**
  * 계획서 2절 "어른용 설정" + 16절 프롬프트 5의 저장 요구.
  *
- * 저장 대상: CPU 난이도, 어린이 도움 설정, 음량, 화면 흔들림, 패드 진동, 키 재지정.
+ * 저장 대상: CPU 난이도, 어린이 도움 설정, 음악·효과음 크기, 화면 흔들림, 패드 진동, 키 재지정.
  * localStorage를 못 쓰거나 저장이 실패해도 예외를 밖으로 던지지 않는다(게임은 계속 진행).
  */
 
@@ -11,8 +11,9 @@ export interface GameSettings {
   cpuDifficulty: CpuDifficulty;
   /** 어린이 도움 설정: 1P 체력 1.5배 + CPU 공격 빈도 감소. 기본값 꺼짐. */
   assist: boolean;
-  /** 0~1 */
-  volume: number;
+  /** 음악 크기와 효과음(목소리 포함) 크기. 0~1 */
+  musicVolume: number;
+  sfxVolume: number;
   screenShake: boolean;
   vibration: boolean;
   /** 계획서 2절 어른용 설정: 전체화면. 실패해도 창 모드로 계속한다. */
@@ -36,7 +37,8 @@ export const ASSIST_CPU_ATTACK_FREQUENCY_SCALE = 0.55;
 export const DEFAULT_SETTINGS: GameSettings = {
   cpuDifficulty: 'easy',
   assist: false,
-  volume: 0.8,
+  musicVolume: 0.8,
+  sfxVolume: 0.8,
   screenShake: true,
   vibration: true,
   fullscreen: false,
@@ -55,6 +57,12 @@ export interface SettingsStorage {
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value));
+}
+
+/** 음악과 효과음을 나누기 전에 저장한 음량(old)이 있으면 그 크기를 이어받는다. */
+function volumeOf(value: unknown, old: unknown, fallback: number): number {
+  const found = [value, old].find((one): one is number => typeof one === 'number' && Number.isFinite(one));
+  return clamp01(found ?? fallback);
 }
 
 function sanitizeKeyMapping(raw: unknown): Record<string, string[]> {
@@ -79,11 +87,8 @@ export function sanitizeSettings(raw: unknown): GameSettings {
         ? value.cpuDifficulty
         : DEFAULT_SETTINGS.cpuDifficulty,
     assist: typeof value.assist === 'boolean' ? value.assist : DEFAULT_SETTINGS.assist,
-    volume: clamp01(
-      typeof value.volume === 'number' && Number.isFinite(value.volume)
-        ? value.volume
-        : DEFAULT_SETTINGS.volume,
-    ),
+    musicVolume: volumeOf(value.musicVolume, value.volume, DEFAULT_SETTINGS.musicVolume),
+    sfxVolume: volumeOf(value.sfxVolume, value.volume, DEFAULT_SETTINGS.sfxVolume),
     screenShake:
       typeof value.screenShake === 'boolean' ? value.screenShake : DEFAULT_SETTINGS.screenShake,
     vibration: typeof value.vibration === 'boolean' ? value.vibration : DEFAULT_SETTINGS.vibration,

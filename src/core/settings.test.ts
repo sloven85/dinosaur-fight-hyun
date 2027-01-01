@@ -38,13 +38,13 @@ describe('설정 기본값', () => {
   it('난이도·도움 설정을 바꾸고 다시 읽으면 그대로 남는다', () => {
     const storage = new FakeStorage();
     const first = new SettingsStore(storage);
-    first.update({ cpuDifficulty: 'normal', assist: true, volume: 0.3 });
+    first.update({ cpuDifficulty: 'normal', assist: true, sfxVolume: 0.3 });
     first.update({ keyMapping: { light: ['KeyF'] } });
 
     const second = new SettingsStore(storage);
     expect(second.difficulty).toBe('normal');
     expect(second.assist).toBe(true);
-    expect(second.value.volume).toBeCloseTo(0.3, 5);
+    expect(second.value.sfxVolume).toBeCloseTo(0.3, 5);
     expect(second.value.keyMapping.light).toEqual(['KeyF']);
   });
 
@@ -70,14 +70,14 @@ describe('깨진 저장값 처리', () => {
     const sanitized = sanitizeSettings({
       cpuDifficulty: 'hard',
       assist: 'yes',
-      volume: 42,
+      sfxVolume: 42,
       screenShake: 'nope',
       keyMapping: { light: 'KeyF', heavy: ['KeyG', 3] },
     });
 
     expect(sanitized.cpuDifficulty).toBe('easy');
     expect(sanitized.assist).toBe(false);
-    expect(sanitized.volume).toBe(1);
+    expect(sanitized.sfxVolume).toBe(1);
     expect(sanitized.screenShake).toBe(true);
     expect(sanitized.keyMapping).toEqual({ heavy: ['KeyG'] });
   });
@@ -95,13 +95,17 @@ describe('저장 실패 대응 (프롬프트 5)', () => {
 });
 
 describe('어른용 설정 실제 반영 (프롬프트 6)', () => {
+  it('나누기 전에 저장한 음량은 음악과 효과음이 함께 이어받는다', () => {
+    expect(sanitizeSettings({ volume: 0.4 })).toMatchObject({ musicVolume: 0.4, sfxVolume: 0.4 });
+    expect(sanitizeSettings({ volume: 0.4, musicVolume: 0 })).toMatchObject({ musicVolume: 0, sfxVolume: 0.4 });
+  });
   it('음량·화면 흔들림·진동·전체화면을 저장하고 다시 읽는다', () => {
     const storage = new FakeStorage();
     const first = new SettingsStore(storage);
-    first.update({ volume: 0.2, screenShake: false, vibration: false, fullscreen: true });
+    first.update({ musicVolume: 0.2, screenShake: false, vibration: false, fullscreen: true });
 
     const second = new SettingsStore(storage);
-    expect(second.value.volume).toBeCloseTo(0.2, 5);
+    expect(second.value.musicVolume).toBeCloseTo(0.2, 5);
     expect(second.value.screenShake).toBe(false);
     expect(second.value.vibration).toBe(false);
     expect(second.value.fullscreen).toBe(true);
