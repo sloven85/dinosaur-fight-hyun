@@ -144,6 +144,21 @@ describe('사운드 매니저 (프롬프트 6)', () => {
     expect(battle.playCalls).toBe(1);
     expect(battle.loop).toBe(true);
   });
+  it('배경음은 한 곡만 난다: 다른 곡을 틀면 앞 곡이 꺼지고, 같은 파일이면 이어진다', () => {
+    const { created, factory } = collectFactory();
+    const audio = new AudioManager('./', factory);
+    audio.preload();
+    const title = elementFor(created, 'title'), swamp = elementFor(created, 'bgm_swamp');
+    title.emit('loadeddata'); swamp.emit('loadeddata');
+    audio.unlock();
+    audio.playBgm('title');
+    title.currentTime = 7;
+    audio.playBgm('bgm_jungle');
+    expect([title.pauseCalls, title.currentTime]).toEqual([0, 7]);
+    swamp.currentTime = 9;
+    audio.playBgm('bgm_swamp');
+    expect([title.pauseCalls, swamp.playCalls, swamp.currentTime]).toEqual([1, 1, 0]);
+  });
   it('실제로 있는 음원 목록이 주어지면 목록 밖 트랙은 요청하지 않는다(404 방지)', () => {
     const { created, factory } = collectFactory();
     const audio = new AudioManager('./', factory, new Set(['assets/audio/sfx/ko_bell.mp3']));

@@ -186,7 +186,13 @@ export class AudioManager {
     for(const [id,base] of this.elements)if(trackById(id)?.kind==='sfx')this.sfxElement(id,base);
   }
 
+  /** 배경음은 한 번에 한 곡만. 같은 곡이면 이어서, 다른 곡이면 앞 곡을 끄고 처음부터 튼다. */
   playBgm(id: string): void {
+    const before = this.currentBgmId ? this.elements.get(this.currentBgmId) : undefined, next = this.elements.get(id);
+    if (before !== next) {
+      this.stopBgm();
+      if (next) next.currentTime = 0;
+    }
     this.currentBgmId = id;
     if (!this.unlocked) return;
     const track = trackById(id);

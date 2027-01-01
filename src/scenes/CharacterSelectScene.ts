@@ -1,3 +1,4 @@
+import type { GameContext } from '../core/GameContext';
 import { CHARACTERS, type CharacterData } from '../data';
 import { ROUTES, SHORT_NAMES } from '../data/story';
 import type { Action } from '../input/actions';
@@ -33,6 +34,11 @@ export class CharacterSelectScene extends BaseScene {
   /** 특수 단추로 펼치는 기술표. 펼친 동안에는 고르기가 멈춘다. */
   private showingMoves = false;
   private time = 0;
+
+  enter(context: GameContext): void {
+    super.enter(context);
+    context.audio.playBgm('title');
+  }
 
   protected tick(dt: number): void {
     this.time += dt;
