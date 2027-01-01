@@ -357,9 +357,12 @@ export const STAGE_THUMBS = 'dev-art/ui/stage_thumbs.png';
 const STAGE_THUMB_W = 56;
 const STAGE_THUMB_H = 34;
 
-/** 지도 그림에서 싸울 수 있는 8곳(정글·화산·꽃밭·설원·해변·늪·동굴·사막)과, 아래 줄에 가리지 않게 지도를 올리는 높이. 박물관은 하늘 섬에 있는 것으로 하고 아직 알려 주지 않는다. */
-const STAGE_SPOTS = [[134, 129], [316, 133], [300, 176], [480, 134], [567, 222], [420, 268], [246, 222], [211, 249]] as const;
-const MAP_UP = 34;
+/** 지도 그림에서 싸울 수 있는 8곳(정글·화산·꽃밭·설원·해변·늪·동굴·사막)과, 아래 줄에 가리지 않게 지도를 올리는 높이. 박물관은 오른쪽 끝 구름 뒤에 숨긴다. */
+const STAGE_SPOTS = [[134, 129], [316, 133], [300, 176], [480, 134], [567, 222], [420, 254], [246, 222], [211, 249]] as const;
+const MAP_UP = 8;
+/** 지도 오른쪽 위 구름의 윗선(x 578부터 한 점씩). 물음표를 구름 뒤에 숨길 때 구름을 다시 덮는다. */
+const CLOUD_X = 578;
+const CLOUD_TOPS = [43, 42, 41, 41, 41, 41, 37, 37, 37, 34, 34, 32, 32, 31, 31, 30, 30, 30, 30, 30, 30, 32, 32, 32, 33, 34, 32, 28, 28, 27, 26, 22, 22, 22, 20, 18, 18, 17, 16, 16];
 
 export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): void {
   inDotGrid(g, DOT_K_UI, (c) => {
@@ -388,6 +391,11 @@ export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): v
         const hop = Math.max(0, Math.sin((view.time ?? 0) * 3 - i * 0.7)) * 7;
         title(c, '?', x, Math.round(y - MAP_UP - hop), 26, DOT.gold, { align: 'center', two: DOT.goldDark });
       });
+      // 박물관은 아직 비밀. 구름 뒤에서 물음표가 살짝 올라왔다 내려간다.
+      const time = view.time ?? 0, peek = Math.round(Math.max(0, Math.sin(time * 1.2)) * 5);
+      title(c, '?', 597, 21 - peek, 24, DOT.gold, { align: 'center', two: DOT.goldDark });
+      const map = uiBoard(view.loader, 'stage');
+      if (map) CLOUD_TOPS.forEach((top, i) => c.drawImage(map, CLOUD_X + i, top, 1, 56 - top, CLOUD_X + i, top - MAP_UP, 1, 56 - top));
     }
     const rx = W / 2 - 42;
     box(c, rx - 3, 9, 90, 46, random ? DOT.gold : DOT.shade);
