@@ -10,6 +10,10 @@
    "file": "jungle_far_bleed.png",
    "pad": 160
   },
+  "dim": {
+   "file": "jungle_far_dim_bleed.png",
+   "pad": 160
+  },
   "mid": {
    "file": "jungle_mid_bleed.png",
    "pad": 48
