@@ -214,6 +214,11 @@ export interface MoveScript {
   clipSpans?: ClipSpan[];
   /** CPU 사거리 판단용 도달 거리(중심에서, px). */
   reach: number;
+  /**
+   * 이 프레임마다 제자리에 가짜를 남기고 상대의 반대쪽으로 순간이동한다.
+   * i번째 순간이동은 i번째 판정과 짝이고, 그 판정이 끝날 때까지 상대는 돌아보지 못한다.
+   */
+  blinks?: number[];
 }
 
 /** 클립을 한 사이클 끝까지 재생할 프레임 구간(양끝 포함). */
@@ -245,6 +250,8 @@ export interface ScriptRuntime {
   /** 등 뒤에 자리가 없어 넘기지 않고 앞으로 던진다. */
   grabForward?: boolean;
   grabResolved: boolean;
+  /** 순간이동할 때마다 남긴 가짜가 선 자리. */
+  decoys: { x: number; facing: 1 | -1 }[];
 }
 
 export type Channel =

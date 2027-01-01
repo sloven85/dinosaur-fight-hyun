@@ -402,8 +402,17 @@ export class Match {
     const [a, b] = this.fighters;
     if (a.x === b.x) return;
     const free = (f: Fighter): boolean => f.state !== 'attack' && f.state !== 'held';
-    if (free(a)) a.facing = a.x < b.x ? 1 : -1;
-    if (free(b)) b.facing = b.x < a.x ? 1 : -1;
+    // 가짜에 속은 쪽은 물릴 때까지 돌아보지 못한다. 막기는 어느 쪽을 보든 그대로 된다.
+    const fooled = (by: Fighter) => {
+      const script = by.activeScript, n = by.attack?.script?.decoys.length ?? 0;
+      return !!script?.blinks && n > 0 && by.attack!.frame <= script.hits![n - 1].to;
+    };
+    if (free(a) && !fooled(b)) a.facing = a.x < b.x ? 1 : -1;
+    if (free(b) && !fooled(a)) b.facing = b.x < a.x ? 1 : -1;
+    // 등 뒤로 갔든 벽에 막혀 못 갔든, 나타난 쪽은 상대를 본다.
+    for (const f of this.fighters) {
+      if (f.attack?.script?.decoys.length && f.activeScript) f.facing = (f === a) === (a.x < b.x) ? 1 : -1;
+    }
   }
 
   /** 몸통이 겹치지 않게 밀어낸다. 상대 몸통을 통과하지 않는다. */

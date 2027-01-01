@@ -273,7 +273,7 @@ describe('12종 확대 기술(대표 동작)', () => {
     expect(r.trace.some((t) => t.p2state === 'held')).toBe(false);
   });
 
-  it('파키 박치기 로켓: 머리 위에 떨어져 기절(별)', () => {
+  it('파키 쿵쿵쿵 박치기: 머리 위에서 튀다가 기절(별)', () => {
     const r = run('pachycephalosaurus', 'triceratops', 'special', minGap('pachycephalosaurus', 'triceratops') + 200, 120, 500);
     expect(r.trace.some((t) => t.p2state === 'stun')).toBe(true);
     expect(r.events.some((e) => e.type === 'stun')).toBe(true);

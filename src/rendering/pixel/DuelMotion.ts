@@ -133,7 +133,7 @@ export const bigLights:Record<string,readonly [readonly number[],readonly [numbe
   ankylosaurus_light:[[14,23,23,16,11,11,16,20],[78,-52]],
 };
 const jawHeights=[43,51,60,68,76,85,93,102];
-const paths=new WeakMap<NonNullable<Fighter['attack']>,{x:number;y:number;frame:number;row:number;lean:number;px:number;py:number;dive?:number}>();
+const paths=new WeakMap<NonNullable<Fighter['attack']>,{x:number;y:number;frame:number;row:number;lean:number;px:number;py:number;dive?:number;gone?:number}>();
 /** 마지막으로 그린 공격 자세. 연속기의 다음 단은 여기에서 이어진다. */
 const drawn=new WeakMap<Fighter,{atk:object;assets:SpriteAssets;frame:SpriteFrame;px:number;py:number;lean:number}>();
 const supports=new WeakMap<SpriteFrame,Map<number,number>>();
@@ -205,6 +205,9 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   if(art?.windup&&t<h.from)p.frame=frames[art.windup[Math.min(art.windup.length-1,Math.floor(t*art.windup.length/h.from))]];
   if(pass&&active)p.frame=frames[pass[0]];
   if(id==='ankylosaurus_special'&&!counter)p.frame=frames[brace(t)];
+  // 머리 위에서 튀어 오르는 동안은 똑바로 섰다가, 내려찍기 직전에 다시 거꾸로 뒤집는다.
+  const hop=id==='pachycephalosaurus_special'&&t>11&&t<h.from-5;
+  if(hop)p.frame=frames[clips.jump.frames[0]];
   const loop=cycled(id,t);
   if(loop!==undefined&&!counter&&(id!=='pteranodon_special'||a.holding||r?.grabbed))p.frame=frames[loop];
   // 테리지노와 딜로포의 약공격 그림은 목이 짧게 그려져 있다. 준비와 복귀는 서 있을 때와 같은 그림으로 잇는다.
@@ -235,7 +238,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const tip=sized(pass?pass[1]:jaw?[jawPose===4?87:89,(jawPose===3?[40,48,56,65,73,82,90,99]:jawHeights)[path.row]-144]:art?art.tip:own?own[1]:cmd?base[a.data.id][id==='smash'||id==='rise'?1:0]:
     id==='dilophosaurus_heavy'?[48,-72]:pair?.[k===5?1:0]??contactArt[a.data.id][kind]);
   const area=id==='brachiosaurus_special'||(id==='ankylosaurus_special'&&!counter)||id.startsWith('stegosaurus_')&&kind!==0&&!art;
-  const when=Math.max(t,h.from),dir=r?r.startFacing*sampleFace(s,when):a.facing;
+  const when=Math.max(t,h.from),dir=r&&!r.decoys.length?r.startFacing*sampleFace(s,when):a.facing;
   const channel=(f:number)=>r?sampleChannel(s,'x',f)+sampleChannel(s,'xr',f)*r.dashDistance+sampleChannel(s,'xw',f)*r.wallDistance+sampleChannel(s,'xo',f)*r.opponentGap:0;
   const root=a.x+(r?.startFacing??dir)*(channel(when)-channel(t));
   const naturalY=Math.min(0,a.y+sampleChannel(s,'y',when)-sampleChannel(s,'y',t));
@@ -244,7 +247,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const forward=travel?(root<d.x?1:-1):dir;
   p.dir=travel?(a.x<d.x?1:-1):a.facing;
   if(spin)p.dir=r?.startFacing??a.facing;
-  const weight=area?0:jaw&&a.holding?1:(t<h.from?(spin?unit(t/14):wind):m.kind==='special'?1-unit(back*2):last.weight);
+  const weight=area||hop?0:jaw&&a.holding?1:(t<h.from?(spin?unit(t/14):wind):m.kind==='special'?1-unit(back*2):last.weight);
   const nextTip=lead?sized(uniqueTips.therizinosaurus_heavy[1]):tip;
   const maxHeight=Math.min((d.y-hurt.top)/S-5,near.anchor.y-11,lead?target.frame.anchor.y*.65:Infinity,low?46:Infinity,counter?68:Infinity);
   let tilt=0;
@@ -275,6 +278,9 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const aim=front??clamp(root+approach*distance,hurt.left+24,hurt.right-24);
   const thrust=aim-root-approach*S*tx;
   if(t!==path.frame){
+    // 순간이동한 만큼은 미끄러지지 않고 바로 옮겨 그린다.
+    const gone=r?.decoys.length??0;
+    if(gone!==(path.gone??0)){path.gone=gone;path.px=a.x+grid(path.x=0);}
     const span=id==='spinosaurus_special'?680:390;
     const xGoal=weight*clamp(thrust,-span,span);
     const yGoal=weight*clamp(dy,-100,320);
