@@ -3,18 +3,19 @@ import { GRABS } from '../../combat/grabs';
 import { CHARACTERS, getMove, getStage } from '../../data';
 import { DEX, type DexEntry } from '../../data/dex';
 import { ROUTES } from '../../data/story';
+import { WORLD, WORLD_LAND, worldSpot } from '../../data/worldMap';
 import type { AssetLoader } from '../AssetLoader';
 import { dotSprites, drawFace, type DotSpritesApi } from './DotSprites';
 import type { GuideKeys } from './KeyGuide';
 import { FACE_INKS, SELECT_CELL, SELECT_FACE, bigDino, board, menuKeys, wrap, type ResultBackdrop } from './PixelScreens';
 import { DOT, DOT_K_UI, box, dotTextWidth, inDotGrid, slab, text, textCenter, textLines, title } from './PixelStyle';
 
-/** 공룡 도감: 왼쪽에 공룡, 오른쪽에 설명 세 장, 아래에 열두 얼굴. */
+/** 공룡 도감: 왼쪽에 공룡, 오른쪽에 설명 네 장, 아래에 열두 얼굴. */
 const W = 640, H = 360;
 const LEFT = 318, RIGHT = 628;
 const CHILD = 1.2;
 
-export const DEX_PAGES = ['소개', '크기', '게임에서'] as const;
+export const DEX_PAGES = ['소개', '살던 곳', '크기', '게임에서'] as const;
 
 export interface DexView {
   loader: AssetLoader;
@@ -43,7 +44,8 @@ export function drawDexScreen(g: CanvasRenderingContext2D, view: DexView): void 
     slab(c, LEFT - 46, 0, W, 250, 'rgba(18, 13, 28, 0.9)', 0.14);
     tabs(c, view.page);
     if (view.page === 0) about(c, dex);
-    else if (view.page === 1) size(c, sprites, one.id, dex);
+    else if (view.page === 1) where(c, dex, view.time);
+    else if (view.page === 2) size(c, sprites, one.id, dex);
     else inGame(c, one.id);
 
     box(c, 0, 246, W, H - 246, DOT.ink);
@@ -72,14 +74,14 @@ function arrow(c: CanvasRenderingContext2D, x: number, y: number, to: 'left' | '
 
 function tabs(c: CanvasRenderingContext2D, page: number): void {
   DEX_PAGES.forEach((label, i) => {
-    const w = 92, x = LEFT + 8 + i * 102;
+    const w = 70, x = LEFT + 4 + i * 77;
     slab(c, x, 10, w, 22, i === page ? DOT.gold : DOT.shade);
     textCenter(c, label, x + w / 2 + 3, 21, { size: 14, color: i === page ? DOT.ink : DOT.dim });
   });
 }
 
 function about(c: CanvasRenderingContext2D, dex: DexEntry): void {
-  ([['이름 뜻', dex.meaning], ['먹이', dex.food], ['살던 곳', dex.place], ['살던 때', dex.era]] as const).forEach(([label, value], i) => {
+  ([['이름 뜻', dex.meaning], ['먹이', dex.food], ['살던 곳', `지금의 ${dex.place}`], ['살던 때', dex.era]] as const).forEach(([label, value], i) => {
     text(c, label, LEFT, 46 + i * 19, { size: 12, color: DOT.gold });
     text(c, value, LEFT + 54, 45 + i * 19, { size: 14 });
   });
@@ -87,6 +89,37 @@ function about(c: CanvasRenderingContext2D, dex: DexEntry): void {
   eraBar(c, dex.mya);
   text(c, '알고 있나요?', LEFT, 178, { size: 12, color: DOT.gold });
   textLines(c, wrap(dex.fact, 13, RIGHT - LEFT - 4), LEFT, 195, { size: 13 }, 4);
+}
+
+/** 지금의 세계 지도에 뼈가 발견된 곳과 우리나라를 찍는다. */
+function where(c: CanvasRenderingContext2D, dex: DexEntry, time: number): void {
+  const top = 88, pin = (x: number, y: number, ink: string): void => {
+    box(c, x - 3, y - 3, 7, 7, DOT.ink); box(c, x - 2, y - 2, 5, 5, ink); box(c, x - 1, y - 2, 2, 2, DOT.white);
+  };
+  title(c, `지금의 ${dex.place}`, LEFT, 54, 20, DOT.white, { rim: 0 });
+  text(c, dex.land, LEFT, 71, { size: 13, color: DOT.gold });
+  box(c, LEFT - 2, top - 2, WORLD.width + 4, WORLD.height + 4, DOT.ink);
+  box(c, LEFT, top, WORLD.width, WORLD.height, '#1f5c8c');
+  WORLD_LAND.forEach((runs, y) => {
+    for (const [x, w] of runs) { box(c, LEFT + x, top + y + 1, w, 1, '#17456b'); box(c, LEFT + x, top + y, w, 1, y % 2 ? '#7fae62' : '#86b668'); }
+  });
+  const home = worldSpot(127.5, 37), hx = LEFT + home.x, hy = top + home.y;
+  pin(hx, hy, DOT.p2);
+  mapLabel(c, '우리나라', hx, hy + 12, DOT.p2);
+  const spots = dex.spots.map(([lon, lat]) => worldSpot(lon, lat));
+  // 물결처럼 퍼지는 네모로 눈에 띄게 한다.
+  const mid = spots[0], wave = 5 + Math.floor((time * 1.2 % 1) * 9);
+  for (const [dx, dy, w, h] of [[-wave, -wave, wave * 2 + 1, 1], [-wave, wave, wave * 2 + 1, 1], [-wave, -wave, 1, wave * 2 + 1], [wave, -wave, 1, wave * 2 + 1]]) {
+    box(c, LEFT + mid.x + dx, top + mid.y + dy, w, h, DOT.gold);
+  }
+  for (const { x, y } of spots) pin(LEFT + x, top + y, DOT.p1);
+  textLines(c, '빨간 점은 뼈가 발견된 곳이에요.\n공룡이 살던 때는 땅 모양이 지금과 달랐어요.', LEFT, 210, { size: 12, color: DOT.dim }, 5);
+}
+
+function mapLabel(c: CanvasRenderingContext2D, label: string, x: number, y: number, ink: string): void {
+  const w = Math.round(dotTextWidth(label, 10)) + 8;
+  box(c, x - Math.round(w / 2), y - 6, w, 13, ink);
+  textCenter(c, label, x, y + 0.5, { size: 10, color: '#ffffff' });
 }
 
 /** 공룡 시대 띠. 왼쪽이 더 옛날이다. */
