@@ -14,10 +14,15 @@ from fontTools.ttLib import TTFont
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 used = {ord(c) for ext in ('ts', 'json') for p in glob.glob(f'{ROOT}/src/**/*.{ext}', recursive=True)
         for c in open(p, encoding='utf8').read() if ord(c) >= 32}
+# 이름과 방 이름에 쓸 수 있게 서유럽 글자는 모두 넣는다.
+used |= set(range(0xC0, 0x100))
 # 점·물결의 모양. 가로는 가운데에서, 세로는 아래에서 잰 값이고 단위는 표시 높이다.
 MARKS = {
     '\u0301': [[(-.55, 0), (-.1, 1), (.75, 1), (.15, 0)]],
+    '\u0300': [[(.55, 0), (.1, 1), (-.75, 1), (-.15, 0)]],
+    '\u0302': [[(-1, 0), (-.35, 1), (.35, 1), (1, 0), (.4, 0), (0, .5), (-.4, 0)]],
     '\u0303': [[(-1, 0), (-1, .55), (-.45, 1), (.4, .55), (1, 1), (1, .45), (.45, 0), (-.4, .45)]],
+    '\u0327': [[(-.3, .1), (.3, .1), (.3, -.3), (.6, -.5), (.6, -.95), (.2, -1.2), (-.5, -1.2), (-.5, -.85), (.05, -.85), (.05, -.6), (-.3, -.5)]],
     '\u0308': [[(-.95, 0), (-.95, .85), (-.15, .85), (-.15, 0)], [(.15, 0), (.15, .85), (.95, .85), (.95, 0)]],
 }
 
@@ -49,6 +54,9 @@ def add_letters(font, want):
             points = [xy for p in parts for _, at in p for xy in at]
             middle = (min(x for x, _ in points) + max(x for x, _ in points)) / 2
             top, size = max(y for _, y in points) + em * .035, em * .17
+            # 세디유(ç)만 글자 아래에 붙는다.
+            if mark == '\u0327':
+                top = min(y for _, y in points)
             for p in parts:
                 for name, at in p:
                     getattr(pen, name)(*at)
