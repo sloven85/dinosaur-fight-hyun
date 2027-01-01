@@ -31,10 +31,10 @@ export function drawOnlineScreen(g: CanvasRenderingContext2D, view: OnlineView):
     if (linked) bigDino(c, sprites, 'tyrannosaurus', 'idle', beat, 560, 318, -1, 3, true);
     else if (step === 'search') title(c, '?', 560, 264 + Math.floor(time * 2) % 2 * 2, 70, DOT.gold, { align: 'center', two: DOT.goldDark, rim: 3 });
     sidePlate(c, 200);
-    title(c, '와이파이 대전', 26, 34, 24, DOT.white, { rim: 0 });
+    title(c, '온라인 대전', 26, 34, 24, DOT.white, { rim: 0 });
     const help = step === 'stopped' ? '확인을 누르면 상대를 다시 찾아요'
       : linked ? '곧 공룡 고르기로 넘어가요'
-      : time < LONG_WAIT ? '다른 기기에서도 와이파이 대전을 눌러 주세요. 저절로 만나요!'
+      : time < LONG_WAIT ? '다른 기기에서도 온라인 대전을 눌러 주세요. 저절로 만나요!'
       : '아직 못 만났어요. 두 기기 모두 와이파이를 확인하고, 안 되면 둘 다 나갔다가 다시 들어와 보세요';
     textLines(c, wrap(help, 14, 168), 26, 84, { size: 14 }, 7);
     if (step === 'search') wifi(c, cx, 96, 5, time);
