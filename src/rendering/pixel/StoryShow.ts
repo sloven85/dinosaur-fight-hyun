@@ -27,13 +27,16 @@ const OPEN_MOUTH: Record<string, number> = { dilophosaurus: 1, pachycephalosauru
 interface ActorState { x: number; face: 1 | -1; pose: Pose }
 export interface StageState { actors: Record<string, ActorState>; props: Record<string, PropState>; snow: boolean; mirror: boolean }
 
-/** 대본의 처음부터 count번째 박자까지 진행한 무대. */
+/** 대본의 처음부터 count번째 박자까지 진행한 무대. 잠깐 비춘 다른 곳(cut)은 그 박자의 끝에서만 나온다. */
 export function stateAfter(script: StoryScript, count: number): StageState {
+  const last = script.beats[count - 1];
+  if (last?.cut) return stateAfter({ ...last.cut, beats: [{ ...last, cut: undefined }] }, 1);
   const actors: Record<string, ActorState> = {};
   for (const [id, one] of Object.entries(script.cast)) actors[id] = { x: one.x, face: one.face, pose: one.pose ?? 'stand' };
   const props = { ...script.props };
   let snow = script.snow ?? false, mirror = script.mirror ?? false;
   for (const beat of script.beats.slice(0, count)) {
+    if (beat.cut) continue;
     for (const [id, actor] of Object.entries(actors)) {
       actors[id] = { x: beat.to?.[id] ?? actor.x, face: beat.face?.[id] ?? actor.face, pose: beat.pose?.[id] ?? actor.pose };
     }
@@ -98,10 +101,17 @@ export function worldAt(script: StoryScript, index: number, beatTime: number): W
   return levels;
 }
 
+/** 바로 앞에 이어진 다른 곳 장면의 수. 돌아올 때는 그 앞의 무대에서 잇는다. */
+function trailingCuts(script: StoryScript, index: number): number {
+  let count = 0;
+  while (script.beats[index - 1 - count]?.cut) count += 1;
+  return count;
+}
+
 export function drawStoryScreen(g: CanvasRenderingContext2D, view: StoryView): void {
   const { script, index, beatTime, time } = view;
   const beat = script.beats[index];
-  const from = stateAfter(script, index), to = stateAfter(script, index + 1);
+  const from = beat.cut ? stateAfter({ ...beat.cut, beats: [] }, 0) : stateAfter(script, index - trailingCuts(script, index)), to = stateAfter(script, index + 1);
   const t = Math.min(1, beatTime / moveSeconds(beat));
   const world = worldAt(script, index, beatTime);
 
@@ -110,12 +120,13 @@ export function drawStoryScreen(g: CanvasRenderingContext2D, view: StoryView): v
     const drawStage = (): void => {
       c.save();
       if (to.mirror) { c.translate(W, 0); c.scale(-1, 1); }
-      if (!view.background.renderArt(c, script.stage, 0, W, undefined, 1 - world[0])) fallbackBackdrop(c, DOT.shade);
+      if (!view.background.renderArt(c, beat.cut?.stage ?? script.stage, 0, W, undefined, 1 - world[0])) fallbackBackdrop(c, DOT.shade);
       c.restore();
       // 돌이 깨진 뒤로는 어디나 푸르스름하게 식어 있다.
       if (to.snow) drawChill(c, world, -8, 0, W + 16, 360);
       drawSunDust(c, world, time);
-      drawMeadow(c, world, time);
+      // 용암과 모래밭에는 꽃이 돋지 않는다.
+      if (!beat.cut || beat.cut.stage === 'meadow') drawMeadow(c, world, time);
       drawProps(c, beat, from, to, t, time, false);
       for (const id of Object.keys(to.actors)) drawActor(c, view, id, beat, from.actors[id], to.actors[id], t);
       drawProps(c, beat, from, to, t, time, true);
@@ -150,7 +161,11 @@ function drawActor(c: CanvasRenderingContext2D, view: StoryView, id: string, bea
   // 걸어갈 때는 가는 쪽을 본다(밀려날 때는 그대로).
   const face = moving ? (travel > 0 ? 1 : -1) : to.face;
   let clip: Parameters<typeof sprites.drawState>[2] = 'idle', step = Math.floor(time * 2 + (id.length % 2));
-  if (moving) { clip = 'walk'; step = Math.floor(time * 16); }
+  if (to.pose === 'fly') {
+    // 날개를 펴고 접으며 하늘을 가로지른다.
+    const flap = Math.floor(time * 7) % 2;
+    clip = flap ? 'flail' : 'jump'; step = flap; lift = 118 + Math.round(Math.sin(time * 3) * 7) + flap * 3;
+  } else if (moving) { clip = 'walk'; step = Math.floor(time * 16); }
   else if (to.pose === 'roar') { clip = 'victory'; step = OPEN_MOUTH[id] ?? 0; }
   else if (to.pose === 'sad') { clip = 'jump'; step = 3; }
   else if (to.pose === 'reel') { clip = 'hit'; step = 0; }
@@ -401,8 +416,7 @@ function drawProp(c: CanvasRenderingContext2D, prop: PropState, x: number, groun
     box(c, x - 30, ground - 8, 60, 8, '#6b4a2a'); box(c, x - 26, ground - 10, 52, 4, '#9a7040');
     for (const dx of [-17, 0, 17]) drawEgg(c, x + dx, ground - 6);
   } else if (prop.kind === 'shell') {
-    for (let r = 0; r < 10; r++) box(c, x - 4 - r, ground - 14 + r, 8 + r * 2, 1, r % 3 === 0 ? '#d98aa0' : '#f6d5d8');
-    box(c, x - 6, ground - 4, 12, 4, '#d98aa0');
+    drawShell(c, x, ground, time);
   } else if (prop.kind === 'flowers' || prop.kind === 'crushed') {
     for (let i = 0; i < 11; i++) {
       const fx = x - 125 + i * 25, h = 20 + (i % 3) * 6, ink = [DOT.p1, DOT.gold, '#e58ac0'][i % 3];
@@ -448,6 +462,35 @@ function drawCracks(c: CanvasRenderingContext2D, cx: number, cy: number, time: n
       for (let k = 0; k <= steps; k++) box(c, cx + Math.round(ax + ((bx - ax) * k) / steps) - grow, cy + Math.round(ay + ((by - ay) * k) / steps) - grow, 1 + grow * 2, 1 + grow * 2, ink);
     }
   }
+}
+
+/** 조개: 부채꼴로 펼친 가리비. 골 일곱 줄과 물결진 가장자리로 한눈에 알아보게 한다. */
+const SHELL_SPREAD = 1.2, SHELL_RIBS = 7, SHELL_LONG = 31;
+function shellInk(px: number, py: number): string | null {
+  // 아래 꼭지 양옆의 작은 귀
+  if (py <= 0 && py > -7 && Math.abs(px) <= 11 + py * 0.4) return Math.abs(px) > 6 ? '#e58a9c' : '#c9607e';
+  const far = Math.hypot(px, py), angle = Math.atan2(px, -py);
+  if (py > 0 || Math.abs(angle) > SHELL_SPREAD) return null;
+  const rib = ((angle + SHELL_SPREAD) / (SHELL_SPREAD * 2)) * SHELL_RIBS, off = Math.abs((rib % 1) - 0.5) * 2;
+  if (far > SHELL_LONG - off * off * 4) return null;
+  if (off > 0.78 && far > 8) return '#c9607e';
+  if (far > 25 - off * 2) return off < 0.35 ? '#fff6ee' : '#ffdcd2';
+  if (far > 15 && far < 18) return '#ee93a4';
+  return off < 0.3 ? '#ffd9d4' : '#f7b3b6';
+}
+
+function drawShell(c: CanvasRenderingContext2D, x: number, ground: number, time: number): void {
+  const at = (px: number, py: number): string | null => shellInk(px, py);
+  for (let py = -33; py <= 1; py++) for (let px = -32; px <= 32; px++) {
+    const ink = at(px, py) ?? (at(px - 1, py) || at(px + 1, py) || at(px, py - 1) || at(px, py + 1) ? DOT.ink : null);
+    if (ink) box(c, x + px, ground - 2 + py, 1, 1, ink);
+  }
+  // 반짝이라고 부를 만하게 번갈아 반짝인다.
+  const beat = Math.floor(time * 3) % 4;
+  ([[-15, -27], [17, -22]] as const).forEach(([sx, sy], i) => {
+    if (beat !== i * 2) return;
+    box(c, x + sx - 4, ground + sy, 9, 1, DOT.white); box(c, x + sx, ground + sy - 4, 1, 9, DOT.white); box(c, x + sx - 1, ground + sy - 1, 3, 3, DOT.white);
+  });
 }
 
 function drawEgg(c: CanvasRenderingContext2D, x: number, ground: number): void {
