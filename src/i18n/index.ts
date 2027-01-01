@@ -23,7 +23,7 @@ let now: Language = 'ko';
 
 export const language = (): Language => now;
 /** 진행자 목소리의 언어. 목소리를 아직 안 만든 언어는 영어로 말한다. 중국어는 간체와 번체가 한 목소리를 쓴다. */
-const SPOKEN = ['ko', 'en', 'es', 'pt', 'de', 'fr', 'ja'] as const;
+const SPOKEN = ['ko', 'en', 'es', 'pt', 'de', 'fr', 'ja', 'zh'] as const;
 export const voiceLanguage = (): (typeof SPOKEN)[number] => SPOKEN.find((one) => one === (now === 'tw' ? 'zh' : now)) ?? 'en';
 export const isLanguage = (value: unknown): value is Language => LANGUAGES.some((one) => one.id === value);
 
