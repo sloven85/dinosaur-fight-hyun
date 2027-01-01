@@ -130,7 +130,7 @@ describe('화면 렌더 스모크 (프롬프트 6)', () => {
     }
   });
 
-  it('어른 설정의 키 재지정 화면도 그려진다', () => {
+  it('설정의 키 재지정 화면도 그려진다', () => {
     const context = makeContext();
     const scene = new SettingsScene();
     scene.enter(context);

@@ -155,7 +155,7 @@ export interface ArcadeRun { route: RouteId; fight: number; losses: number }
 
 /**
  * 판의 세기. 깬 이야기가 많을수록 세지고, 같은 판에서 두 번 지면 그때부터 조금씩 약해진다.
- * 어른 설정이 '보통'이면 처음부터 보통 상대가 나온다.
+ * 설정이 '보통'이면 처음부터 보통 상대가 나온다.
  */
 export function arcadeStrength(chosen: 'easy' | 'normal', otherCleared: number, losses: number): { difficulty: 'easy' | 'normal'; cpuTempo: number; cpuHealth: number } {
   const step = Math.min(2, otherCleared);

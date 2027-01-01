@@ -239,7 +239,7 @@ export class SettingsScene extends BaseScene {
     } else {
       drawSettingsScreen(g, {
         loader: this.context.assets,
-        title: '어른 설정',
+        title: '설정',
         hint: '좌우로 값을 바꾸고, 확인으로 선택합니다',
         rows: ROWS.map((row) => row.label),
         values: ROWS.map((row) => this.rowValue(row.kind)),
