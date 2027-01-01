@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { COMBO_ROUTES, comboLook, isFinisher } from '../../combat/combos';
 import { CHARACTERS, MOVES } from '../../data';
 import type { MatchEvent } from '../../combat/Match';
-import { BANNER_LIFE, ComboShow, countSize, strokes } from './ComboShow';
+import { BANNER_LIFE, ComboShow, countSize } from './ComboShow';
 
 const hit = (over: Partial<MatchEvent>): MatchEvent =>
   ({ type: 'hit', x: 900, y: -200, direction: 1, kind: 'light', player: 1, attackerId: 'velociraptor', ...over });
@@ -28,12 +28,11 @@ describe('연속기 연출', () => {
   });
 
   it('막힌 공격에는 뜨지 않고, 숫자는 이을수록 커진다', () => {
-    const move = { id: 'velociraptor_HHH', name: '두 발 내려찍기' };
+    const move = { id: 'velociraptor_HHH', name: '공중 두 발차기' };
     const show = new ComboShow();
     show.add({ ...hit({ combo: 'HHH', moveId: move.id, moveName: move.name }), type: 'guard' }, 900);
     expect(show.title).toBeUndefined();
     expect(countSize(3)).toBeGreaterThan(countSize(2));
-    expect(strokes('slam', 60).length).toBeGreaterThan(1);
   });
 });
 

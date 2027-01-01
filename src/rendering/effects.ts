@@ -6,7 +6,11 @@
  * 이 모듈은 그 자리에 그림만 뿌린다.
  */
 
-export type EffectKind = 'dust' | 'star' | 'shockwave' | 'slash' | 'feather';
+import { puff } from './pixel/HitArt';
+import { Ink, type Pt } from './pixel/Ink';
+import { PIXEL_ART_SCALE as S } from './pixel/PixelBackground';
+
+export type EffectKind = 'dust' | 'star' | 'shockwave' | 'feather';
 
 export interface EffectParticle {
   kind: EffectKind;
@@ -29,6 +33,11 @@ const MAX_PARTICLES = 420;
 
 const DUST_COLOR = '#cbb68c';
 const STAR_COLOR = '#ffe066';
+const WATER_COLORS = ['#d8f6ff', '#5cc0ea'];
+/** 1~3 흙, 4~6 물, 7~9 별, 10~12 깃털, 13~15 바람. 테두리도 종류마다 어두운 제 색을 쓴다. */
+const COLORS = ['#f3e3bb', '#cfb384', '#94714e', '#effcff', '#6fd0f4', '#2a7cc4', '#fffbe0', '#ffd83e', '#e08a1c',
+  '#ffffff', '#dcd0f2', '#9a80c8', '#ffffff', '#d8f2f4', '#8ab4c4'];
+const RIMS = ['#3c2a24', '#0c2444', '#3a1c10', '#2a1a44', '#1c3444'].flatMap((c) => [c, c, c]);
 
 export class EffectSystem {
   private particles: EffectParticle[] = [];
@@ -70,30 +79,12 @@ export class EffectSystem {
     const from = this.particles.length;
     this.spawnDust(x, y, Math.round(12 * strength), 1);
     for (const drop of this.particles.slice(from)) {
-      drop.color = this.random() < 0.4 ? '#d8f6ff' : '#5cc0ea';
+      drop.color = this.random() < 0.4 ? WATER_COLORS[0] : WATER_COLORS[1];
       drop.vx *= 1.6 * strength;
       drop.vy = -Math.abs(drop.vy) - (200 + this.random() * 320) * strength;
       drop.gravity = 1500;
       drop.size *= 0.4;
     }
-  }
-
-  /** 발톱 자국 세 줄(할퀴기·베기). angle = 긋는 방향(라디안). */
-  spawnSlash(x: number, y: number, angle = 0.9, size = 120, color = '#ffffff'): void {
-    this.push({
-      kind: 'slash',
-      x,
-      y,
-      vx: 0,
-      vy: 0,
-      gravity: 0,
-      life: 0.22,
-      maxLife: 0.22,
-      size,
-      rotation: angle,
-      spin: 0,
-      color,
-    });
   }
 
   /** 흩날리는 깃털(테리지노 회오리). */
@@ -178,86 +169,49 @@ export class EffectSystem {
     }
   }
 
-  /** 화면 좌표 그대로 그린다. fighters 뒤에 그려 먼지가 앞으로 오게 한다. */
+  /** 무대 전체를 덮는 도트 판 하나에 모아 그려, 겹친 먼지가 한 덩어리 구름처럼 보이게 한다. */
   render(g: CanvasRenderingContext2D): void {
+    if (!this.particles.length) return;
+    const d = this.page ??= new Ink(560, 340, 40, 60);
+    d.clear();
+    for (const p of this.particles) draw(d, p, Math.max(0, Math.min(1, p.life / p.maxLife)));
     g.save();
-    for (const p of this.particles) {
-      const t = Math.max(0, Math.min(1, p.life / p.maxLife));
-      g.globalAlpha = t;
-      switch (p.kind) {
-        case 'dust':
-          g.fillStyle = p.color;
-          g.beginPath();
-          g.arc(p.x, p.y, p.size * (1.2 - t * 0.4), 0, Math.PI * 2);
-          g.fill();
-          break;
-        case 'star':
-          drawStar(g, p);
-          break;
-        case 'slash':
-          drawSlash(g, p, t);
-          break;
-        case 'feather':
-          g.save();
-          g.translate(p.x, p.y);
-          g.rotate(p.rotation);
-          g.fillStyle = p.color;
-          g.beginPath();
-          g.ellipse(0, 0, p.size, p.size * 0.32, 0, 0, Math.PI * 2);
-          g.fill();
-          g.restore();
-          break;
-        case 'shockwave': {
-          const grow = 1 - t;
-          g.strokeStyle = p.color;
-          g.lineWidth = 8 * t + 2;
-          g.beginPath();
-          g.ellipse(p.x, p.y, p.size + grow * 130, (p.size + grow * 130) * 0.62, 0, 0, Math.PI * 2);
-          g.stroke();
-          break;
-        }
-      }
-    }
+    g.scale(S, S);
+    d.paint(g, COLORS, 0, RIMS);
     g.restore();
   }
+
+  private page?: Ink;
 }
 
-function drawSlash(g: CanvasRenderingContext2D, p: EffectParticle, t: number): void {
-  // 나타날 때 길게 그어지고(1-t), 사라질 때 옅어진다.
-  const reveal = Math.min(1, (1 - t) * 3 + 0.2);
-  g.save();
-  g.translate(p.x, p.y);
-  g.rotate(p.rotation);
-  g.strokeStyle = p.color;
-  g.lineCap = 'round';
-  for (let i = -1; i <= 1; i++) {
-    g.lineWidth = 9 - Math.abs(i) * 2;
-    g.beginPath();
-    const len = p.size * (1 - Math.abs(i) * 0.15) * reveal;
-    g.moveTo(-p.size / 2, i * 26);
-    g.quadraticCurveTo(0, i * 26 - 22, -p.size / 2 + len, i * 26);
-    g.stroke();
+/** t는 남은 수명(1 → 0). 옅어지는 대신 작아지며 사라진다. */
+function draw(d: Ink, p: EffectParticle, t: number): void {
+  const x = p.x / S, y = p.y / S, r = p.size / S;
+  const c = Math.cos(p.rotation), s = Math.sin(p.rotation), at = (u: number, v: number): Pt => [x + c * u - s * v, y + s * u + c * v];
+  switch (p.kind) {
+    case 'dust': {
+      const water = WATER_COLORS.includes(p.color);
+      return puff(d, x, y, water ? Math.max(1.2, r * 1.5 * Math.min(1, t * 2)) : r * 1.25 * Math.min(1, t * 1.9), water ? [4, 5, 6] : [1, 2, 3]);
+    }
+    case 'star': {
+      const k = Math.min(1, t * 3) * 1.25, points = (m: number) => Array.from({ length: 10 }, (_, i) => at(0, 0).map((v, axis) =>
+        v + (axis ? Math.sin : Math.cos)(p.rotation + i * Math.PI / 5) * r * k * m * (i % 2 ? 0.48 : 1)) as unknown as Pt);
+      d.poly(points(1), 9);
+      d.poly(points(0.8), 8);
+      return d.oval(x - 0.5, y - 0.5, r * k * 0.3, r * k * 0.3, 7);
+    }
+    case 'feather': {
+      const L = r * 1.5 * Math.min(1, t * 3), w = r * 0.5;
+      d.poly([at(-L, 0), at(-L * 0.3, -w), at(L * 0.6, -w * 0.8), at(L, 0), at(L * 0.5, w * 0.8), at(-L * 0.3, w)], 11);
+      d.poly([at(-L, 0), at(-L * 0.3, -w), at(L * 0.6, -w * 0.8), at(L, 0)], 10);
+      return;
+    }
+    case 'shockwave': {
+      const R = r + (1 - t) * 34;
+      for (const [from, to] of [[-0.9, 0.9], [2.2, 4.1]]) d.blade((k) => {
+        const a = from + (to - from) * k;
+        return [x + Math.cos(a) * R, y + Math.sin(a) * R * 0.62];
+      }, 9 * t + 2, 0, 1, [13, 14, 15]);
+    }
   }
-  g.restore();
-}
-
-function drawStar(g: CanvasRenderingContext2D, p: EffectParticle): void {
-  const outer = p.size;
-  const inner = outer * 0.45;
-  g.save();
-  g.translate(p.x, p.y);
-  g.rotate(p.rotation);
-  g.fillStyle = p.color;
-  g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const radius = i % 2 === 0 ? outer : inner;
-    const angle = (Math.PI * i) / 5 - Math.PI / 2;
-    const px = Math.cos(angle) * radius;
-    const py = Math.sin(angle) * radius;
-    if (i === 0) g.moveTo(px, py);
-    else g.lineTo(px, py);
-  }
-  g.closePath();
-  g.fill();
-  g.restore();
 }
