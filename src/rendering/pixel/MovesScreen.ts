@@ -74,7 +74,7 @@ function card(g: CanvasRenderingContext2D, view: MovesView, player: 0 | 1, id: s
   text(g, getCharacter(id).name, left, 66, { size: 14, color: DOT.gold });
   const trait = TRAITS[id];
   text(g, trait.tag, x + CARD_W - 12 - dotTextWidth(trait.tag, 11), 50, { size: 11, color: DOT.gold });
-  // 지금 쓰는 키를 그대로 적는다(어른 설정에서 바꾼 키 포함).
+  // 지금 쓰는 키를 그대로 적는다(설정에서 바꾼 키 포함).
   const binding = buildKeyboardBindings(view.keys)[player];
   let keyX = left;
   for (const button of Object.keys(BUTTONS) as Button[]) {

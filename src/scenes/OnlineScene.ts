@@ -65,7 +65,7 @@ export class OnlineScene extends BaseScene {
       return;
     }
     if (input.anyPressed('cancel')) {
-      if (this.step === 'menu') this.context.setScene(new ModeScene());
+      if (this.step === 'menu') this.context.setScene(new ModeScene('online'));
       else this.back('');
       return;
     }

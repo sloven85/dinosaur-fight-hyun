@@ -88,7 +88,7 @@ export class CharacterSelectScene extends BaseScene {
       return;
     }
 
-    // 난이도·도움 설정은 이 화면에서 보여만 주고, 바꾸기는 제목 화면의 '어른 설정'에서 한다.
+    // 난이도·도움 설정은 이 화면에서 보여만 주고, 바꾸기는 메인 메뉴의 '설정'에서 한다.
     // (확인·취소가 F·G로 바뀌어 예전의 약·강공격 버튼 단축키와 겹치기 때문.)
 
     // 색을 고르던 사람의 뒤로는 자기 공룡 고르기로 돌아간다.
@@ -102,7 +102,7 @@ export class CharacterSelectScene extends BaseScene {
       if (anyLocked) {
         this.resetPicks();
       } else {
-        this.context.setScene(new ModeScene());
+        this.context.setScene(new ModeScene(this.context.session.mode));
       }
       return;
     }
@@ -156,7 +156,7 @@ export class CharacterSelectScene extends BaseScene {
         this.picks[player].locked = false;
         this.readyTime = 0;
       } else if (this.time < this.leaveUntil) {
-        this.context.setScene(new ModeScene());
+        this.context.setScene(new ModeScene('online'));
         return true;
       } else this.leaveUntil = this.time + 2.5;
     }

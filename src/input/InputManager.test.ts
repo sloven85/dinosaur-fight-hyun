@@ -51,6 +51,20 @@ afterEach(() => {
   restoreDocument = null;
 });
 
+describe('아무거나 누르기', () => {
+  it('정해 두지 않은 키도 한 틱만 누름으로 치고, 창 바꾸는 키와 막는 동안은 치지 않는다', () => {
+    const { win, dispatch } = createFakeWindow();
+    const input = new InputManager(win);
+    const press = (code: string): boolean => { dispatch('keydown', code); input.update(); return input.anything; };
+    expect(press('Space')).toBe(true);
+    input.update();
+    expect(input.anything).toBe(false);
+    expect(press('AltLeft')).toBe(false);
+    input.blockInput(2);
+    expect(press('KeyZ')).toBe(false);
+  });
+});
+
 describe('입력 엣지 처리', () => {
   it('같은 틱 사이에 뗐다 다시 누른 공격을 한 번 더 전달한다', () => {
     const { win, dispatch } = createFakeWindow();

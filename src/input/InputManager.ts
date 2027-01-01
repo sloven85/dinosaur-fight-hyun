@@ -80,6 +80,9 @@ export class InputManager {
    * 두 틱 사이에 끼면 통째로 사라질 수 있다. 4세가 빠르게 누르는 경우를 위해 보관한다.
    */
   private pendingPresses = new Set<string>();
+  /** 정해 둔 단추가 아니어도 키보드나 마우스를 새로 눌렀는지(제목 화면의 '아무거나'). */
+  private nextPoke = false;
+  private poked = false;
   private pause: PauseReason | null = null;
   private debugTogglePressed = false;
   /** 설정의 키 재지정(없으면 기본 매핑). */
@@ -108,6 +111,7 @@ export class InputManager {
 
     win.addEventListener('keydown', this.onKeyDown);
     win.addEventListener('keyup', this.onKeyUp);
+    win.addEventListener('pointerdown', this.onMouseDown);
     win.addEventListener('blur', this.onWindowBlur);
     win.addEventListener('gamepaddisconnected', this.onGamepadDisconnected);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
@@ -116,6 +120,7 @@ export class InputManager {
   dispose(): void {
     this.win.removeEventListener('keydown', this.onKeyDown);
     this.win.removeEventListener('keyup', this.onKeyUp);
+    this.win.removeEventListener('pointerdown', this.onMouseDown);
     this.win.removeEventListener('blur', this.onWindowBlur);
     this.win.removeEventListener('gamepaddisconnected', this.onGamepadDisconnected);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
@@ -125,6 +130,8 @@ export class InputManager {
   update(): void {
     const pads = this.readPads();
     this.assignJoiningPads(pads);
+    this.poked = this.nextPoke;
+    this.nextPoke = false;
 
     // 이번 틱에만 유효한 짧은 탭을 먼저 꺼내 둔다.
     const tapped = this.pendingPresses;
@@ -147,6 +154,7 @@ export class InputManager {
       // 막는 동안 들어온 새 누름은 버린다. held는 남겨 두어, 막기가 끝난 뒤에도
       // 계속 누르고 있던 키는 '새 누름'이 되지 않는다(다시 눌러야 한다).
       this.blockFrames -= 1;
+      this.poked = false;
       this.clearEdges();
     }
   }
@@ -238,6 +246,11 @@ export class InputManager {
 
   anyPressed(action: Action): boolean {
     return this.players.some((slot) => slot.states[action].pressed);
+  }
+
+  /** 무엇이든 새로 눌렀는지. */
+  get anything(): boolean {
+    return this.poked || ACTIONS.some((action) => this.anyPressed(action));
   }
 
   anyHeld(action: Action): boolean {
@@ -493,12 +506,20 @@ export class InputManager {
     if (event.code === DEBUG_TOGGLE_CODE) this.debugTogglePressed = true;
     if (PREVENT_DEFAULT_CODES.has(event.code)) event.preventDefault();
     // 자동 반복(꾹 누름)은 새 누름이 아니므로 보관하지 않는다.
-    if (!this.keys.has(event.code)) this.pendingPresses.add(event.code);
+    if (!this.keys.has(event.code)) {
+      this.pendingPresses.add(event.code);
+      // 창을 바꾸거나 소리를 줄이는 키는 게임을 누른 것이 아니다.
+      if (!/^(Alt|Control|Meta|Audio|F\d|Tab)/.test(event.code)) this.nextPoke = true;
+    }
     this.keys.add(event.code);
   };
 
   private readonly onKeyUp = (event: KeyboardEvent): void => {
     this.keys.delete(event.code);
+  };
+
+  private readonly onMouseDown = (event: PointerEvent): void => {
+    if (event.pointerType === 'mouse') this.nextPoke = true;
   };
 
   private readonly onWindowBlur = (): void => this.loseFocus();
