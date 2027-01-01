@@ -13,6 +13,8 @@ export interface Hello {
   version: string;
   /** 이 기기에서 연 공룡과 경기장. 둘 중 한 명만 열었어도 함께 쓴다. */
   open: readonly string[];
+  /** 이 기기의 사람이 정한 이름(없으면 빈칸). */
+  name: string;
 }
 
 /** 첫 인사에서 왕복 시간을 재는 횟수. */
@@ -47,6 +49,7 @@ export class NetPlay {
   /** 인사를 마치고 함께 시작해도 되는지. */
   started = false;
   seed = 0;
+  private theirName = '';
   delay = MIN_DELAY;
   /** 지금 화면에서 진행한 틱 수. */
   tick = 0;
@@ -81,7 +84,7 @@ export class NetPlay {
     link.onData = (data) => this.receive(data);
     // 이미 받아 둔 버튼까지는 마저 진행하고 끝낸다.
     link.onClose = () => { this.closing ??= NET_LOST; };
-    this.send('hello', hello.version, [...hello.open]);
+    this.send('hello', hello.version, [...hello.open], hello.name);
   }
 
   /** 끝난 이유. 아직 이어져 있으면 null. */
@@ -91,6 +94,11 @@ export class NetPlay {
       if (!this.started && (this.closing || silent > HELLO_MS)) this.reason = this.closing ?? NET_LOST;
     }
     return this.reason;
+  }
+
+  /** 화면에 적을 이름. 안 정했으면 나·상대. */
+  nameOf(player: PlayerIndex): string {
+    return player === this.me ? this.hello.name || '나' : this.theirName || '상대';
   }
 
   isOpen(id: string): boolean {
@@ -201,6 +209,7 @@ export class NetPlay {
         this.greeted = true;
         if (a !== this.hello.version) { this.reason ??= NET_VERSION; return; }
         this.open = new Set([...this.hello.open, ...(Array.isArray(b) ? b.slice(0, 100).filter((id): id is string => typeof id === 'string') : [])]);
+        this.theirName = typeof c === 'string' ? [...c].slice(0, 10).join('') : '';
         if (this.me === 0) this.ping();
         return;
       case 'ping': this.send('pong'); return;

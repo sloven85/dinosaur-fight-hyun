@@ -159,7 +159,7 @@ export class CharacterSelectScene extends BaseScene {
   }
 
   render(g: CanvasRenderingContext2D): void {
-    const settings = this.context.settings.value;
+    const settings = this.context.settings.value, { net } = this.context;
     const cpuMode = this.context.session.mode === 'cpu';
     // 잠긴 공룡을 가리킨 쪽의 여는 방법을 적는다. 둘 다면 1P 것.
     const shut = (cpuMode ? [this.picks[0]] : this.picks).map((pick) => CHARACTERS[pick.cursor]?.id).find((id) => id && this.isLocked(id));
@@ -176,7 +176,7 @@ export class CharacterSelectScene extends BaseScene {
       locked: CHARACTERS.map((character) => this.isLocked(character.id)),
       lockNote: this.time < this.leaveUntil ? '뒤로를 한 번 더 누르면 대전을 끝내고 나가요' : shut ? unlockHint(shut) : undefined,
       guides: guideKeys(this.context),
-      mine: this.context.net?.me,
+      online: net ? { names: [net.nameOf(0), net.nameOf(1)], me: net.me } : undefined,
     });
     if (this.showingMoves) {
       const players = cpuMode ? [0 as const] : [0 as const, 1 as const];

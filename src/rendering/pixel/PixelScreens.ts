@@ -11,7 +11,7 @@ import { drawKeyCard, drawMenuKeys, type GuideKeys } from './KeyGuide';
 import { dotSprites, drawFace, type DotSpritesApi } from './DotSprites';
 import type { SpriteState } from './SpeciesSprite';
 import { drawVsActor, drawVsBackdrop, drawVsMark, vsShake } from './VsShow';
-import { drawMine, wifi } from './NetMarks';
+import { drawNameTag, nameTagWidth, wifi } from './NetMarks';
 import { drawSunStone } from './StoryShow';
 import { renderDotBackdropArt } from './PixelStageFallback';
 import {
@@ -283,8 +283,8 @@ export interface SelectView {
   lockNote?: string;
   guides: readonly GuideKeys[];
   time?: number;
-  /** 두 기기로 할 때 이 기기의 사람이 맡은 쪽. */
-  mine?: 0 | 1;
+  /** 온라인 대전: 두 사람 이름과 이 기기의 사람이 맡은 쪽. */
+  online?: { names: [string, string]; me: 0 | 1 };
 }
 
 /** 아래 얼굴 줄에서 한 칸의 폭과 얼굴 크기. */
@@ -349,7 +349,10 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
       });
       if (pick.locked) title(c, '준비!', at(left ? 210 : 210), 210, 28, DOT.gold, { align: 'center', two: DOT.goldDark });
     });
-    if (view.mine !== undefined) drawMine(c, view.mine, view.mine === 0 ? 30 : W - 30, 138);
+    view.online?.names.forEach((name, i) => {
+      const half = nameTagWidth(name) / 2 + 12;
+      drawNameTag(c, i as 0 | 1, name, i === view.online!.me, i === 0 ? half : W - half, 138);
+    });
     title(c, 'VS', W / 2, 128, 42, DOT.gold, { align: 'center', two: DOT.goldDark, rim: 3 });
     textCenter(c, selectSettingsChip(view.settings, view.twoPlayer), W / 2, 176, { size: 9, color: DOT.dim });
 
