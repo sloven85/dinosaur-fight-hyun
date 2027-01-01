@@ -10,6 +10,7 @@ import { EffectSystem } from '../rendering/effects';
 import type { InputManager } from '../input/InputManager';
 import { BattleScene } from './BattleScene';
 import { CharacterSelectScene } from './CharacterSelectScene';
+import { DexScene } from './DexScene';
 import { ModeScene } from './ModeScene';
 import { ResultScene } from './ResultScene';
 import { SettingsScene } from './SettingsScene';
@@ -112,6 +113,7 @@ describe('화면 렌더 스모크 (프롬프트 6)', () => {
     const scenes = [
       new TitleScene(),
       new ModeScene(),
+      new DexScene(),
       new CharacterSelectScene(),
       new StageSelectScene(),
       new VsScene(),
