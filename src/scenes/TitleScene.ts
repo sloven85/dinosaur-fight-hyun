@@ -1,6 +1,7 @@
 import type { GameContext } from '../core/GameContext';
 import type { TouchButton } from '../input/TouchPad';
 import { BaseScene } from './BaseScene';
+import { DexScene } from './DexScene';
 import { ModeScene } from './ModeScene';
 import { SettingsScene } from './SettingsScene';
 import { moveListIndex } from '../ui/menu';
@@ -11,7 +12,7 @@ interface TitleOption {
   run: () => void;
 }
 
-/** 계획서 1절 시작 화면. 시작·어른 설정, 그리고 소리가 막혔을 때 소리 켜기 버튼. */
+/** 계획서 1절 시작 화면. 시작·공룡 도감·어른 설정, 그리고 소리가 막혔을 때 소리 켜기 버튼. */
 export class TitleScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'TitleScene';
@@ -29,6 +30,7 @@ export class TitleScene extends BaseScene {
   private get options(): TitleOption[] {
     const items: TitleOption[] = [
       { label: '시작', run: () => this.context.setScene(new ModeScene()) },
+      { label: '공룡 도감', run: () => this.context.setScene(new DexScene()) },
       { label: '어른 설정', run: () => this.context.setScene(new SettingsScene()) },
     ];
     // 계획서 2절: 브라우저가 소리를 막으면 큰 "소리 켜기" 버튼을 보여 준다.

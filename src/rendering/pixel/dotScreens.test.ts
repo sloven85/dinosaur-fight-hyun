@@ -8,12 +8,15 @@ import type { GuideKeys } from './KeyGuide';
 import { KEYBOARD_BINDINGS } from '../../input/bindings';
 import { drawMovesScreen, moveRows } from './MovesScreen';
 import { dotTextWidth } from './PixelStyle';
+import { DEX_PAGES, drawDexScreen } from './DexScreen';
+import { DEX } from '../../data/dex';
+import { WORLD_LAND, worldSpot } from '../../data/worldMap';
 import { drawPixelCallout, drawPixelHud } from './PixelHud';
 import { renderDotBackdrop } from './PixelStageFallback';
 import { DOT_K_UI } from './PixelStyle';
 import { dotSprites, resetDotSprites } from './DotSprites';
 import { Match } from '../../combat/Match';
-import { CHARACTERS, STAGES } from '../../data';
+import { CHARACTERS, STAGES, getStage } from '../../data';
 import type { CharacterAssets } from '../CharacterAssets';
 import type { RigData } from '../rig';
 import { ROUND_INTRO_FRAMES, FIXED_DT } from '../../core/constants';
@@ -94,6 +97,25 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
       padHint: '패드 2개 보임', p1: '참가', p2: '미참가', sound: '소리 켜짐',
     });
     assertDotOnly(calls, '타이틀');
+  });
+
+  it('공룡 도감: 열두 마리 네 장 모두', () => {
+    CHARACTERS.forEach((character, index) => DEX_PAGES.forEach((label, page) => {
+      const { ctx, calls } = recorder();
+      drawDexScreen(ctx, { loader, index, page, time: 1.3, walking: false, background: { renderArt: () => false } });
+      assertDotOnly(calls, `도감 ${character.name} ${label}`);
+      expect(getStage(DEX[character.id].stage).id).toBe(DEX[character.id].stage);
+    }));
+  });
+
+  it('도감 지도: 뼈가 발견된 곳과 우리나라가 모두 땅 위에 찍힌다', () => {
+    const onLand = (lon: number, lat: number): boolean => {
+      const { x, y } = worldSpot(lon, lat);
+      return WORLD_LAND[y].some(([from, width]) => x >= from && x < from + width);
+    };
+    expect(onLand(127.5, 37)).toBe(true);
+    expect(onLand(-150, 20)).toBe(false);
+    for (const [id, one] of Object.entries(DEX)) expect(one.spots.length > 0 && one.spots.every(([lon, lat]) => onLand(lon, lat)), id).toBe(true);
   });
 
   it('모드 선택', () => {

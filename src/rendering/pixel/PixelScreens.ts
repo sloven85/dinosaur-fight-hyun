@@ -291,7 +291,7 @@ export interface SelectView {
 export const SELECT_CELL = 47;
 export const SELECT_FACE = 43;
 
-const FACE_INKS: Record<string, string> = {
+export const FACE_INKS: Record<string, string> = {
   tyrannosaurus: '#4c7a4e', triceratops: '#8c6a3a', velociraptor: '#a8542a', spinosaurus: '#2c7280', ankylosaurus: '#7a5230', stegosaurus: '#5c8a44',
   carnotaurus: '#8c2f2f', pachycephalosaurus: '#6d6660', therizinosaurus: '#6e4d80', dilophosaurus: '#8f8a2c', brachiosaurus: '#527f95', pteranodon: '#5b4a9a',
 };
