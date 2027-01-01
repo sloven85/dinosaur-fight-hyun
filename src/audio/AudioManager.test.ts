@@ -159,6 +159,19 @@ describe('사운드 매니저 (프롬프트 6)', () => {
     audio.playBgm('bgm_swamp');
     expect([jungle.pauseCalls, swamp.playCalls, swamp.currentTime]).toEqual([1, 1, 0]);
   });
+  it('경기장 곡은 처음에 받지 않고, 틀거나 미리 부를 때 받는다', () => {
+    const { created, factory } = collectFactory();
+    const audio = new AudioManager('./', factory);
+    audio.preload(true);
+    audio.playBgm('title');
+    const at = (id: string) => elementFor(created, id).preload;
+    expect(at('title')).toBe('none');
+    audio.startLoading();
+    expect([at('title'), at('ko'), at('bgm_swamp'), at('bgm_cave')]).toEqual(['auto', 'auto', 'none', 'none']);
+    audio.prepareBgm('bgm_swamp');
+    audio.playBgm('bgm_cave');
+    expect([at('bgm_swamp'), at('bgm_cave'), at('bgm_desert')]).toEqual(['auto', 'auto', 'none']);
+  });
   it('음악은 효과음보다 작게 깔리고, 큰 장면에서만 더 줄었다가 돌아온다', () => {
     const { created, factory } = collectFactory();
     const audio = new AudioManager('./', factory);
