@@ -1,3 +1,4 @@
+import type { Feat } from '../data/skins';
 import type { GameContext } from '../core/GameContext';
 import { getStage } from '../data';
 import { Match, SPECIAL_CUTIN_FRAMES, type Projectile } from '../combat/Match';
@@ -78,7 +79,9 @@ export class BattleScene extends BaseScene {
   private announcedRound = 0;
   private readonly decoys = new DecoyShow();
   /** 마지막으로 맞힌 기술과 때. */
-  private lastHit: { move?: string; at: number } = { at: -9 };
+  private lastHit: { move?: string; at: number; special?: boolean } = { at: -9 };
+  /** 이번 라운드를 특수기로 쓰러뜨려 끝냈는지. */
+  private specialFinish = false;
   private announcedFight = 0;
   private readonly combo = new ComboShow();
   private finishX = 960;
@@ -106,7 +109,7 @@ export class BattleScene extends BaseScene {
     this.prevPhase = '';
     this.finishFrames = 0;
     // 다시 하기를 눌러 새 경기를 시작할 때도 저장된 난이도·도움 설정을 그대로 다시 읽는다.
-    const options = { difficulty: settings.difficulty, ...currentStrength(context), assist: settings.assist, specialCutin: true, impactTiming: true, duel: true };
+    const options = { difficulty: settings.difficulty, ...currentStrength(context), assist: settings.assist, skins: session.skins, specialCutin: true, impactTiming: true, duel: true };
     this.match = this.characterAssets
       ? new Match(session.mode, session.characters, this.characterAssets, options)
       : new Match(session.mode, session.characters, undefined, options);
@@ -242,6 +245,7 @@ export class BattleScene extends BaseScene {
       // 컴퓨터가 이긴 판에는 '승리!'를 외치지 않는다.
       if (matchWinner === null) this.context.audio.playSfx('ann_draw');
       else if (matchWinner === 0 || mode === 'versus') this.context.audio.playSfx('ann_win');
+      this.recordFeats();
       if (arcade && this.match.matchWinner === 0) {
         winFight(this.context);
         return;
@@ -255,6 +259,26 @@ export class BattleScene extends BaseScene {
     }
     this.playFighterCues();
     this.prevPhase = this.match.phase;
+  }
+
+  /** 공룡 색을 여는 기록. 둘이 같은 공룡으로 싸워도 한 판은 한 판이다. */
+  private recordFeats(): void {
+    const { matchWinner, fighters } = this.match, { characters } = this.context.session;
+    const done = new Map<string, Feat[]>();
+    for (const player of [0, 1]) if (this.mine(player)) done.set(characters[player], ['plays']);
+    if (matchWinner !== null && this.mine(matchWinner)) {
+      const feats = done.get(characters[matchWinner])!;
+      feats.push('wins');
+      if (fighters[1 - matchWinner].roundWins === 0) feats.push('cleans');
+      if (this.specialFinish) feats.push('finishes');
+    }
+    for (const [id, feats] of done) this.context.progress.recordFight(id, feats);
+  }
+
+  /** 이 기기의 사람이 맡은 쪽인지. 한 기기에서 둘이 하면 둘 다다. */
+  private mine(player: number): boolean {
+    const { net, session } = this.context;
+    return net ? player === net.me : session.mode === 'versus' || player === 0;
   }
 
   /** Match가 남긴 연출 이벤트를 먼지·별·충격파·소리·진동으로 바꾼다(피해와 무관). */
@@ -294,6 +318,8 @@ export class BattleScene extends BaseScene {
         continue;
       }
       if (event.type === 'ko') {
+        // 시간이 다 돼 끝난 라운드는 체력이 남아 있다.
+        this.specialFinish = !!this.lastHit.special && this.match.fighters[event.player].health <= 0;
         this.finishFrames = FINISH_FREEZE_FRAMES + FINISH_ZOOM_FRAMES;
         this.finishX = event.x;
         this.finishY = y;
@@ -338,7 +364,7 @@ export class BattleScene extends BaseScene {
       const gain = blocked ? 0.8 : event.kind === 'light' ? 1 : 0.46;
       // 물고 흔들기처럼 한 기술이 잇달아 때리면 첫 번째만 크게 낸다.
       const again = event.type === 'hit' && event.moveId === this.lastHit.move && this.elapsed - this.lastHit.at < 0.6;
-      if (event.type === 'hit') this.lastHit = { move: event.moveId, at: this.elapsed };
+      if (event.type === 'hit') this.lastHit = { move: event.moveId, at: this.elapsed, special: event.kind === 'special' };
       const own = event.type === 'hit' ? moveSound(event, again) : undefined;
       if (own) this.context.audio.playSfx(own.id, own.gain);
       else this.context.audio.playSfx(sfx === 'light' ? 'light_review' : sfx, gain);
@@ -463,7 +489,7 @@ export class BattleScene extends BaseScene {
     fromLeft: boolean,
     px: number,
   ): void {
-    const dot = dotSprites(this.context.assets).portrait(fighter.data.id, fighter.useAlternatePalette, CUTIN_PORTRAIT_ART);
+    const dot = dotSprites(this.context.assets).portrait(fighter.data.id, fighter.look, CUTIN_PORTRAIT_ART);
     if (!dot) return;
     const k = DOT_K_BATTLE;
     const dw = dot.sw * k;
@@ -530,7 +556,7 @@ export class BattleScene extends BaseScene {
     const focusX = (this.match.p1.x + this.match.p2.x) / 2;
     this.spriteStage.renderBackground(g, stage.id, stage.groundY, focusX, width, height);
 
-    if (this.effectsOn) this.decoys.render(g, dotSprites(this.context.assets), stage.groundY, (player) => player === 1);
+    if (this.effectsOn) this.decoys.render(g, dotSprites(this.context.assets), stage.groundY, (player) => this.match.fighters[player].look);
 
     // 잡힌 쪽은 잡은 쪽 뒤에 그린다(입에 물린 것처럼).
     const order = drawOrder(this.match.fighters);
@@ -653,7 +679,7 @@ export class BattleScene extends BaseScene {
     const { spec } = p;
     if (spec.hidden) return;
     // 1P와 모양은 같고 색만 다른 골판.
-    const sprite = spec.sprite?.includes('stego_plate') && this.match.fighters[p.owner].useAlternatePalette
+    const sprite = spec.sprite?.includes('stego_plate') && this.match.fighters[p.owner].look === true
       ? spec.sprite.replace('.png', '_p2.png') : spec.sprite;
     const image = sprite ? this.context.assets.image(sprite) : null;
     if (sprite && !image) void this.context.assets.loadImage(sprite);

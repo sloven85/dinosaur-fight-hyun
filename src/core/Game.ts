@@ -8,6 +8,7 @@ import { InputManager } from '../input/InputManager';
 import { OnlineScene } from '../scenes/OnlineScene';
 import { FIGHT_BUTTONS, MENU_BUTTONS, TouchPad } from '../input/TouchPad';
 import { AssetLoader } from '../rendering/AssetLoader';
+import type { SkinNews } from './progress';
 import { SceneManager } from '../scenes/SceneManager';
 import { TitleScene } from '../scenes/TitleScene';
 import { PauseMenu } from '../ui/pauseMenu';
@@ -15,7 +16,7 @@ import { ArcadeSelectScene } from '../scenes/ArcadeSelectScene';
 import { CharacterSelectScene } from '../scenes/CharacterSelectScene';
 import { guideKeys } from '../scenes/guideKeys';
 import { drawNetWait } from '../rendering/pixel/OnlineScreen';
-import { STAGE_THUMBS, drawPauseScreen } from '../rendering/pixel/PixelScreens';
+import { STAGE_THUMBS, drawPauseScreen, drawSkinNews } from '../rendering/pixel/PixelScreens';
 import { warmBoards } from '../rendering/pixel/PixelStyle';
 import { dotSprites } from '../rendering/pixel/DotSprites';
 import { CHARACTERS } from '../data';
@@ -163,10 +164,23 @@ export class Game {
       });
     }
 
+    this.showNews(now);
     if (this.waitingSince !== null && now - this.waitingSince > 700) drawNetWait(this.ctx, now / 1000);
 
     requestAnimationFrame(this.frame);
   };
+
+  private news: { what: SkinNews; until: number } | null = null;
+
+  /** 새 색이 열리면 몇 초 동안 알린다. */
+  private showNews(now: number): void {
+    if (!this.news || now > this.news.until) {
+      const what = this.scenes.context.progress.takeNews();
+      this.news = what ? { what, until: now + 3500 } : null;
+      if (what) this.audio.playSfx('star_twinkle');
+    }
+    if (this.news) drawSkinNews(this.ctx, this.news.what);
+  }
 
   private syncTouchPad(): void {
     const { scene, pausable, context } = this.scenes;

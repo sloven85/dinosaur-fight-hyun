@@ -317,7 +317,7 @@ describe('대전 잠금', () => {
     context.settings.update({ unlockAll });
     context.setScene(new CharacterSelectScene());
     (scenes[0] as unknown as { picks: { cursor: number }[] }).picks[0].cursor = CHARACTERS.length - 1;
-    pressed.add('confirm'); tick();
+    for (let n = 0; n < 2; n++) { pressed.add('confirm'); tick(); pressed.clear(); tick(); }
     return (scenes[0] as unknown as { picks: { locked: boolean }[] }).picks[0].locked;
   };
   it('안 연 공룡은 1인·2인 대전에서 막히고, 모두 열기를 켜면 풀린다', () => {
@@ -331,7 +331,8 @@ describe('대전 잠금', () => {
       const { context, pressed, tick, id } = world();
       context.session.mode = 'cpu';
       context.setScene(new CharacterSelectScene());
-      pressed.add('confirm'); tick(); pressed.clear(); tick(120);
+      for (let n = 0; n < 2; n++) { pressed.add('confirm'); tick(); pressed.clear(); tick(); }
+      tick(120);
       expect(id()).toBe('StageSelectScene');
       expect(STARTERS).toContain(context.session.characters[0]);
       expect(STARTERS).toContain(context.session.characters[1]);
@@ -343,7 +344,8 @@ describe('대전 잠금', () => {
       context.session.mode = 'versus';
       context.input.isPressed = (_player, action) => pressed.has(action);
       context.setScene(new CharacterSelectScene());
-      pressed.add('confirm'); tick(); pressed.clear();
+      // 공룡을 정하고, 이어서 원래 색 그대로 정한다.
+      for (let n = 0; n < 2; n++) { pressed.add('confirm'); tick(); pressed.clear(); tick(); }
       // 누른 자리에서 바로 정해져 보이고, 잠깐 뒤에 넘어간다.
       const picked = [...context.session.characters];
       expect((scenes[0] as unknown as { picks: { cursor: number }[] }).picks.map((one) => CHARACTERS[one.cursor].id)).toEqual(picked);

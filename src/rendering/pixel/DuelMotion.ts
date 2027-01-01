@@ -229,7 +229,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
     const pose=jawBeat(m,t,!!a.holding,false,a.hitstopFrames).pose;
     if(t<h.from)path.row=clamp(Math.round((101-desired)/8.4),0,7);
     p.assets={manifest:p.assets.manifest,image:jaw,pixels:p.assets.jawPixels};
-    p.frame={x:pose*208,y:(path.row+(a.useAlternatePalette?8:0))*160,w:208,h:160,anchor:{x:104,y:144},source:'bite.png'};
+    p.frame={x:pose*208,y:(path.row+(a.look === true ? 8 : 0))*160,w:208,h:160,anchor:{x:104,y:144},source:'bite.png'};
   }
   const jawPose=p.frame.x/208;
   const lead=id==='therizinosaurus_heavy'&&t>14;

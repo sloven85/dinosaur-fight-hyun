@@ -1,6 +1,7 @@
 import { nameCall } from '../audio/tracks';
 import type { GameContext } from '../core/GameContext';
 import { CHARACTERS, type CharacterData } from '../data';
+import { SKINS, SKIN_GOALS, skinKey } from '../data/skins';
 import { ROUTES, SHORT_NAMES } from '../data/story';
 import type { Action } from '../input/actions';
 import { PLAYERS } from '../input/InputManager';
@@ -16,6 +17,9 @@ import { drawSelectScreen, type SelectPickView } from '../rendering/pixel/PixelS
 interface PlayerPick {
   cursor: number;
   locked: boolean;
+  /** 공룡을 정하고 색을 고르는 중인지. 색까지 정하면 locked. */
+  coloring: boolean;
+  skin: number;
 }
 
 /** 공룡 줄 맨 앞에 놓이는 랜덤 칸(번호로는 공룡들 다음). */
@@ -30,8 +34,8 @@ export class CharacterSelectScene extends BaseScene {
   readonly sceneId = 'CharacterSelectScene';
   readonly touchButtons: readonly TouchButton[] = [['confirm', '확인'], ['cancel', '뒤로'], ['special', '기술표']];
   private readonly picks: [PlayerPick, PlayerPick] = [
-    { cursor: RANDOM, locked: false },
-    { cursor: RANDOM, locked: false },
+    { cursor: RANDOM, locked: false, coloring: false, skin: 0 },
+    { cursor: RANDOM, locked: false, coloring: false, skin: 0 },
   ];
   private cpuTimer = 0;
   private cpuPicked = false;
@@ -60,6 +64,7 @@ export class CharacterSelectScene extends BaseScene {
     const input = this.context.input;
     const session = this.context.session;
     const anyLocked = this.picks[0].locked || this.picks[1].locked;
+    const coloring = this.picks.some((pick) => pick.coloring && !pick.locked);
 
     if (this.showingMoves) {
       if (['confirm', 'cancel', 'heavy', 'special', 'pause'].some((key) => input.anyPressed(key as Action))) {
@@ -76,7 +81,7 @@ export class CharacterSelectScene extends BaseScene {
       return;
     }
     // 패드에서는 특수와 취소가 같은 단추라서 위쪽(강) 단추로 연다. 취소로도 읽히는 입력은 언제나 '뒤로'다.
-    if (!input.anyPressed('cancel') && (input.anyPressed('special') || input.anyPressed('heavy'))) {
+    if (!coloring && !input.anyPressed('cancel') && (input.anyPressed('special') || input.anyPressed('heavy'))) {
       // 랜덤 칸에는 보여 줄 기술표가 없다.
       this.showingMoves = (session.mode === 'cpu' ? [this.picks[0]] : this.picks).every((pick) => pick.cursor !== RANDOM);
       return;
@@ -84,6 +89,11 @@ export class CharacterSelectScene extends BaseScene {
 
     // 난이도·도움 설정은 이 화면에서 보여만 주고, 바꾸기는 제목 화면의 '어른 설정'에서 한다.
     // (확인·취소가 F·G로 바뀌어 예전의 약·강공격 버튼 단축키와 겹치기 때문.)
+
+    // 색을 고르던 사람의 뒤로는 자기 공룡 고르기로 돌아간다.
+    const undo = PLAYERS.filter((player) => this.picks[player].coloring && !this.picks[player].locked && input.isPressed(player, 'cancel'));
+    for (const player of undo) this.picks[player].coloring = false;
+    if (undo.length) return;
 
     if (this.context.net) {
       if (this.undoOnline()) return;
@@ -101,13 +111,21 @@ export class CharacterSelectScene extends BaseScene {
       const pick = this.picks[player];
       if (pick.locked) continue;
 
+      if (pick.coloring) {
+        this.color(player);
+        continue;
+      }
       if (input.isPressed(player, 'left')) pick.cursor = moveListIndex(pick.cursor, RANDOM + 1, -1);
       if (input.isPressed(player, 'right')) pick.cursor = moveListIndex(pick.cursor, RANDOM + 1, 1);
 
       if (input.isPressed(player, 'confirm')) {
         if (pick.cursor === RANDOM) pick.cursor = randomIndex(CHARACTERS, (id) => this.isLocked(id));
         if (this.isLocked(CHARACTERS[pick.cursor].id)) this.context.audio.playSfx('ui_cancel');
-        else this.lockIn(player);
+        else {
+          pick.coloring = true;
+          pick.skin = 0;
+          this.calls.push(CHARACTERS[pick.cursor].id);
+        }
       }
     }
 
@@ -116,6 +134,7 @@ export class CharacterSelectScene extends BaseScene {
       if (this.cpuTimer >= 0.6) {
         const choice = pickCpuCharacter(this.picks[0].cursor, (id) => !this.isLocked(id));
         session.characters[1] = choice.id;
+        session.skins[1] = 'base';
         this.picks[1].cursor = CHARACTERS.indexOf(choice);
         this.picks[1].locked = true;
         this.cpuPicked = true;
@@ -143,17 +162,27 @@ export class CharacterSelectScene extends BaseScene {
     return false;
   }
 
+  private color(player: 0 | 1): void {
+    const { input, audio } = this.context, pick = this.picks[player];
+    if (input.isPressed(player, 'left')) pick.skin = moveListIndex(pick.skin, SKINS.length, -1);
+    if (input.isPressed(player, 'right')) pick.skin = moveListIndex(pick.skin, SKINS.length, 1);
+    if (!input.isPressed(player, 'confirm')) return;
+    if (this.isSkinLocked(pick, SKINS[pick.skin].id)) audio.playSfx('ui_cancel');
+    else this.lockIn(player);
+  }
+
   private lockIn(player: 0 | 1): void {
     const pick = this.picks[player];
     this.context.session.characters[player] = CHARACTERS[pick.cursor].id;
+    this.context.session.skins[player] = SKINS[pick.skin].id;
     pick.locked = true;
-    this.calls.push(CHARACTERS[pick.cursor].id);
   }
 
   private pickView(player: 0 | 1): SelectPickView {
-    const { cursor, locked } = this.picks[player], one = CHARACTERS[cursor] ?? CHARACTERS[0];
+    const { cursor, locked, coloring, skin } = this.picks[player], one = CHARACTERS[cursor] ?? CHARACTERS[0];
     return {
-      cursor, locked, random: cursor === RANDOM,
+      cursor, locked, skin: coloring ? skin : undefined,
+      lockedSkins: coloring ? SKINS.map(({ id }) => this.isSkinLocked(this.picks[player], id)) : undefined, random: cursor === RANDOM,
       speed: statLevel(one.speedScale, 0.68, 1.24), power: statLevel(one.damageScale, 0.9, 1.2), toughness: statLevel(one.baseHealth, 214, 320),
     };
   }
@@ -174,7 +203,7 @@ export class CharacterSelectScene extends BaseScene {
       ],
       twoPlayer: !cpuMode,
       locked: CHARACTERS.map((character) => this.isLocked(character.id)),
-      lockNote: this.time < this.leaveUntil ? '뒤로를 한 번 더 누르면 대전을 끝내고 나가요' : shut ? unlockHint(shut) : undefined,
+      lockNote: this.time < this.leaveUntil ? '뒤로를 한 번 더 누르면 대전을 끝내고 나가요' : this.skinHint() ?? (shut ? unlockHint(shut) : undefined),
       guides: guideKeys(this.context),
       online: net ? { names: [net.nameOf(0), net.nameOf(1)], me: net.me } : undefined,
     });
@@ -197,8 +226,28 @@ export class CharacterSelectScene extends BaseScene {
     return !settings.value.unlockAll && !progress.characters().has(id);
   }
 
+  private isSkinLocked(pick: PlayerPick, skin: string): boolean {
+    const { id } = CHARACTERS[pick.cursor];
+    const { settings, progress, net } = this.context;
+    if (net) return !net.isOpen(skinKey(id, skin));
+    return !settings.value.unlockAll && !progress.skins(id).has(skin);
+  }
+
+  /** 잠긴 색을 가리킬 때, 여는 방법과 지금까지 한 횟수. 온라인에서는 이 기기 사람 것을 먼저 본다. */
+  private skinHint(): string | undefined {
+    const { net, progress } = this.context, order = net?.me === 1 ? [1, 0] : [0, 1];
+    for (const player of order) {
+      const pick = this.picks[player], skin = SKINS[pick.skin];
+      if (!pick.coloring || pick.locked || !this.isSkinLocked(pick, skin.id)) continue;
+      const { id } = CHARACTERS[pick.cursor], { feat, need, hint } = SKIN_GOALS[skin.id], count = `(${progress.times(id, feat)}/${need})`;
+      if (hint) return `숨은 색: ${hint} ${count}`;
+      return `${skin.name}: ${SHORT_NAMES[id]}로 ${feat === 'wins' ? `${need}번 이기면` : `${need}판 싸우면`} 열려요 ${count}`;
+    }
+    return undefined;
+  }
+
   private resetPicks(): void {
-    for (const pick of this.picks) pick.locked = false;
+    for (const pick of this.picks) pick.locked = pick.coloring = false;
     this.readyTime = 0;
     this.calls = [];
     this.cpuPicked = false;
