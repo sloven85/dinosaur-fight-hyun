@@ -13,7 +13,7 @@ function pair(latency: () => number, versions = ['v', 'v']) {
     },
     close: () => undefined, onData: () => undefined, onClose: () => undefined,
   }));
-  const nets = [0, 1].map((me) => new NetPlay(links[me], me === 0, { version: versions[me], open: [`open${me}`, 'both'] }, () => now, () => 0.25));
+  const nets = [0, 1].map((me) => new NetPlay(links[me], me === 0, { version: versions[me], open: [`open${me}`, 'both'], name: ['이모', ''][me] }, () => now, () => 0.25));
   const run = (ms: number): void => {
     for (let i = 0; i < ms; i++) {
       now += 1;
@@ -30,6 +30,7 @@ describe('두 기기로 하기', () => {
     expect(nets.every((net) => net.started)).toBe(true);
     expect(nets[0].seed).toBe(nets[1].seed);
     expect(nets[0].delay).toBe(nets[1].delay);
+    expect(nets.map((net) => [net.nameOf(0), net.nameOf(1)])).toEqual([['이모', '상대'], ['이모', '나']]);
     for (const net of nets) expect(['open0', 'open1', 'both', 'no'].map((id) => net.isOpen(id))).toEqual([true, true, true, false]);
   });
 

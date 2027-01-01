@@ -17,7 +17,7 @@ import { COLORS, FONTS } from '../ui/theme';
 import type { SpriteStage } from '../rendering/pixel/SpriteStage';
 import { drawPixelCallout, drawPixelHud } from '../rendering/pixel/PixelHud';
 import { dotSprites } from '../rendering/pixel/DotSprites';
-import { drawMine } from '../rendering/pixel/NetMarks';
+import { drawNameTag } from '../rendering/pixel/NetMarks';
 import { ComboShow } from '../rendering/pixel/ComboShow';
 import { drawShot } from '../rendering/pixel/ShotArt';
 import { ImpactDots } from '../rendering/pixel/ImpactDots';
@@ -552,10 +552,13 @@ export class BattleScene extends BaseScene {
       this.decoys.renderWords(g, stage.groundY);
     }
 
-    const mine = this.context.net && this.match.fighters[this.context.net.me];
-    if (mine && this.match.phase !== 'roundOver' && mine.state !== 'fallen') {
-      const top = stage.groundY + mine.y - mine.data.displayHeight - 24;
-      inDotScale(g, DOT_K_UI, () => drawMine(g, mine.player, Math.round(mine.x / DOT_K_UI), Math.round(top / DOT_K_UI)));
+    const { net } = this.context;
+    if (net && this.match.phase !== 'roundOver') {
+      for (const f of this.match.fighters) {
+        if (f.state === 'fallen' || (f.player !== net.me && f.isIntangible())) continue;
+        const top = stage.groundY + f.y - f.data.displayHeight - 24;
+        inDotScale(g, DOT_K_UI, () => drawNameTag(g, f.player, net.nameOf(f.player), f.player === net.me, Math.round(f.x / DOT_K_UI), Math.round(top / DOT_K_UI)));
+      }
     }
 
     if (this.debugBoxes) {
@@ -583,12 +586,16 @@ export class BattleScene extends BaseScene {
 
   // --- HUD ---
 
+  private winWords(player: 0 | 1): string {
+    return `${this.context.net?.nameOf(player) ?? `${player + 1}P`} 승리`;
+  }
+
   private renderHud(g: CanvasRenderingContext2D, width: number): void {
     const [p1, p2] = this.match.fighters;
     drawPixelHud(g, width, 1080, {
       result: this.match.phase !== 'roundOver' ? undefined
         : this.koLogoAt >= 0 && this.elapsed - this.koLogoAt < 1.6 ? 'K.O.'
-        : this.match.roundWinner === null ? '무승부' : `${this.match.roundWinner + 1}P 승리`,
+        : this.match.roundWinner === null ? '무승부' : this.winWords(this.match.roundWinner),
       intro: this.match.phase === 'intro',
       p1,
       p2,
@@ -618,7 +625,7 @@ export class BattleScene extends BaseScene {
     if (phase === 'matchOver') {
       drawPixelCallout(
         g, width, height,
-        this.match.matchWinner === null ? '무승부' : `${this.match.matchWinner + 1}P 승리`,
+        this.match.matchWinner === null ? '무승부' : this.winWords(this.match.matchWinner),
       );
     }
   }
