@@ -5,7 +5,7 @@ import { emptyAssets } from '../rendering/CharacterAssets';
 import { CHARACTERS } from '../data';
 import { COMBO_ROUTES, comboArt, comboMoves } from './combos';
 import { Match } from './Match';
-import { validateScript } from './moveScript';
+import { validateScript, type MoveScript } from './moveScript';
 
 const rig = (id: string) => ({ ...emptyAssets(id),
   rig: JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) });
@@ -49,7 +49,7 @@ describe.each(FIGHTERS)('%s 연속기', (id) => {
     expect(new Set(COMBO_ROUTES.map((r) => set[r].name)).size).toBe(COMBO_ROUTES.length);
   });
 
-  it.each(['LLL', 'LLH', 'LHH', 'HHL', 'HHH'])('%s가 화면 가운데와 벽에서 끝까지 이어진다', (route) => {
+  it.each(['LLL', 'LLH', 'LHL', 'LHH', 'HLL', 'HLH', 'HHL', 'HHH'])('%s가 화면 가운데와 벽에서 끝까지 이어진다', (route) => {
     for (const x of [760, 1220]) {
       const { hits, best } = play(setup(id, x), route);
       expect(hits).toHaveLength(3);
@@ -86,6 +86,30 @@ describe.each(FIGHTERS)('%s 연속기', (id) => {
     expect(protectedAfter).toBe(true);
     expect(Math.abs(m.p1.x - m.p2.x)).toBeGreaterThan(m.p1.hurtFront + m.p2.hurtFront);
   });
+});
+
+/** 이름에 이 말이 들어가면 실제로 그렇게 움직여야 한다. */
+const PROMISES: [RegExp, string, (s: MoveScript, route: string) => boolean][] = [
+  [/콩콩|콕콕|쿵쿵|잇달아|물어 올려/, '두 번 때린다', (s) => s.hits!.length === 2],
+  [/날아|날려|날기|폴짝|솟|뛰어올라|공중|하늘에서|뒤로 뛰기/, '몸이 뜬다', (s) => Math.min(...s.keys.map((k) => k.y ?? 0)) <= -60],
+  [/빠지기|물러나|뒤로 뛰기|튕겨 나가기/, '뒤로 물러난다', (s) => s.keys.at(-1)!.x! < 0],
+  [/돌려차기|회전|회오리|뒤로 돌아/, '몸을 돌린다', (s) => s.keys.some((k) => k.face === -1)],
+  [/올려|올리기|띄우기/, '상대가 뜬다', (s, route) => route.length < 3 || s.hits!.at(-1)!.launch!.vy < -700],
+  [/밀어내기|밀치기|밀기|바람$/, '멀리 밀린다', (s, route) => route.length < 3 || !!s.hits!.at(-1)!.launch || s.hits!.at(-1)!.knockback >= 180],
+  [/넘기기|내팽개치기/, '상대가 넘어진다', (s) => !!s.hits!.at(-1)!.knockdown],
+];
+
+it.each(FIGHTERS)('%s의 연속기는 이름대로 움직인다', (id) => {
+  const m = setup(id), set = comboMoves(id, m.p1.moves, m.p1.hurtFront, m.p1.bodyFront);
+  for (const route of COMBO_ROUTES) for (const [word, does, keeps] of PROMISES) {
+    if (word.test(set[route].name)) expect(keeps(set[route].script!, route), `${route} ${set[route].name}: ${does}`).toBe(true);
+  }
+});
+
+it('두 번 때리는 연속기는 둘째 타까지 맞은 뒤에 다음 단으로 이어진다', () => {
+  expect(play(setup('pachycephalosaurus'), 'LLL').hits).toEqual([1, 2, 1]);
+  expect(play(setup('pteranodon'), 'HLL').hits).toEqual([1, 2, 1]);
+  expect(play(setup('tyrannosaurus'), 'HLH').hits.slice(1)).toEqual([1, 2]);
 });
 
 it('첫 강공격만 맞히면 원래대로 넘어뜨리거나 띄운다', () => {
@@ -133,7 +157,7 @@ it('CPU는 강강강의 틈에서 확률에 따라 막는다', () => {
     }
     return before - m.p2.health;
   };
-  expect(damage(0.5)).toBe(0);
+  expect(damage(0.4)).toBe(0);
   expect(damage(0.9)).toBeGreaterThan(0);
 });
 

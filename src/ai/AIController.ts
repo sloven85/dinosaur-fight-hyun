@@ -59,10 +59,13 @@ const ATTACK_CHANCE: Record<CpuDifficulty, number> = { easy: 0.55, normal: 0.8 }
 const RANGE_MARGIN = 20;
 /** 상대 공격에 반응해 가드를 고르는 판정에 더하는 여유(디자인 px). */
 const GUARD_REACTION_MARGIN = 60;
-/** 강강강의 마지막 타 앞 틈을 알아보고 막을 확률. */
-const BLOCK_FINISHER_CHANCE: Record<CpuDifficulty, number> = { easy: 0.25, normal: 0.65 };
+/** 강강강의 마지막 타 앞 틈을 알아보고 막을 확률. 못 알아봤으면 그대로 맞는다. */
+const BLOCK_FINISHER_CHANCE: Record<CpuDifficulty, number> = { easy: 0.25, normal: 0.5 };
 /** 맞힌 공격을 다음 단으로 이을 확률. */
 const COMBO_CHANCE: Record<CpuDifficulty, number> = { easy: 0.2, normal: 0.6 };
+
+/** 붙어 있을 때 기본 공격 대신 띄우기를 쓸 확률. */
+const RISE_CHANCE: Record<CpuDifficulty, number> = { easy: 0.05, normal: 0.1 };
 
 /** 맞기 직전에 막게 됐을 때 '딱 막기'로 쳐 줄 비율(쉬움에서 아이가 억울하지 않게). */
 const PERFECT_CHANCE: Record<CpuDifficulty, number> = { easy: 0.15, normal: 0.5 };
@@ -180,10 +183,9 @@ export class AIController implements FighterInput {
       this.finisherSeen = attack.attackId;
       this.blocking = this.random() < BLOCK_FINISHER_CHANCE[this.difficulty];
     }
-    if (!attack) this.blocking = false;
-    if (!this.blocking) return false;
+    if (!attack || attack.attackId !== this.finisherSeen) return this.blocking = false;
     this.held.clear();
-    this.holdAway(opponent.x >= self.x ? 1 : -1);
+    if (this.blocking) this.holdAway(opponent.x >= self.x ? 1 : -1);
     return true;
   }
 
@@ -241,7 +243,11 @@ export class AIController implements FighterInput {
 
     // 사거리 안: 공격하거나, 견제하며 다음 기회를 본다.
     if (self.canAct() && this.restMs <= 0 && this.random() < this.attackChance()) {
-      this.performAttack(self, profile);
+      if (close && self.comboFighter && self.onGround && this.random() < RISE_CHANCE[this.difficulty]) {
+        this.held.add('down');
+        this.pressed.add('heavy');
+        this.restMs = this.rollRest();
+      } else this.performAttack(self, profile);
       return;
     }
 

@@ -74,6 +74,8 @@ export interface HitParams {
   breaks?: boolean;
   /** 밀려나다 벽에 부딪치면 어질어질하다. */
   splat?: boolean;
+  /** 날아간 몸이 땅에 떨어질 때 흔들리는 세기. */
+  quake?: number;
   /** 가드 불가(잡기 계열). */
   unguardable?: boolean;
   /**

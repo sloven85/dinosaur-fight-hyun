@@ -14,18 +14,21 @@ import {
   COMBO_RELEASE_STUN,
   COMBO_WINDOW,
   DUEL_BUFFER_FRAMES,
-  COMBO_SPECIAL_SCALE,
   CONSECUTIVE_HIT_LIMIT,
   INPUT_BUFFER_FRAMES,
   JUMP_VELOCITY,
   LEAP_CHARGE_FRAMES,
   LEAP_CHARGE_SPEED,
   LEAP_CHARGE_VELOCITY,
+  LINKED_SPECIAL_RATIO,
   MAX_METER,
   METER_PER_SECOND,
+  REFUND_FLASH_FRAMES,
   SHOVE_COST,
   SPECIAL_FLASH_FRAMES,
+  SPECIAL_REFUND,
   START_METER,
+  STRING_DAMAGE,
 } from '../core/constants';
 import { getCharacter, getMove, type CharacterData } from '../data';
 import type { Action } from '../input/actions';
@@ -33,8 +36,9 @@ import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
 import { spriteScale } from '../rendering/rig';
 import { FRONT, quickLight } from './duel';
-import { comboMoves, hasCombos, isFinisher, type ComboRoute, type ComboSet } from './combos';
-import { commandMove, RisingInput, type Command } from './commands';
+import { aimFall, airMove } from './air';
+import { comboMoves, hasCombos, isFinisher, LINK_MIN_DAMAGE, ROUTE_DAMAGE, type ComboRoute, type ComboSet } from './combos';
+import { commandMove, type Command } from './commands';
 import { newReaction, stepReaction } from './reaction';
 import { DAZE_FRAMES, DAZE_REST, HEAVY_HOPS, isFirstLight, lunge } from './traits';
 import { type ScriptRuntime,
@@ -61,6 +65,8 @@ const BODY_WIDTH_RATIO = 0.62;
 const CROUCH_HEIGHT_RATIO = 0.75;
 /** 잡기 단추를 미리 눌러 둘 수 있는 프레임. */
 const GRAB_BUFFER = 12;
+/** 아래를 뗀 뒤 이만큼 안에 강을 눌러도 띄우기로 친다. */
+const RISE_GRACE = 8;
 /** 다음 단이 닿을 때까지 상대를 맞은 자세로 붙드는 시간. */
 const COMBO_HOLD = 14;
 /** 막기를 새로 누른 뒤 이 프레임 안에 맞으면 '딱 막기'. 도움 설정이면 더 넉넉하다. */
@@ -257,7 +263,13 @@ export class Fighter {
   private comboQueue: AttackKind[] = [];
   private combos: ComboSet | null = null;
   private jumpBuffer = 0;
-  private readonly rising = new RisingInput();
+  /** 내가 띄워 아직 떠 있는 상대에게 여기까지 이었다(R, RL, RLL). 상대가 땅에 닿으면 사라진다. */
+  juggle = '';
+  /** 끊긴 특수기의 게이지가 돌아와 반짝이는 남은 시간. */
+  refundFrames = 0;
+  /** 아래를 뗀 지 몇 프레임인지. 살짝 먼저 떼도 띄우기가 나간다. */
+  private downAge = 99;
+  private bufferedRise = false;
   private chord: { id: number; first: 'light' | 'heavy'; side: number } | null = null;
   private tapFacing = 0;
   private command?: Command;
@@ -287,18 +299,21 @@ export class Fighter {
     return this.duel && hasCombos(this.data.id);
   }
 
-  /** 지금 이어 누를 수 있는 단추. 앞 공격이 막히지 않고 맞은 직후에만 있다. */
+  /** 지금 이어 누를 수 있는 단추. 앞 공격이 막히지 않고 맞은 직후나, 띄운 상대가 떠 있는 동안에만 있다. */
   get comboOptions(): AttackKind[] {
-    const a = this.attack;
-    if (!a?.combo || this.state !== 'attack' || a.confirmedAt === undefined || isFinisher(a.combo)) return [];
+    const a = this.attack, special: AttackKind[] = this.isMeterFull() ? ['special'] : [];
+    if (this.juggleOpen) return ['light', 'heavy', ...special];
+    if (!a?.combo || a.combo[0] === 'R' || this.state !== 'attack' || a.confirmedAt === undefined || isFinisher(a.combo)) return [];
     // 첫 강공격은 상대가 넘어지기 전에만 이어진다.
     if (a.frame - a.confirmedAt >= this.comboWindow(a.combo)) return [];
-    const set = this.comboSet();
-    const next: AttackKind[] = [];
-    if (`${a.combo}L` in set) next.push('light');
-    if (`${a.combo}H` in set) next.push('heavy');
-    if (a.combo !== 'H' && this.isMeterFull()) next.push('special');
-    return next;
+    return ['light', 'heavy', ...special];
+  }
+
+  /** 띄운 상대를 지금 공중에서 더 칠 수 있는지. */
+  private get juggleOpen(): boolean {
+    const a = this.attack, foe = this.opponent;
+    if (!this.juggle || !foe || foe.state !== 'hit' || foe.onGround || !this.onGround && !a) return false;
+    return a ? this.state === 'attack' && a.combo === this.juggle && a.confirmedAt !== undefined : this.canAct();
   }
 
   private comboWindow(combo: string): number {
@@ -315,11 +330,13 @@ export class Fighter {
   private tryCombo(): boolean {
     const a = this.attack, opp = this.opponent, options = this.comboOptions;
     if (!a?.combo || !opp || !options.length) return false;
-    // 이 길에 없는 단추는 건너뛰고, 그 뒤에 누른 것을 본다.
+    // 지금 쓸 수 없는 단추(게이지가 모자란 특수기)는 건너뛰고, 그 뒤에 누른 것을 본다.
     while (this.comboQueue.length && !options.includes(this.comboQueue[0])) this.comboQueue.shift();
-    const kind = this.comboQueue.shift();
+    const kind = this.comboQueue[0];
     if (!kind) return false;
-    const route = a.combo + (kind === 'light' ? 'L' : 'H');
+    if (this.juggle) return this.startAir(kind);
+    this.comboQueue.shift();
+    const route = a.combo + (kind === 'light' ? 'L' : 'H'), dealt = a.dealt ?? ROUTE_DAMAGE[a.combo];
     if (this.holding) {
       opp.y = 0;
       opp.hitstunFrames = COMBO_RELEASE_STUN;
@@ -329,7 +346,7 @@ export class Fighter {
     this.comboQueue = kind === 'special' ? [] : rest;
     this.frozenAttack = this.bufferedAttack = null;
     // 늦게 이어도 다음 타가 닿을 때까지는 맞은 자세로 붙들어 둔다.
-    if (opp.state === 'hit' && kind !== 'special') opp.hitstunFrames = Math.max(opp.hitstunFrames, COMBO_HOLD);
+    if (opp.state === 'hit') opp.hitstunFrames = Math.max(opp.hitstunFrames, kind === 'special' ? this.specialReach + 4 : COMBO_HOLD);
     this.facing = opp.x >= this.x ? 1 : -1;
     opp.deferredFall = null;
     // 크게 밀어내는 공격도, 이어 누르면 닿는 거리에 붙들어 둔다.
@@ -338,29 +355,106 @@ export class Fighter {
     // 끝거리에서 맞혔으면 더 밀려나지 않게 해서 다음 타가 닿게 한다.
     if (Math.abs(opp.x - this.x) - this.hurtFront - opp.hurtFront > 60) opp.kbPerFrame *= 0.25;
     opp.splat = false;
-    // 연속기 도중에 보호 무적이 끼어들어 다음 단이 헛나가지 않게 한다. 다음 첫 타에서 다시 걸린다.
-    if (opp.invulnFrames > 0) {
-      opp.invulnFrames = 0;
-      opp.consecutiveHits = CONSECUTIVE_HIT_LIMIT - 1;
-    }
-    if (kind !== 'special') {
-      this.startMove(this.comboSet()[route as ComboRoute]);
-      this.attack!.combo = route;
+    opp.dropGuardTime();
+    if (kind === 'special') {
+      this.linkSpecial(a.combo.length);
       return true;
     }
-    this.startMove(this.moves.special);
-    this.meter -= this.moves.special.meterCost;
-    if (a.combo.length > 1) {
-      this.attack!.scale = COMBO_SPECIAL_SCALE;
-      // 반격 자세인 특수기는 기다릴 것 없이 바로 후려친다.
-      const counter = this.moves.special.script?.counter;
-      if (counter) {
-        this.attack!.script!.countered = true;
-        this.attack!.frame = counter.success;
-        this.applyScriptFrame();
-      }
-    }
+    this.startMove(this.comboSet()[route as ComboRoute]);
+    this.linkDamage(route, dealt);
     return true;
+  }
+
+  /** 연속기 도중에 보호 무적이 끼어들어 다음 단이 헛나가지 않게 한다. 다음 첫 타에서 다시 걸린다. */
+  private dropGuardTime(): void {
+    if (this.invulnFrames <= 0) return;
+    this.invulnFrames = 0;
+    this.consecutiveHits = CONSECUTIVE_HIT_LIMIT - 1;
+  }
+
+  /** 이어 친 공격의 피해를, 지금까지 준 피해와 합쳐 그 차례의 몫(ROUTE_DAMAGE)이 되도록 맞춘다. */
+  private linkDamage(route: string, dealt: number): void {
+    const a = this.attack!, add = Math.max(LINK_MIN_DAMAGE, ROUTE_DAMAGE[route] - dealt);
+    a.combo = route;
+    a.dealt = dealt + add;
+    a.scale = add / STRING_DAMAGE[Math.min(route.length, STRING_DAMAGE.length) - 1] / a.move.damage;
+  }
+
+  /** 특수기가 처음 닿는 프레임(이어질 때 상대를 그때까지 붙들어 둔다). */
+  private get specialReach(): number {
+    const script = this.moves.special.script;
+    if (!script) return this.moves.special.startupFrames;
+    // 반격 자세인 특수기는 이어질 때 기다리지 않고 바로 후려친다.
+    const { counter } = script;
+    if (counter) return Math.min(...script.hits!.filter((h) => h.onCounter).map((h) => h.from)) - counter.success;
+    // 머리 위에서 떨어지는 것은 한가운데로 오는 것이 상대 키까지 내려오는 때를 본다.
+    const shots = (script.events ?? []).flatMap((e) => (e.type !== 'projectile' || e.harmless || (e.at === 'opponent' && e.x) ? []
+      : [e.f + (e.at === 'opponent' ? (-(this.opponent?.bodyHeight ?? 0) - e.y) / (e.vy ?? 1) / FIXED_DT : 0)]));
+    return Math.min(script.grab?.from ?? Infinity, ...(script.hits ?? []).map((h) => h.from), ...shots);
+  }
+
+  /** 앞 공격에 이어 특수기를 바로 쓴다. hits는 그 앞에 맞힌 횟수. */
+  private linkSpecial(hits: number): void {
+    const { special } = this.moves, counter = special.script?.counter;
+    this.startMove(special);
+    this.meter -= special.meterCost;
+    this.attack!.linked = true;
+    this.attack!.scale = Math.max(1, LINKED_SPECIAL_RATIO / STRING_DAMAGE[Math.min(hits, STRING_DAMAGE.length - 1)]);
+    if (counter) {
+      this.attack!.script!.countered = true;
+      this.attack!.frame = counter.success;
+      this.applyScriptFrame();
+    }
+  }
+
+  /** 떠 있는 상대에게 약·강·특수기를 잇는다. */
+  private startAir(kind: AttackKind): boolean {
+    const foe = this.opponent!, route = this.juggle + (kind === 'light' && this.juggle.length < 3 ? 'L' : 'H');
+    const dealt = this.attack?.dealt ?? ROUTE_DAMAGE[this.juggle];
+    if (kind === 'special') {
+      // 특수기는 상대가 땅에 떨어지는 순간에 맞춘다. 아직 높으면 조금 내려올 때까지 기다린다.
+      const reach = Math.max(6, this.specialReach - 2), left = foe.airLeft;
+      if (!this.onGround || left > reach * 1.3 + 4) return false;
+      foe.vy = aimFall(foe.y, 0, reach);
+      foe.pendingKnockdown = 0;
+      foe.hitstunFrames = Math.max(foe.hitstunFrames, 8);
+    }
+    const last = this.comboQueue.slice(1), hits = this.juggle.length;
+    if (this.attack) this.endAttack();
+    this.comboQueue = kind === 'special' ? [] : last;
+    this.frozenAttack = this.bufferedAttack = null;
+    this.facing = foe.x >= this.x ? 1 : -1;
+    foe.dropGuardTime();
+    if (kind === 'special') {
+      this.juggle = '';
+      this.linkSpecial(hits);
+      return true;
+    }
+    const pop = route.endsWith('L');
+    const { move, vy } = airMove(this.data.id, pop ? 'pop' : 'end', this.moves[kind], this.hurtFront, this.bodyFront, {
+      from: this.y, gap: Math.abs(foe.x - this.x), y: foe.y, vy: foe.vy, vx: foe.vx * this.facing, height: foe.bodyHeight, front: foe.hurtFront,
+    }, route.length === 3);
+    foe.vy = vy;
+    this.startMove(move);
+    this.linkDamage(route, dealt);
+    return true;
+  }
+
+  /** 떨어지고 있을 때 땅에 닿기까지 남은 프레임. */
+  get airLeft(): number {
+    return this.onGround ? 0 : (Math.sqrt(this.vy ** 2 - 2 * GRAVITY * this.y) - this.vy) / GRAVITY / FIXED_DT;
+  }
+
+  /** 아무것도 하기 전에 끊긴 특수기는 게이지를 반 돌려준다. */
+  refundSpecial(): void {
+    const a = this.attack, run = a?.script, script = a?.move.script;
+    if (!this.duel || a?.move.kind !== 'special' || a.linked || !run || !script) return;
+    const acted = run.landed.size > 0 || run.grabbed || run.countered || a.contacted
+      || (script.events ?? []).some((e, i) => e.type === 'projectile' && !e.harmless && run.fired.has(i));
+    const over = Math.max(script.grab?.to ?? 0, script.counter?.to ?? 0, ...(script.hits ?? []).map((h) => h.to));
+    if (acted || (over > 0 && a.frame > over)) return;
+    this.meter = Math.min(MAX_METER, this.meter + a.move.meterCost * SPECIAL_REFUND);
+    this.refundFrames = REFUND_FLASH_FRAMES;
   }
   private frozenAttack: AttackKind | null = null;
   private frozenAge = 0;
@@ -662,7 +756,6 @@ export class Fighter {
 
     if (this.duel && (!this.canAct() || this.state === 'guard' || !this.onGround)) {
       this.dashFrames = this.lastTapDir = 0;
-      this.rising.reset();
     }
 
     if (this.duel && input.isPressed(this.player, 'up')) this.jumpBuffer = 5;
@@ -674,8 +767,8 @@ export class Fighter {
       for (const kind of ['light', 'heavy', 'special'] as const) {
         if (!input.isPressed(this.player, kind)) continue;
         // 누른 차례대로 기억한다. 세 단을 채우고도 남는 단추는 버린다.
-        if (kind === 'special') this.comboQueue = ['special'];
-        else if (this.attack.combo.length + this.comboQueue.length < 3) this.comboQueue.push(kind);
+        if (kind === 'special') { if (this.isMeterFull()) this.comboQueue = ['special']; }
+        else if (this.attack.combo.length + this.comboQueue.length < (this.attack.combo[0] === 'R' ? 4 : 3)) this.comboQueue.push(kind);
       }
     }
 
@@ -715,6 +808,8 @@ export class Fighter {
     if (this.throwGrace > 0) this.throwGrace--;
     if (this.dazeRest > 0) this.dazeRest--;
     if (this.specialFlashFrames > 0) this.specialFlashFrames -= 1;
+    if (this.refundFrames > 0) this.refundFrames--;
+    if (this.juggle && (this.opponent?.state !== 'hit' || this.opponent.onGround)) this.juggle = '';
 
     this.command = this.firstButton = undefined;
     this.readInput(input);
@@ -798,6 +893,8 @@ export class Fighter {
         } else this.advanceAttack();
         break;
       default:
+        // 띄우기가 끝나기 전에 눌러 둔 단추. 특수기는 상대가 알맞게 내려올 때까지 기다린다.
+        if (this.comboQueue.length && this.juggleOpen && this.startAir(this.comboQueue[0])) break;
         if (!this.tryStartAttack(this.command)) this.updateFreeMovement();
         else if (this.firstButton && this.attack) {
           this.chord = { id: this.attack.attackId, first: this.firstButton, side: this.facing };
@@ -821,7 +918,7 @@ export class Fighter {
 
   /** 공중에서 맞힌 첫 공격을 이어받아 땅으로 내려오는 중인지. */
   private get comboLanding(): boolean {
-    return !!this.attack?.combo && (this.attack.script?.startY ?? 0) < 0;
+    return !!(this.attack?.combo || this.attack?.linked) && (this.attack.script?.startY ?? 0) < 0;
   }
 
   /** 스크립트 기술 진행 중이면 그 데이터. */
@@ -846,7 +943,10 @@ export class Fighter {
       sampleChannel(script, 'xo', f) * run.opponentGap;
     this.x = run.startX + run.startFacing * forward;
     if (hasChannel(script, 'y')) {
-      this.y = Math.min(0, run.startY + sampleChannel(script, 'y', f));
+      // 뛰어서 때리던 중에 이은 특수기와 연속기는 처음 몇 프레임 동안 땅 높이로 돌아온다.
+      const settles = this.attack.linked || (this.attack.combo?.length ?? 0) > 1 && this.attack.combo![0] !== 'R';
+      const base = settles ? run.startY * Math.max(0, 1 - f / 6) : run.startY;
+      this.y = Math.min(0, base + sampleChannel(script, 'y', f));
       this.onGround = this.y >= 0;
       this.vy = 0;
     } else if (this.comboLanding) {
@@ -1017,7 +1117,9 @@ export class Fighter {
     this.comboHits = this.comboFrames = 0;
     this.deferredFall = null;
     this.comboQueue = [];
-    this.rising.reset();
+    this.juggle = '';
+    this.refundFrames = 0;
+    this.downAge = 99;
     this.chord = null;
     this.punishFrames = 0;
     this.jumpBuffer = 0;
@@ -1135,15 +1237,10 @@ export class Fighter {
 
   private readCommands(input: FighterInput): boolean {
     const light = input.isPressed(this.player, 'light'), heavy = input.isPressed(this.player, 'heavy');
+    this.downAge = this.inputDown ? 0 : Math.min(99, this.downAge + 1);
     const special = input.isPressed(this.player, 'special');
     const free = this.onGround && this.canAct() && this.state !== 'guard';
-    const x = Number(this.inputRight) - Number(this.inputLeft);
-    const y = Number(this.inputUpHeld) - Number(this.inputDown);
     const invalid = (this.inputLeft && this.inputRight) || (this.inputDown && this.inputUpHeld);
-    const motion = this.rising.read(this.facing, 5 + x * this.facing + 3 * y, heavy,
-      invalid || !free || special || light || this.dashFrames > 0);
-    if (motion.defer || motion.launch) { this.jumpBuffer = 0; this.inputUp = false; }
-    if (motion.jump) this.inputUp = true;
     if (this.chord && !input.isHeld(this.player, this.chord.first)) this.chord = null;
     // 잡기 단추: 아래+약+강과 같은 기술. 조금 일찍 눌러도 움직일 수 있게 되는 순간 나간다.
     if (this.grabBuffer > 0) {
@@ -1164,13 +1261,13 @@ export class Fighter {
     if (!free && !overlap) return light && heavy;
     let command: Command | undefined;
     if (overlap || (light && heavy)) command = this.inputDown ? 'grab' : 'smash';
-    else if (motion.launch) command = 'rise';
+    else if (heavy && this.wantsRise) command = 'rise';
     else if (this.dashFrames > 0 && this.dashForward && this.dashDir === this.facing) command = 'rush';
     if (overlap) this.endAttack();
     this.lastTapDir = 0;
     this.bufferAttack(command || heavy ? 'heavy' : 'light');
     this.command = command;
-    if (!command && !invalid && !this.dashFrames) this.firstButton = heavy ? 'heavy' : 'light';
+    if ((!command || command === 'rise') && !invalid && !this.dashFrames && !this.juggle) this.firstButton = heavy ? 'heavy' : 'light';
     return true;
   }
 
@@ -1213,8 +1310,13 @@ export class Fighter {
 
   dashTotal = DASH_FRAMES;
 
+  private get wantsRise(): boolean {
+    return this.duel && this.downAge <= RISE_GRACE && !this.inputUpHeld;
+  }
+
   private bufferAttack(kind: AttackKind): void {
     this.bufferedAttack = kind;
+    this.bufferedRise = kind === 'heavy' && this.wantsRise;
     this.bufferFrames = this.duel ? this.bufferTime : INPUT_BUFFER_FRAMES;
   }
 
@@ -1232,6 +1334,12 @@ export class Fighter {
     if (!this.canAct() || this.bufferedAttack === null) return false;
 
     const kind = this.bufferedAttack;
+    // 띄우기가 끝난 뒤에 눌러도 상대가 떠 있으면 공중 공격이 나간다.
+    if (this.juggleOpen && (kind !== 'special' || this.isMeterFull())) {
+      this.comboQueue = [kind];
+      this.bufferedAttack = null;
+      return this.startAir(kind);
+    }
     if (!this.onGround && kind !== 'light') return false;
     if (!this.onGround && this.airAttackUsed) return false;
 
@@ -1242,6 +1350,8 @@ export class Fighter {
       return false;
     }
 
+    // 조금 일찍 누른 ↓+강도 띄우기로 나간다.
+    if (!command && this.bufferedRise && kind === 'heavy') command = 'rise';
     let move = this.moves[kind];
     if (this.duel && kind === 'light') move = quickLight(move);
     if (!command && kind === 'light' && this.data.id === 'carnotaurus' && this.duel && this.onGround && (this.facing === 1 ? this.inputRight : this.inputLeft)) move = lunge(move);
@@ -1254,6 +1364,7 @@ export class Fighter {
     if (feint) this.attack!.feint = true;
     this.comboQueue = [];
     if (!command && !feint && kind !== 'special' && this.onGround && this.comboFighter) this.attack!.combo = kind === 'light' ? 'L' : 'H';
+    if (command === 'rise' && this.comboFighter) this.attack!.combo = 'R';
     this.bufferedAttack = null;
     if (kind === 'special') this.meter -= move.meterCost;
     if (!this.onGround) this.airAttackUsed = true;

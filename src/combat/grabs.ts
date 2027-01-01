@@ -45,7 +45,7 @@ export const GRABS: Record<string, GrabStyle> = {
   tyrannosaurus: { name: '물어 메치기', thuds: [[15, 0.8]], damage: 20 },
   spinosaurus: { name: '물고 내리찍기', thuds: [[16, 0.8]], damage: 8, crush: [[16, 6]], splash: 16 },
   carnotaurus: { name: '물고 흔들기', thuds: [[11, 0.35], [19, 0.35]], damage: 11, carry: 220, wall: 5 },
-  dilophosaurus: { name: '물고 끌어 던지기', thuds: [[7, 0.35]], damage: 12, blink: 260 },
+  dilophosaurus: { name: '물고 끌어 던지기', thuds: [[7, 0.35]], damage: 12, carry: -150, blink: 260 },
   velociraptor: { name: '덮쳐서 걷어차기', thuds: [[4, 0.5], [11, 0.35]], damage: 10, throwAt: 26 },
   therizinosaurus: { name: '발톱으로 들어 던지기', thuds: [], damage: 12, reach: 70 },
   pteranodon: { name: '부리로 채 올리기', thuds: [], damage: 13, vx: 200, vy: -980 },

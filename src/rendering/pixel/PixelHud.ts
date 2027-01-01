@@ -118,6 +118,9 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, _height
       const ready = fighter.isMeterFull(), full = METER.w - 2;
       strip(METER.x, METER.y, METER.w, METER.h, DOT.ink);
       strip(METER.x + 1, METER.y + 1, Math.round(full * Math.min(1, fighter.meter / MAX_METER)), METER.h - 2, ready ? DOT.gold : DOT.meter);
+      // 끊긴 특수기의 게이지가 반 돌아왔다.
+      const back = fighter.refundFrames;
+      if (back > 0 && back % 12 < 7) strip(METER.x + 1, METER.y + 1, Math.round(full * Math.min(1, fighter.meter / MAX_METER)), METER.h - 2, DOT.white);
       if (ready) strip(METER.x + 3, METER.y + 1, full - 4, 2, DOT.white);
       strip(METER.x + Math.round(full * SHOVE_COST / MAX_METER), METER.y, 2, METER.h, fighter.meter >= SHOVE_COST ? DOT.white : DOT.stone);
 
@@ -136,7 +139,7 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, _height
       title(c, name, at(55), 48, 15, DOT.white, { align, rim: 1, drop: 1 });
       const guard = fighter.state === 'guard';
       const label = fighter.punishFrames ? '반격!' : fighter.shoveFrames ? '밀쳐내기' : guard ? '가드'
-        : fighter.throwGrace ? '잡기 방어' : fighter.specialFlashFrames && !ready ? '게이지 부족' : ready ? SPECIAL_READY_LABEL : '';
+        : back ? '게이지 절반 돌아옴' : fighter.throwGrace ? '잡기 방어' : fighter.specialFlashFrames && !ready ? '게이지 부족' : ready ? SPECIAL_READY_LABEL : '';
       if (label) title(c, label, at(68 + dotTextWidth(name, 15)), 48, 14, guard && !fighter.punishFrames ? '#89eaff' : DOT.gold, { align, rim: 1, drop: 1 });
     }
 

@@ -97,9 +97,9 @@ describe('티라노 꽉 물고 흔들기(잡기·던지기)', () => {
     expect(Math.min(...held.map((t) => t.p2y))).toBeLessThan(-120);
   });
 
-  it('흔들 때 6번(좌우 휘두르기), 던질 때 1번 피해(총 20)', () => {
+  it('물 때 1번, 좌우로 흔들 때 2번, 던질 때 1번 피해(총 20)', () => {
     const hits = r.events.filter((e) => e.type === 'hit');
-    expect(hits).toHaveLength(7);
+    expect(hits).toHaveLength(4);
     expect(r.trace[0].p2hp - r.trace[r.trace.length - 1].p2hp).toBe(20);
   });
 
@@ -243,7 +243,7 @@ describe('12종 확대 기술(대표 동작)', () => {
     input.press(0, 'special');
     const hp = match.p2.health;
     for (let i = 0; i < 120; i++) {
-      if (i === 38) input.press(1, 'up');
+      if (i === 28) input.press(1, 'up');
       match.step(input, FIXED_DT);
       input.clearPressed();
     }

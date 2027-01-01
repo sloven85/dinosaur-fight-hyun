@@ -47,7 +47,7 @@ it.each(CHARACTERS.map(c => c.id))('%s: 양쪽 플레이어·방향별 공통기
       if (move === 'grab') tick('down','heavy','light');
       if (move === 'smash') { tick('heavy'); tick('heavy','light'); }
       if (move === 'rise') {
-        tick('down'); tick('down',front); tick(front); tick(front,'up'); tick('up'); tick('up','heavy');
+        tick('down'); tick('down','heavy');
         expect(a.onGround).toBe(true);
       }
       if (move === 'rush' || move === 'dash' || move === 'back') {
@@ -132,12 +132,12 @@ it('헛잡기와 버튼 유지: 다른 공격으로 바뀌거나 재발동하지
   expect(m.p2.health).toBe(m.p2.maxHealth);
 });
 
-it('일반 점프는 즉시, 반바퀴 중 강을 생략하면 점프 복원', () => {
+it('점프는 아래에서 돌려 눌러도 즉시 뛴다', () => {
   for (const prefix of [false,true]) {
     const m = duel(), tick = controller(m);
     if (prefix) { tick('down'); tick('down','right'); tick('right'); tick('up','right'); }
     tick('up');
-    expect(m.p1.onGround).toBe(prefix);
+    expect(m.p1.onGround).toBe(false);
     for (let i=0;i<9;i++) tick('up');
     expect(m.p1.state).toBe('jump');
   }
@@ -212,9 +212,9 @@ it('보통 CPU는 굳힌 가드를 잡되 경직 중에는 잡지 않는다',()=
   }
 });
 
-it('아래 강공격과 연속 방향 전환은 새 기술이 아니다', () => {
+it('연속 방향 전환 뒤의 강공격은 새 기술이 아니다', () => {
   const m = duel(), tick = controller(m);
-  tick('left'); tick('right'); tick('left'); tick('down','heavy');
+  tick('left'); tick('right'); tick('left'); tick('heavy');
   expect(m.p1.attack?.move).toBe(m.p1.moves.heavy);
   expect(m.p1.attack?.frame).toBe(0);
 });

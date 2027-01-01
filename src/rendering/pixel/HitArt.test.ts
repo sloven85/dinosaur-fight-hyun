@@ -4,7 +4,7 @@ import { CHARACTERS } from '../../data';
 import { drawHit, hitColors } from './HitArt';
 import { Ink, RIM } from './Ink';
 
-const LOOKS: ComboLook[] = ['stab', 'claw', 'kick', 'sweep', 'rise', 'push', 'dash', 'slam', 'spin', 'rays', 'burst', 'bite', 'chop', 'dive', 'ward'];
+const LOOKS: ComboLook[] = ['stab', 'claw', 'kick', 'sweep', 'rise', 'push', 'dash', 'slam', 'spin', 'rays', 'burst', 'bite', 'chop', 'dive', 'ward', 'cross', 'swipe', 'gust'];
 
 /** 찍힌 칸과 색. */
 function shot(look: ComboLook, id: string, t: number, floor = 60) {

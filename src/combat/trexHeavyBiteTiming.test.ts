@@ -15,7 +15,7 @@ import type { RigData } from '../rendering/rig';
  * - 첫 피해: 잡기 성공 직후 '꽉 문 자세'(f30)부터 1회 (원래 41)
  *   잡기에 성공하면 엔진이 공격 프레임을 잡기 자세(grab.success=30)로 넘긴다 — 그 사이 프레임은
  *   실행되지 않으므로, 물기 직후의 첫 실행 프레임(31)이 옮길 수 있는 가장 이른 지점이다.
- * - 나머지 흔들기 타격(49·57·65·73·81)과 던지기 피해는 불변 → 합계 14 + 던지기 6 = 20
+ * - 흔들기는 좌우 한 번씩(49·65) 묵직하게 → 3 + 4 + 5 + 던지기 8 = 20 (예전에는 여섯 번 물고 던져서 합은 같았다)
  * - 잡기 상자·판정 상자는 손대지 않는다(사거리 불변)
  */
 
@@ -76,18 +76,18 @@ describe('티라노 강공격 — 첫 타가 물기 접촉에 붙는다(피해·
     expect(gap).toBeLessThanOrEqual(18);
   });
 
-  it('총 피해량은 그대로다(흔들기 14 + 던지기 6 = 20, 7회)', () => {
+  it('네 번에 나눠 점점 세게, 합은 20이다', () => {
     const { total, hits, drops } = runHeavy(250);
-    expect(drops.map((drop) => drop.delta)).toEqual([2, 2, 2, 2, 2, 4, 6]);
+    expect(drops.map((drop) => drop.delta)).toEqual([3, 4, 5, 8]);
     expect(drops.reduce((sum, drop) => sum + drop.delta, 0)).toBe(20);
     expect(total).toBe(20);
-    expect(hits).toBe(7);
+    expect(hits).toBe(4);
   });
 
   it('사거리(잡기 상자·판정 상자)는 손대지 않았다', () => {
     // 잡기 상자·창은 데이터 원본 그대로.
     expect(move.script!.grab).toEqual({
-      from: 15, to: 22, box: { x: -40, y: -360, w: 150, h: 300 }, success: 30, miss: 111,
+      from: 15, to: 22, box: { x: -40, y: -360, w: 150, h: 300 }, success: 30, miss: 95,
     });
     expect(move.hitboxes[0]).toEqual({ startFrame: 14, endFrame: 19, x: 173, y: -284, width: 165, height: 181 });
   });
@@ -97,6 +97,6 @@ describe('티라노 강공격 — 첫 타가 물기 접촉에 붙는다(피해·
     expect(hits[0].target).toBe('held');
     expect(hits[0].from).toBeLessThanOrEqual(32);
     expect(hits[0].to).toBe(32);
-    expect(hits.slice(1).map((hit) => hit.from)).toEqual([49, 57, 65, 73, 81]);
+    expect(hits.slice(1).map((hit) => hit.from)).toEqual([49, 65]);
   });
 });

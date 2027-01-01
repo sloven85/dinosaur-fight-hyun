@@ -755,7 +755,7 @@ const PAUSE_TIPS: ReadonlyArray<readonly [string, string]> = [
   ['약 + 강 같이', '강타'],
   ['→→  /  ←←', '대시  /  역대시'],
   ['대시 중에 약 / 강', '대시 공격'],
-  ['↓↘→↗↑ + 강', '띄우기'],
+  ['↓ + 강', '띄우기'],
 ];
 
 export function drawPauseScreen(g: CanvasRenderingContext2D, view: PauseView): void {
