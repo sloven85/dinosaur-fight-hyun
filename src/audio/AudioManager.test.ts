@@ -148,16 +148,16 @@ describe('사운드 매니저 (프롬프트 6)', () => {
     const { created, factory } = collectFactory();
     const audio = new AudioManager('./', factory);
     audio.preload();
-    const title = elementFor(created, 'title'), swamp = elementFor(created, 'bgm_swamp');
-    title.emit('loadeddata'); swamp.emit('loadeddata');
+    const jungle = elementFor(created, 'bgm_jungle'), swamp = elementFor(created, 'bgm_swamp');
+    jungle.emit('loadeddata'); swamp.emit('loadeddata');
     audio.unlock();
-    audio.playBgm('title');
-    title.currentTime = 7;
     audio.playBgm('bgm_jungle');
-    expect([title.pauseCalls, title.currentTime]).toEqual([0, 7]);
+    jungle.currentTime = 7;
+    audio.playBgm('bgm_jungle_snow');
+    expect([jungle.pauseCalls, jungle.currentTime]).toEqual([0, 7]);
     swamp.currentTime = 9;
     audio.playBgm('bgm_swamp');
-    expect([title.pauseCalls, swamp.playCalls, swamp.currentTime]).toEqual([1, 1, 0]);
+    expect([jungle.pauseCalls, swamp.playCalls, swamp.currentTime]).toEqual([1, 1, 0]);
   });
   it('음악은 효과음보다 작게 깔리고, 큰 장면에서만 더 줄었다가 돌아온다', () => {
     const { created, factory } = collectFactory();
