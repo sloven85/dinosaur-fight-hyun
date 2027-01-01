@@ -1,4 +1,4 @@
-import { language, tr } from '../i18n';
+import { tr, voiceLanguage } from '../i18n';
 import { nameCall } from '../audio/tracks';
 import type { GameContext } from '../core/GameContext';
 import { CHARACTERS, getStage, type CharacterData } from '../data';
@@ -61,7 +61,7 @@ export class CharacterSelectScene extends BaseScene {
     this.time += dt;
     if (this.calls.length && this.time >= this.callUntil) {
       this.context.audio.playSfx(nameCall(this.calls.shift()!));
-      this.callUntil = this.time + CALL_SECONDS[language()];
+      this.callUntil = this.time + CALL_SECONDS[voiceLanguage()];
     }
     const input = this.context.input;
     const session = this.context.session;

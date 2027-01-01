@@ -46,6 +46,14 @@ describe('화면 글꼴', () => {
     }
   });
 
+  it('옮긴 글의 글자(ñ á ¿ 등)가 두 글꼴에 모두 들어 있다', () => {
+    const used = new Set(readdirSync('src/i18n').filter((name) => !name.includes('.test')).map((name) => readFileSync(`src/i18n/${name}`, 'utf8')).join('').match(/[\u00a1-\u017f]/g));
+    for (const { file } of LETTERS) {
+      const has = glyphsOf(`public/${file}`);
+      expect([...used].filter((ch) => ch !== '·' && !has.has(ch.codePointAt(0)!)), file).toEqual([]);
+    }
+  });
+
   it('공룡·기술·경기장 이름의 글자가 두 글꼴에 모두 들어 있다', () => {
     // 서브셋에 없는 글자는 시스템 글꼴로 대신 그려져 그 글자만 작게 보인다.
     const names = [

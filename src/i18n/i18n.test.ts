@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { EN } from './en';
+import { ES } from './es';
 import { setLanguage, tr } from './index';
 
 afterEach(() => setLanguage('ko'));
@@ -21,11 +22,11 @@ function koreanIn(file: string): { plain: string[]; mixed: string[] } {
   return { plain: found.filter((one) => !one.includes('${')).map(read), mixed: found.filter((one) => one.startsWith('`') && hangul(one.replace(/\$\{[^}]*\}/g, ''))) };
 }
 
-describe('영어', () => {
+describe.each([['en', EN], ['es', ES]] as const)('번역 %s', (_id, BOOK) => {
   const shown = files('src').filter((file) => /\.(ts|json)$/.test(file) && !HIDDEN_FILES.test(file));
 
   it('화면에 나오는 한국어 글이 모두 사전에 있다', () => {
-    const missing = shown.flatMap((file) => koreanIn(file).plain.filter((one) => !Object.hasOwn(EN, one)).map((one) => `${file}: ${one}`));
+    const missing = shown.flatMap((file) => koreanIn(file).plain.filter((one) => !Object.hasOwn(BOOK, one)).map((one) => `${file}: ${one}`));
     expect(missing).toEqual([]);
   });
 
@@ -33,14 +34,18 @@ describe('영어', () => {
     expect(shown.flatMap((file) => koreanIn(file).mixed.map((one) => `${file}: ${one}`))).toEqual([]);
   });
 
-  it('영어 글에는 한국어가 없고, 끼울 자리의 수가 같다', () => {
+  it('옮긴 글에는 한국어가 없고, 끼울 자리의 수가 같다', () => {
     const slots = (value: string): string => (value.match(/\{\d\}/g) ?? []).sort().join();
-    for (const [korean, english] of Object.entries(EN)) expect([hangul(english), slots(english)], korean).toEqual([false, slots(korean)]);
+    for (const [korean, english] of Object.entries(BOOK)) expect([hangul(english), slots(english)], korean).toEqual([false, slots(korean)]);
   });
+});
 
+describe('언어', () => {
   it('고른 언어로 옮기고, 끼우는 말도 옮긴다', () => {
     expect(tr('라운드 {0}', 2)).toBe('라운드 2');
     setLanguage('en');
     expect([tr('설정'), tr('특수기 · {0}', '대포효'), tr('지훈')]).toEqual(['Settings', 'Special: Mighty Roar', '지훈']);
+    setLanguage('es');
+    expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['Ajustes', '¡GANA 1P!']);
   });
 });
