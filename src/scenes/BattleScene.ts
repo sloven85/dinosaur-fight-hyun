@@ -16,6 +16,7 @@ import type { SpriteStage } from '../rendering/pixel/SpriteStage';
 import { drawPixelCallout, drawPixelHud } from '../rendering/pixel/PixelHud';
 import { dotSprites } from '../rendering/pixel/DotSprites';
 import { ComboShow } from '../rendering/pixel/ComboShow';
+import { drawShot } from '../rendering/pixel/ShotArt';
 import { ImpactDots } from '../rendering/pixel/ImpactDots';
 import { DOT, DOT_K_BATTLE, DOT_K_UI, box, inDotScale, title } from '../rendering/pixel/PixelStyle';
 
@@ -234,6 +235,7 @@ export class BattleScene extends BaseScene {
     for (const event of this.match.consumeEvents()) {
       const y = groundY + event.y;
       if (event.type === 'fx') {
+        // 베는 자국(slash)은 ComboShow가 때린 자리에 그린다.
         if (event.grip === 'catch') this.dots.add(event, groundY, this.spriteStage?.contact(event.player));
         const strength = event.strength ?? 1;
         if (event.fx === 'shake') {
@@ -244,8 +246,6 @@ export class BattleScene extends BaseScene {
           this.effects.spawnShockwave(event.x, y, event.direction);
         } else if (event.fx === 'splash') {
           this.effects.spawnSplash(event.x, y, strength);
-        } else if (event.fx === 'slash') {
-          this.effects.spawnSlash(event.x, y, event.direction === 1 ? 0.9 : Math.PI - 0.9, 110 * strength);
         } else if (event.fx === 'feathers') {
           this.effects.spawnFeathers(event.x, y, Math.round(6 * strength));
         } else if (event.fx === 'flash') {
@@ -594,40 +594,15 @@ export class BattleScene extends BaseScene {
   private renderProjectile(g: CanvasRenderingContext2D, p: Projectile, groundY: number): void {
     const { spec } = p;
     if (spec.hidden) return;
-    const image = spec.sprite ? this.context.assets.image(spec.sprite) : null;
-    if (spec.sprite && !image) void this.context.assets.loadImage(spec.sprite);
+    // 1P와 모양은 같고 색만 다른 골판.
+    const sprite = spec.sprite?.includes('stego_plate') && this.match.fighters[p.owner].useAlternatePalette
+      ? spec.sprite.replace('.png', '_p2.png') : spec.sprite;
+    const image = sprite ? this.context.assets.image(sprite) : null;
+    if (sprite && !image) void this.context.assets.loadImage(sprite);
+    if (sprite && !image) return;
     g.save();
-    g.translate(p.x, groundY + p.y);
-    const grow = 1 + (spec.grow ?? 0) * p.age;
     if (spec.fade) g.globalAlpha = Math.max(0, Math.min(1, p.life / 0.25));
-    g.scale(grow, grow);
-    // 속도선(회전 전, 진행 반대쪽).
-    g.strokeStyle = 'rgba(255,255,255,0.75)';
-    g.lineWidth = 5;
-    g.lineCap = 'round';
-    for (let i = -1; i <= 1 && !spec.noTrail && !image; i++) {
-      g.beginPath();
-      g.moveTo(-p.facing * spec.w * 0.55, i * spec.h * 0.22);
-      g.lineTo(-p.facing * spec.w * (0.95 + Math.abs(i) * -0.15), i * spec.h * 0.22);
-      g.stroke();
-    }
-    if (p.facing === -1) g.scale(-1, 1);
-    g.rotate(p.facing === -1 ? -p.rotation : p.rotation);
-    if (image) {
-      const scale = Math.max(spec.w / image.width, spec.h / image.height);
-      const w = image.width * scale;
-      const h = image.height * scale;
-      g.drawImage(image, -w / 2, -h / 2, w, h);
-    } else {
-      g.fillStyle = spec.color ?? '#ffffff';
-      g.beginPath();
-      g.moveTo(spec.w / 2, 0);
-      g.lineTo(0, -spec.h / 2);
-      g.lineTo(-spec.w / 2, 0);
-      g.lineTo(0, spec.h / 2);
-      g.closePath();
-      g.fill();
-    }
+    drawShot(g, p, image, groundY);
     g.restore();
   }
 }
