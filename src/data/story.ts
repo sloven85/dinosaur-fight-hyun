@@ -10,8 +10,8 @@ export const SHORT_NAMES: Record<string, string> = {
   [STEGO]: '스테고', [THERI]: '테리지노', [BRACHIO]: '브라키오', [PTERA]: '프테라', [DILO]: '딜로포', [SPINO]: '스피노',
 };
 
-/** 배우의 자세. lie는 쓰러짐, sad는 고개 숙임, reel은 놀라 젖힘, shiver는 덜덜 떪. */
-export type Pose = 'stand' | 'roar' | 'sad' | 'reel' | 'lie' | 'shiver';
+/** 배우의 자세. lie는 쓰러짐, sad는 고개 숙임, reel은 놀라 젖힘, shiver는 덜덜 떪, fly는 날아가기(날개 있는 공룡만). */
+export type Pose = 'fly' | 'stand' | 'roar' | 'sad' | 'reel' | 'lie' | 'shiver';
 export type PropKind = 'stone' | 'piece0' | 'piece1' | 'piece2' | 'eggs' | 'shell' | 'pedestal' | 'flowers' | 'crushed';
 
 export interface PropState {
@@ -59,6 +59,8 @@ export interface Beat {
   sleep?: boolean;
   /** 지도 위를 걸어 다른 곳으로 가는 장면. piece는 그곳에서 반짝이는 조각, mate는 뒤따라가는 친구. */
   trip?: { who: string; path: MapSpot[]; piece?: 0 | 1 | 2; mate?: string };
+  /** 이 박자에만 잠깐 비추는 다른 곳. 끝나면 하던 무대로 돌아온다. */
+  cut?: { stage: string; cast: StoryScript['cast']; props?: Record<string, PropState>; snow?: boolean };
   /** 같은 경기장의 다른 자리. 배경을 좌우로 뒤집어 그린다. */
   mirror?: boolean;
 }
@@ -127,7 +129,7 @@ export const PROLOGUE: StoryScript = {
     say(R, '밀지 마!', { pose: { [R]: 'roar' } }),
     act(0.5, { pose: { [T]: 'reel', [R]: 'stand', [V]: 'reel' }, to: { [T]: 95, [R]: 330, [V]: 475 }, time: 0.18, sound: 'hit_heavy', shake: true }),
     say(V, '어, 어어…?', { to: { [V]: 505 }, time: 0.3, emote: { [V]: 'sweat' }, props: { stone: { kind: 'stone', x: 578, y: 0, arc: 14, glow: true } } }),
-    tell('쩍! 돌에 금이 갔어요.\n돌 속에 든 햇빛이 새어 나와요!', {
+    tell('쩍! 돌에 금이 갔어요.\n돌 속에 든 힘이 새어 나와요!', {
       face: { [T]: 1, [R]: 1, [V]: 1 }, pose: { [T]: 'stand', [V]: 'stand' }, sound: 'hit_block', shake: true, time: 0.3,
       props: { stone: { kind: 'stone', x: 578, y: 0, glow: true, crack: true } },
     }),
@@ -142,7 +144,7 @@ export const PROLOGUE: StoryScript = {
       shake: true, time: 0.8,
       props: { piece0: { kind: 'piece0', x: 250, y: 340, glow: true }, piece1: { kind: 'piece1', x: 470, y: 380, glow: true }, piece2: { kind: 'piece2', x: 640, y: 360, glow: true } },
     }),
-    tell('펑! 햇빛이 터지면서\n돌이 세 조각으로 깨졌어요!', { props: { piece0: null, piece1: null, piece2: null } }),
+    tell('펑! 힘이 터지면서\n돌이 세 조각으로 깨졌어요!', { props: { piece0: null, piece1: null, piece2: null } }),
     tell('조각은 별똥별처럼 날아가서\n다른 섬까지 멀리멀리 떨어졌어요.', { map: 'fly', time: 2.2, sound: 'star_twinkle' }),
     tell('세 힘이 모두 잠들어서\n섬마다 눈이 와요. 더운 사막 섬에도요!', { map: 'cold', time: 1.2, snow: true }),
     tell('으, 추워! 조각 세 개를 모두 모아야\n다시 따뜻해져요.', { snow: true, pose: { [T]: 'shiver', [R]: 'shiver', [V]: 'shiver' } }),
@@ -195,7 +197,7 @@ const POWER: StoryRoute = {
           enter(T),
           say(CARNO, '나는 사막에서 제일 빠른 카르노!', { pose: { [CARNO]: 'roar' }, sound: 'carno_snort' }),
           say(T, '여기 빨간 돌 조각 떨어졌지? 돌려줘!', { pose: { [CARNO]: 'stand' } }),
-          say(CARNO, '싫어! 예뻐서 내가 가질 거야!'),
+          say(CARNO, '응, 봤지! 그런데 그냥은 안 알려 줘!'),
           say(CARNO, '나를 이기면 어디 있는지 알려 줄게!', { hop: [CARNO] }),
         ],
       },
@@ -286,7 +288,7 @@ const GUARD: StoryRoute = {
         beats: [
           riseUp(STEGO),
           say(STEGO, '어? 네 발자국이 아니네! 발톱이 길어.', { pose: { [STEGO]: 'sad' }, emote: { [STEGO]: '!' } }),
-          say(STEGO, '테리지노다! 조각을 들고 눈 섬으로 갔어. 화내서 미안해.', { pose: { [STEGO]: 'stand' } }),
+          say(STEGO, '테리지노 발자국이야! 조각을 주워서 눈 섬으로 갔나 봐. 화내서 미안해.', { pose: { [STEGO]: 'stand' } }),
           say(R, '괜찮아! 꽃밭은 내가 고쳐 줄게.'),
           say(STEGO, '너 혼자서? 힘들 텐데!', { emote: { [STEGO]: '?' } }),
         ],
@@ -426,7 +428,7 @@ const WIT: StoryRoute = {
           say(V, '놀리지 마! 나 싫어!', { pose: { [V]: 'roar', [DILO]: 'stand' }, sound: 'velo_screech' }),
           say(DILO, '싫었어? 재밌어하는 줄 알았어. 미안해.', { pose: { [V]: 'stand', [DILO]: 'sad' }, emote: { [DILO]: '!' } }),
           say(V, '괜찮아! 이제 놀리지 마.'),
-          say(DILO, '응, 약속! 조각은 화산 섬 프테라한테 줬어.', { pose: { [DILO]: 'stand' } }),
+          say(DILO, '응, 약속! 조각은 화산 섬 프테라한테 줬어. 꼭 필요하대!', { pose: { [DILO]: 'stand' } }),
           say(V, '우아, 싫다고 말하니까 되네!', { hop: [V] }),
         ],
       },
@@ -466,8 +468,8 @@ const WIT: StoryRoute = {
           say(V, '티라노! 너희가 밀어서 나 아팠어!', { emote: { [V]: '!' } }),
           say(T, '뭐? 나는 너 안 밀었어!', { pose: { [T]: 'roar' }, sound: 'trex_roar', shake: true }),
           say(V, '둘이 밀다가 나까지 쿵 밀렸잖아!', { pose: { [T]: 'stand', [V]: 'roar' } }),
-          say(T, '몰라! 덤벼!', { pose: { [T]: 'roar', [V]: 'stand' } }),
-          say(V, '좋아! 이번엔 도망 안 갈 거야!', { pose: { [T]: 'stand' }, hop: [V] }),
+          say(T, '그럼 그때 왜 말 안 했어?', { pose: { [V]: 'stand' }, emote: { [T]: '?' } }),
+          say(V, '무서워서 못 했어! 이제 도망 안 갈 거야! 덤벼!', { pose: { [V]: 'roar' }, sound: 'velo_screech' }),
         ],
       },
       after: {
@@ -497,7 +499,10 @@ export const TRUE_ENDING: StoryScript = {
   beats: [
     tell('세 친구가 다시 모였어요.\n그런데 조각이 안 붙어요!'),
     say(T, '왜 안 붙지? 더 세게 밀까?', { pose: { [T]: 'roar' }, emote: { [T]: '?' } }),
-    say(R, '아니야! 다 같이 살살 하자.', { pose: { [T]: 'stand' } }),
+    // 세 친구가 저마다 배운 말을 해야 돌이 붙는다: 싫어, 미안해, 도와줘.
+    say(V, '싫어! 밀지 마!', { pose: { [T]: 'stand', [V]: 'roar' }, face: { [V]: -1 }, sound: 'velo_screech' }),
+    say(T, '앗, 미안해!', { pose: { [T]: 'sad', [V]: 'stand' } }),
+    say(R, '혼자는 안 돼. 다 같이 도와줘!', { pose: { [T]: 'stand' }, face: { [V]: 1 } }),
     say(V, '좋아! 하나, 둘…', { hop: [V] }),
     say(T, '셋!', {
       pose: { [T]: 'stand' }, hop: [T, R, V], time: 0.7,
@@ -509,12 +514,18 @@ export const TRUE_ENDING: StoryScript = {
     }),
     tell('태양의 돌이 다시 반짝!\n잠자던 세 힘이 깨어나요!'),
     tell('해님의 힘이 깨어나\n구름 사이로 햇살이 비쳐요!', { wake: 0, time: 1.6, sound: 'star_twinkle' }),
+    say(CARNO, '와! 사막이 다시 따뜻해졌어!', { cut: { stage: 'desert', cast: { [CARNO]: { x: 320, face: 1 } } }, hop: [CARNO], sound: 'carno_snort' }),
     tell('나뭇잎의 힘이 깨어나\n눈 사이로 꽃이 활짝 피어요!', { wake: 1, time: 2, sound: 'leaves_rustle' }),
+    say(STEGO, '내 꽃밭에 꽃이 활짝 피었어!', { cut: { stage: 'meadow', snow: true, cast: { [STEGO]: { x: 320, face: 1 } }, props: { flowers: { kind: 'flowers', x: 320 } } }, hop: [STEGO] }),
     tell('바람의 힘이 깨어나\n눈구름을 멀리멀리 날려 보내요!', { wake: 2, time: 2.4, sound: 'leaves_rustle' }),
+    say(PTERA, '바람이다! 바닷가까지 날아갈래!', { cut: { stage: 'volcano', cast: { [PTERA]: { x: 320, face: 1 } } }, pose: { [PTERA]: 'roar' }, sound: 'ptera_screech' }),
+    act(2.7, { cut: { stage: 'lagoon', cast: { [PTERA]: { x: -90, face: 1, pose: 'fly' }, [SPINO]: { x: 430, face: -1 } } }, to: { [PTERA]: 740 }, time: 2.8, hop: [SPINO], emote: { [SPINO]: '!' }, sound: 'leaves_rustle' }),
     tell('모든 섬에 눈이 그쳤어요.\n이제 어디나 따뜻해요!', { map: 'warm', time: 2, snow: false }),
     say(R, '와, 따뜻하다! 이제 안 추워!'),
     say(T, '그런데 우리 중에 누가 제일 세?', { emote: { [T]: '?' } }),
-    say(V, '또 시작이야!', { pose: { [V]: 'roar', [R]: 'roar' }, face: { [V]: -1 }, shake: true, sound: 'velo_screech' }),
+    say(V, '또 시작이야!', { pose: { [V]: 'roar' }, face: { [V]: -1 }, shake: true, sound: 'velo_screech' }),
+    say(R, '셋이 힘을 합칠 때가 제일 세지!', { pose: { [V]: 'stand' }, face: { [V]: 1 }, hop: [R], sound: 'trike_snort' }),
+    act(1.6, { hop: [T, R, V], emote: { [T]: 'heart', [R]: 'heart', [V]: 'heart' }, sound: 'star_twinkle' }),
   ],
 };
 

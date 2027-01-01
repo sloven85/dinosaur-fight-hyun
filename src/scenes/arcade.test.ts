@@ -120,6 +120,17 @@ describe('아케이드 대본', () => {
     expect(woken).toBeGreaterThan(joined);
   });
 
+  it('다른 곳을 비춘 뒤에는 하던 무대로 돌아오고, 추워하던 세 친구가 힘마다 한 번씩 나온다', () => {
+    const beats = TRUE_ENDING.beats, cuts = beats.map((beat, i) => (beat.cut ? i : -1)).filter((i) => i >= 0);
+    expect(cuts.filter((i) => beats[i].who).map((i) => [beats[i].who, beats[i].cut?.stage])).toEqual([['carnotaurus', 'desert'], ['stegosaurus', 'meadow'], ['pteranodon', 'volcano']]);
+    expect(cuts.filter((i) => beats[i].who).map((i) => beats[i - 1].wake)).toEqual([0, 1, 2]);
+    for (const i of cuts) {
+      expect(getStage(beats[i].cut!.stage).id).toBe(beats[i].cut!.stage);
+      expect(Object.keys(stateAfter(TRUE_ENDING, i + 1).actors)).toEqual(Object.keys(beats[i].cut!.cast));
+    }
+    expect(Object.keys(stateAfter(TRUE_ENDING, beats.length).actors)).toEqual(Object.keys(TRUE_ENDING.cast));
+  });
+
   it('모든 장면이 정수 도트 격자에 그려진다', () => {
     const bad: string[] = [];
     let label = '';
