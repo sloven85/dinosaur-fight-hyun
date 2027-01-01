@@ -8,8 +8,9 @@ import type { GuideKeys } from './KeyGuide';
 import { KEYBOARD_BINDINGS } from '../../input/bindings';
 import { drawMovesScreen, moveRows } from './MovesScreen';
 import { dotTextWidth } from './PixelStyle';
-import { DEX_PAGES, drawDexScreen } from './DexScreen';
+import { DEX_PAGES, HOMES, drawDexScreen } from './DexScreen';
 import { DEX } from '../../data/dex';
+import { LANGUAGES, setLanguage, tr } from '../../i18n';
 import { WORLD_LAND, worldSpot } from '../../data/worldMap';
 import { drawPixelCallout, drawPixelHud } from './PixelHud';
 import { renderDotBackdrop } from './PixelStageFallback';
@@ -113,7 +114,12 @@ describe('도트 화면 그리기(벡터 UI 없음)', () => {
       const { x, y } = worldSpot(lon, lat);
       return WORLD_LAND[y].some(([from, width]) => x >= from && x < from + width);
     };
-    expect(onLand(127.5, 37)).toBe(true);
+    for (const { id } of LANGUAGES) {
+      setLanguage(id);
+      expect(HOMES[id].every((place) => onLand(...place)), id).toBe(true);
+      expect(tr('우리나라').split('·').length, id).toBe(HOMES[id].length);
+    }
+    setLanguage('ko');
     expect(onLand(-150, 20)).toBe(false);
     for (const [id, one] of Object.entries(DEX)) expect(one.spots.length > 0 && one.spots.every(([lon, lat]) => onLand(lon, lat)), id).toBe(true);
   });

@@ -6,6 +6,8 @@ import { ES } from './es';
 import { FR } from './fr';
 import { JA } from './ja';
 import { PT } from './pt';
+import { TW } from './tw';
+import { ZH } from './zh';
 import { setLanguage, tr } from './index';
 
 afterEach(() => setLanguage('ko'));
@@ -26,7 +28,7 @@ function koreanIn(file: string): { plain: string[]; mixed: string[] } {
   return { plain: found.filter((one) => !one.includes('${')).map(read), mixed: found.filter((one) => one.startsWith('`') && hangul(one.replace(/\$\{[^}]*\}/g, ''))) };
 }
 
-describe.each([['en', EN], ['es', ES], ['pt', PT], ['de', DE], ['fr', FR], ['ja', JA]] as const)('번역 %s', (_id, BOOK) => {
+describe.each([['en', EN], ['es', ES], ['pt', PT], ['de', DE], ['fr', FR], ['ja', JA], ['zh', ZH], ['tw', TW]] as const)('번역 %s', (_id, BOOK) => {
   const shown = files('src').filter((file) => /\.(ts|json)$/.test(file) && !HIDDEN_FILES.test(file));
 
   it('화면에 나오는 한국어 글이 모두 사전에 있다', () => {
@@ -59,5 +61,9 @@ describe('언어', () => {
     expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['Réglages', '1P GAGNE\u00a0!']);
     setLanguage('ja');
     expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['せってい', '1Pの かち！']);
+    setLanguage('zh');
+    expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['设置', '1P赢了！']);
+    setLanguage('tw');
+    expect([tr('설정'), tr('{0} 승리', '1P')]).toEqual(['設定', '1P贏了！']);
   });
 });

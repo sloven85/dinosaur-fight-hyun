@@ -5,9 +5,9 @@
  *  - 글씨는 굵은 글꼴을 화면 해상도로 굽는다. 테두리 상자 대신 크기·색·비스듬한 띠로 중요한 것을 가른다.
  *  - 둥근 모서리·그라디언트·흐린 그림자는 쓰지 않는다.
  */
-import { tr } from '../../i18n';
+import { language, tr } from '../../i18n';
 import type { AssetLoader } from '../AssetLoader';
-import { BODY_FONT, KANA_FONT, TITLE_FONT, faceFor } from './PixelFont';
+import { BODY_FONT, KANA_FONT, TITLE_FONT, faceFor, hanFont } from './PixelFont';
 
 /** 메뉴·선택 화면: 아티스트 UI 원본 640×360 → 1920×1080. */
 export const DOT_K_UI = 3;
@@ -202,15 +202,16 @@ function bake(korean: string, size: number, color: string, body = false, fx?: Ti
   const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
   const c = canvas?.getContext('2d');
   if (!canvas || !c) return keep(blank);
-  const font = `${face.px * k}px "${face.family}", "${face.family === TITLE_FONT ? BODY_FONT : TITLE_FONT}", "${KANA_FONT[face.family]}", ${FALLBACK}`;
+  const han = hanFont(face.family, language(), clearBakedText);
+  const font = `${face.px * k}px "${face.family}", "${face.family === TITLE_FONT ? BODY_FONT : TITLE_FONT}", ${han ? `"${han}", ` : ''}"${KANA_FONT[face.family]}", ${FALLBACK}`;
   c.font = font;
   const m = c.measureText(value);
   const left = Math.ceil(m.actualBoundingBoxLeft), right = Math.ceil(m.actualBoundingBoxRight);
   const up = Math.ceil(m.actualBoundingBoxAscent), down = Math.ceil(m.actualBoundingBoxDescent);
   const w = left + right, h = up + down;
   // 로마자는 대문자 높이에 맞춘다. 잉크 위쪽에 맞추면 É나 소문자만 든 줄이 저마다 오르내린다.
-  // 가나도 글자마다 높이가 달라(へ, ー) 키 큰 글자에 맞춘다.
-  const ruler = /[\u3041-\u30FF]/.test(value) ? 'ホ' : /[A-Za-z\u00C0-\u017F]/.test(value) && !/[\u3131-\uD7A3]/.test(value) ? 'H' : null;
+  // 가나와 한자도 글자마다 높이가 달라(へ, ー) 키 큰 글자에 맞춘다.
+  const ruler = /[\u3041-\u30FF]/.test(value) ? 'ホ' : /[\u4E00-\u9FFF]/.test(value) ? '回' : /[A-Za-z\u00C0-\u017F]/.test(value) && !/[\u3131-\uD7A3]/.test(value) ? 'H' : null;
   const caps = ruler ? Math.ceil(c.measureText(ruler).actualBoundingBoxAscent) : up;
   if (w <= 0 || h <= 0) return keep({ ...blank, width: m.width / k });
   const rim = (fx?.rim ?? 0) * k, drop = (fx?.drop ?? 0) * k, lean = fx?.lean ?? 0;
@@ -267,6 +268,14 @@ export function textCenter(g: CanvasRenderingContext2D, value: string, cx: numbe
 export function title(g: CanvasRenderingContext2D, value: string, x: number, cy: number, size: number, color: string, style: TitleStyle = {}): void {
   const b = bake(value, fitSize(value, size, style.max), color, false, { two: style.two, rim: style.rim ?? 2, drop: style.drop ?? 2, lean: style.lean ?? 0.14 });
   stamp(g, b, x, cy - b.height / 2, style.align);
+}
+
+/** 줄을 바꿀 수 있는 조각들. 보통은 띄어쓰기에서, 한자는 글자마다 나누되 문장 부호는 앞 글자에 붙인다. 이으면 원래 글이 된다. */
+export function linePieces(line: string): string[] {
+  if (/[\u4E00-\u9FFF]/.test(line) && !/[\u3041-\u30FF]/.test(line)) {
+    return line.match(/\s*[「“（]*(?:[\u4E00-\u9FFF]|[^\s\u4E00-\u9FFF，。、！？：；…」”）「“（]+)?[，。、！？：；…」”）]*/g)!.filter(Boolean);
+  }
+  return line.split(/(?= )/);
 }
 
 /** 여러 줄(줄바꿈 문자 기준). */

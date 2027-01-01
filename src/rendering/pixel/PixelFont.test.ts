@@ -6,7 +6,7 @@ import { GRABS } from '../../combat/grabs';
 import { TRAITS } from '../../combat/traits';
 import { CHARACTERS, STAGES, getMove } from '../../data';
 import { PROLOGUE, ROUTES, SHORT_NAMES, TRUE_ENDING } from '../../data/story';
-import { BODY_FONT, KANA_FONT, PIXEL_FONT_FILES, TITLE_FONT, faceFor } from './PixelFont';
+import { BODY_FONT, HAN_FONTS, KANA_FONT, PIXEL_FONT_FILES, TITLE_FONT, faceFor } from './PixelFont';
 
 /** 글자를 맡는 두 글꼴. 나머지 하나는 기호용이다. */
 const LETTERS = PIXEL_FONT_FILES.filter((f) => f.family === TITLE_FONT || f.family === BODY_FONT);
@@ -21,7 +21,7 @@ describe('화면 글꼴', () => {
 
   it('글자를 맡는 글꼴 두 개와 라이선스가 함께 배포된다', () => {
     expect(LETTERS).toHaveLength(2);
-    for (const name of ['BlackHanSans.txt', 'DoHyeon.txt', 'DelaGothicOne.txt', 'RocknRollOne.txt', 'Galmuri.md']) expect(readFileSync(`public/fonts/LICENSE-${name}`, 'utf8')).toContain('SIL Open Font License');
+    for (const name of ['BlackHanSans.txt', 'DoHyeon.txt', 'DelaGothicOne.txt', 'RocknRollOne.txt', 'NotoSansSC.txt', 'NotoSansTC.txt', 'Galmuri.md']) expect(readFileSync(`public/fonts/LICENSE-${name}`, 'utf8')).toContain('SIL Open Font License');
   });
 
   it('화면 코드에 적힌 한글이 두 글꼴에 모두 들어 있다', () => {
@@ -55,12 +55,20 @@ describe('화면 글꼴', () => {
   });
 
   it('일본어는 가나로만 쓰고, 그 글자가 두 가나 글꼴에 모두 들어 있다', () => {
-    const japanese = ['ja', 'storyJa', 'index'].map((name) => readFileSync(`src/i18n/${name}.ts`, 'utf8')).join('');
+    const japanese = ['ja', 'storyJa'].map((name) => readFileSync(`src/i18n/${name}.ts`, 'utf8')).join('にほんご');
     expect(japanese.match(/[\u4e00-\u9fff]/g)).toBeNull();
     const used = new Set(japanese.match(/[\u3000-\u30ff\uff00-\uffef]/g));
     for (const { file } of PIXEL_FONT_FILES.filter((f) => Object.values(KANA_FONT).includes(f.family))) {
       const has = glyphsOf(`public/${file}`);
       expect([...used].filter((ch) => !has.has(ch.codePointAt(0)!)), file).toEqual([]);
+    }
+  });
+
+  it.each([['zh', 'storyZh'], ['tw', 'storyTw']])('중국어(%s)의 글자가 그 한자 글꼴에 모두 들어 있다', (id, story) => {
+    const used = new Set([id, story].map((name) => readFileSync(`src/i18n/${name}.ts`, 'utf8')).join('').match(/[\u3000-\u303f\u4e00-\u9fff\uff00-\uffef]/g));
+    for (const name of Object.values(HAN_FONTS[id])) {
+      const has = glyphsOf(`public/fonts/${name}.woff2`);
+      expect([...used].filter((ch) => !has.has(ch.codePointAt(0)!)), name).toEqual([]);
     }
   });
 
