@@ -346,8 +346,7 @@ export interface StageView {
   stages: ReadonlyArray<{ id: string; name: string; tint: string; locked?: boolean; hidden?: boolean }>;
   /** 경기장 수와 같으면 위쪽 랜덤 칸을 가리킨다. */
   index: number;
-  /** 랜덤으로 골라진 경기장을 보여 주는 중. */
-  byRandom?: boolean;
+  time?: number;
   /** 고른 경기장의 큰 배경. */
   background?: ResultBackdrop;
   guide?: GuideKeys;
@@ -357,6 +356,10 @@ export interface StageView {
 export const STAGE_THUMBS = 'dev-art/ui/stage_thumbs.png';
 const STAGE_THUMB_W = 56;
 const STAGE_THUMB_H = 34;
+
+/** 지도 그림에서 섬 여섯 개의 자리와, 아래 줄에 가리지 않게 지도를 올리는 높이. */
+const STAGE_ISLES = [[134, 129], [316, 133], [480, 134], [567, 222], [420, 268], [211, 249]] as const;
+const MAP_UP = 34;
 
 export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): void {
   inDotGrid(g, DOT_K_UI, (c) => {
@@ -375,18 +378,22 @@ export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): v
     c.restore();
     if (picked.locked) box(c, 0, 0, W, H, secret ? DOT.deep : 'rgba(18, 13, 28, 0.7)');
 
-    // 랜덤 칸: 가리키면 크게 열리고, 경기장을 둘러보는 동안에는 위쪽에 작게 남는다.
-    const lit = random || !!view.byRandom, rw = random ? 150 : 84, rh = random ? 96 : 40, ry = random ? 72 : 12, rx = (W - rw) / 2;
-    box(c, rx - 3, ry - 3, rw + 6, rh + 6, lit ? DOT.gold : DOT.shade);
-    box(c, rx, ry, rw, rh, DOT.deep);
+    // 랜덤을 가리키면 공룡 나라 지도가 펼쳐지고, 섬마다 물음표가 차례로 통통 뛴다.
     if (random) {
-      title(c, '?', W / 2, ry + 48, 84, DOT.gold, { align: 'center', two: DOT.goldDark });
-      textCenter(c, '아무 경기장이나 고릅니다', W / 2, 184, { size: 13, color: DOT.white });
-      textCenter(c, '아래를 누르면 직접 골라요', W / 2, 258, { size: 11, color: DOT.dim });
-    } else {
-      title(c, '?', rx + 17, ry + 20, 28, DOT.gold, { align: 'center', two: DOT.goldDark });
-      title(c, '랜덤', rx + 54, ry + 20, 19, DOT.white, { align: 'center', rim: 0 });
+      c.save();
+      c.translate(0, -MAP_UP);
+      board(c, view.loader, 'stage', picked.tint);
+      c.restore();
+      STAGE_ISLES.forEach(([x, y], i) => {
+        const hop = Math.max(0, Math.sin((view.time ?? 0) * 3 - i * 0.9)) * 7;
+        title(c, '?', x, Math.round(y - MAP_UP - hop), 30, DOT.gold, { align: 'center', two: DOT.goldDark });
+      });
     }
+    const rx = W / 2 - 42;
+    box(c, rx - 3, 9, 90, 46, random ? DOT.gold : DOT.shade);
+    box(c, rx, 12, 84, 40, DOT.deep);
+    title(c, '?', rx + 17, 32, 28, DOT.gold, { align: 'center', two: DOT.goldDark });
+    title(c, '랜덤', rx + 54, 32, 19, DOT.white, { align: 'center', rim: 0 });
     slab(c, -20, 16, 210, 28, DOT.ink);
     title(c, '경기장 고르기', 18, 30, 19, DOT.white, { rim: 0 });
     const nameW = dotTextWidth(name, 38) + 70;
@@ -410,6 +417,10 @@ export function drawStageScreen(g: CanvasRenderingContext2D, view: StageView): v
       }
     });
     menuKeys(c, view.guide, [['confirm', '고르기'], ['cancel', '뒤로']], 14, 324);
+    if (random) {
+      textCenter(c, '아무 데서나 싸우기', W / 2, 331, { size: 14, color: DOT.white });
+      textCenter(c, '아래를 누르면 직접 골라요', W / 2, 348, { size: 11, color: DOT.dim });
+    }
   });
 }
 
