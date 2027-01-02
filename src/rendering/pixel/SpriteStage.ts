@@ -56,7 +56,7 @@ function loadIndex(loader: AssetLoader): Promise<SpeciesIndex | null> {
 
 /**
  * VS 화면에서 두 종의 도트 시트를 미리 받아 둔다.
- * 이게 없으면 대전 시작이 그만큼 늦어진다(정종길 11/27).
+ * 이게 없으면 대전 시작이 그만큼 늦어진다(11/27 제보).
  */
 export async function preloadSpecies(loader: AssetLoader, ids: readonly string[]): Promise<void> {
   const index = await loadIndex(loader);
@@ -573,7 +573,7 @@ export class SpriteStage {
   /**
    * 캐릭터 한 명을 그린다.
    * 그림이 아직 없거나 프레임을 못 고르면 임시 도형만 그리고 끝낸다 —
-   * 부위를 조립해 그리는 경로는 만들지 않는다(jk 확정 2026-10-29).
+   * 부위를 조립해 그리는 경로는 만들지 않는다(확정 2026-10-29).
    */
   render(g: CanvasRenderingContext2D, fighter: Fighter, groundY: number): void {
     const pose = this.poses.get(fighter);
@@ -598,7 +598,7 @@ export class SpriteStage {
     const scale = this.scaleFor(g);
     const color = fighter.useAlternatePalette ? PLAYER_COLORS.p2 : PLAYER_COLORS.p1;
     // 그림→판정 정합: 공격 중에는 접촉 프레임의 주둥이가 판정 앞끝에 닿도록 그림만 내민다.
-    // 피해·사거리·상자 수치는 건드리지 않는다(마스터 조건 8044694).
+    // 피해·사거리·상자 수치는 건드리지 않는다(마스터 조건).
     const move = fighter.state === 'attack' ? fighter.attack?.move : undefined;
     const contactArt = !pose && move ? contactOffsetArt(fighter, move, assets.manifest) : 0;
     const recoil = fighter.state === 'hit' ? -Math.round(fighter.reaction.torso.value * 2)
@@ -657,7 +657,7 @@ export class SpriteStage {
 }
 
 /**
- * 엔진의 시차 계수(jk 확정 2026-10-29): 원경 0.25 / 중경 0.60 / 지면 1.00.
+ * 엔진의 시차 계수(확정 2026-10-29): 원경 0.25 / 중경 0.60 / 지면 1.00.
  * 지면이 1.00이어야 접지한 발이 지면 위를 미끄러지지 않는다(카메라 중심 = 두 캐릭터 중점).
  * 0.30이면 지면 텍스처가 캐릭터 이동의 30%만 따라가 발이 흘러 보인다.
  */

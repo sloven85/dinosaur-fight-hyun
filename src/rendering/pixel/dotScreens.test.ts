@@ -26,7 +26,7 @@ import { ScriptInput } from '../../combat/ScriptInput';
 const GUIDES: GuideKeys[] = [{ player: 0, binding: KEYBOARD_BINDINGS[0], pad: false }, { player: 1, binding: KEYBOARD_BINDINGS[1], pad: true }];
 
 /**
- * "화면 전체가 도트인가" 게이트 (정종길 님 8073841 "메뉴·선택 화면 전부 옛날 것").
+ * "화면 전체가 도트인가" 게이트 ("메뉴·선택 화면 전부 옛날 것").
  *
  * 벡터 UI의 흔적(둥근 모서리·원·베지어·안티에일리어싱 글자)이 한 화면도 남지 않아야 한다.
  * 그래서 이 테스트는 그리기 호출을 모두 기록해 다음을 강제한다:

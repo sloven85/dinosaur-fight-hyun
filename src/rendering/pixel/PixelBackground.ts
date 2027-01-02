@@ -5,7 +5,7 @@ import { ASLEEP, CALM_SNOW, drawChill, drawSnowfall } from './Weather';
 /**
  * 도트 배경 3레이어 재생기 (개발 비교판).
  *
- * 규격(jk 확정 2026-10-29): 아트 1px = 화면 4px. 캐릭터와 배경이 같은 격자를 쓴다.
+ * 규격(확정 2026-10-29): 아트 1px = 화면 4px. 캐릭터와 배경이 같은 격자를 쓴다.
  *  - 창(화면에 보이는 범위)은 아트 기준 480×270 = 1920×1080 ÷ 4.
  *  - 배경 레이어는 640×360 아트 px 그대로 4배로 그린다 → 2560×1440. 창보다 큰 것이 정상이다.
  *  - 창은 레이어 가운데를 보여 주고, 시차만큼 민다. 레이어가 창보다 넓으므로 남는
@@ -141,7 +141,7 @@ export interface PixelLayerSet {
   dim: CanvasImageSource | null;
 }
 
-/** VS 화면에서 경기장 레이어를 미리 받아 둔다 — 대전 첫 프레임부터 배경이 서게(정종길 11/27). */
+/** VS 화면에서 경기장 레이어를 미리 받아 둔다 — 대전 첫 프레임부터 배경이 서게(11/27 제보). */
 export async function preloadPixelStage(loader: AssetLoader, id: string): Promise<void> {
   if (!hasDotStageLayers(id)) return;
   const stage = artOf(id);

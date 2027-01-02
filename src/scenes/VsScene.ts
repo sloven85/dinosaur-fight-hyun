@@ -34,10 +34,6 @@ export class VsScene extends BaseScene {
 
   enter(context: GameContext): void {
     super.enter(context);
-    // 캡처용: ?mirror=1이면 2P가 1P와 같은 종을 쓴다(2P 팔레트 구분 확인용).
-    if (typeof location !== 'undefined' && location.search.includes('mirror=1')) {
-      context.session.characters[1] = context.session.characters[0];
-    }
     this.elapsed = this.showTime = 0;
     this.characterAssets = null;
     this.disposed = false;
@@ -87,7 +83,7 @@ export class VsScene extends BaseScene {
 
   /**
    * 대전에 쓸 두 종의 도트 시트와 경기장 레이어를 여기서 받아 둔다.
-   * 이게 없으면 대전 시작 때 VS 화면이 그만큼 더 멈춰 보인다(정종길 11/27).
+   * 이게 없으면 대전 시작 때 VS 화면이 그만큼 더 멈춰 보인다(11/27 제보).
    */
   private async preloadDot(context: GameContext, p1: string, p2: string): Promise<void> {
     const [{ preloadSpecies }, { preloadPixelStage }] = await Promise.all([

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "다이노 파이터즈 (Dino Fighters) — 웹 로컬 2인 대전 격투게임",
+  "description": "다이노 파이터즈 (Dino Fighters) — 브라우저에서 하는 도트 공룡 대전 게임",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/copy-dot-art.mjs",

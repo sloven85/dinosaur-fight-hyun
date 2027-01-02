@@ -11,7 +11,7 @@ import { contactFront, contactGap, contactOffsetArt, contactTipArt, isAreaContac
 import { PIXEL_ART_SCALE } from './PixelBackground';
 
 /**
- * 그림→판정 정합 게이트 (정종길 님 8073841 "공격을 전부 허공에" 대응).
+ * 그림→판정 정합 게이트 ("공격을 전부 허공에" 대응).
  *
  * 고정하는 사실:
  *  1. 40장 세트의 모든 프레임은 실제 불투명 경계 아래(anchor.y === h)에 발이 있다 → 발이 뜨거나 파고들지 않는다.

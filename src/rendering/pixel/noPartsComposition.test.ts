@@ -7,7 +7,7 @@ import { drawSpriteFrame, parseSpriteManifest, spriteStateFor, type SpriteAssets
 import { SPRITE_STATES } from './SpeciesSprite';
 
 /**
- * "전신 1프레임 완성 그림" 규칙의 회귀 방어(jk 확정 2026-10-29).
+ * "전신 1프레임 완성 그림" 규칙의 회귀 방어(확정 2026-10-29).
  *
  * 1) 그리기는 프레임 한 장을 통째로, 정수배로만 옮긴다 — 자르기·합치기·회전·리샘플 없음.
  * 2) 어떤 전투 상태도 "파츠 렌더러로 넘긴다"로 빠지지 않는다.

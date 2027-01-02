@@ -6,7 +6,7 @@ import { moveTotalFrames } from '../../combat/types';
 
 /**
  * 아티스트 12종 1차본이 실제로 계약대로 포장됐는지 검사한다.
- * 여기서 쓰는 파일은 `scripts/build-species-sprites.py`가 프레임 PNG에서 직접 만든 것이다.
+ * 여기서 쓰는 파일은 프레임 PNG를 시트로 묶은 것이다.
  */
 const shells = import.meta.glob('../../../dev-art/species/*/manifest.json', { eager: true, import: 'default' }) as Record<string, unknown>;
 
