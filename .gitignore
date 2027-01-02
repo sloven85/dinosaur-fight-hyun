@@ -1,5 +1,5 @@
 # dependencies
-node_modules/
+node_modules
 
 # build output
 dist/
@@ -8,6 +8,9 @@ dist-ssr/
 # vite
 .vite/
 *.local
+
+# python
+__pycache__/
 
 # logs
 *.log

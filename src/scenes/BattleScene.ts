@@ -204,10 +204,6 @@ export class BattleScene extends BaseScene {
       (window as unknown as { __dotHealth?: number[] }).__dotHealth =
         this.match.fighters.map((fighter) => fighter.health);
     }
-    // 캡처용: ?koShot=1이면 KO 연출·결과 화면까지 한 번에 찍을 수 있게 2P 체력을 1로.
-    if (typeof location !== 'undefined' && location.search.includes('koShot=1') && this.match.phase === 'fight') {
-      this.match.p2.health = Math.min(this.match.p2.health, 1);
-    }
     // 개발 서버 전용: 확인용으로 현재 상태를 창에 노출(배포 빌드에는 없음).
     if (import.meta.env.DEV && typeof window !== 'undefined') {
       (window as unknown as { __dev?: unknown }).__dev = {

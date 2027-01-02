@@ -20,7 +20,7 @@ import { parseSpriteManifest, spriteSheetFor, type SpriteAssets } from './Specie
 import { HEAD_MARKER_SIZE, PLAYER_COLORS, RING_H, RING_W, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
 
 /**
- * 동종 미러 1P/2P 구분 (jk 확정 2026-10-29).
+ * 동종 미러 1P/2P 구분 (확정 2026-10-29).
  *
  * - 실루엣·포즈·판정·타점은 100% 같다. 다른 것은 팔레트 시트와 표식 색뿐이다.
  * - 2P 시트는 포장 단계에서 1:1 팔레트 치환으로 뽑는다(런타임 tint/filter 금지, 리샘플 0).

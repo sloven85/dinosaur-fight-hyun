@@ -266,7 +266,7 @@ function fakePad(index: number, mapping = 'standard', axes = 4) {
   };
 }
 
-describe('게임패드 회귀(jk 제보 2026-10-02)', () => {
+describe('게임패드 회귀(제보 2026-10-02)', () => {
   let pads: ReturnType<typeof fakePad>[] = [];
   let restoreNav: (() => void) | null = null;
   beforeEach(() => {

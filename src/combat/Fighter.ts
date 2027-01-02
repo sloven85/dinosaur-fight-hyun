@@ -202,7 +202,7 @@ export class Fighter {
   private inputUp = false;
   private inputUpHeld = false;
   private inputDown = false;
-  /** 대시(jk 요청 2026-10-02): 같은 방향을 두 번 누르면 앞 대시 / 뒤 백스텝. */
+  /** 대시(요청 2026-10-02): 같은 방향을 두 번 누르면 앞 대시 / 뒤 백스텝. */
   dashFrames = 0;
   dashDir: 1 | -1 = 1;
   /** 방금 대시가 앞(상대 쪽)인지. 연출(잔상·먼지)용. */
@@ -602,7 +602,7 @@ export class Fighter {
   }
 
   /**
-   * 방어(마스터 결정 2026-10-01, jk 요청): 땅에서 뒤 또는 아래를 누르고 있으면 막는다.
+   * 방어(마스터 결정 2026-10-01): 땅에서 뒤 또는 아래를 누르고 있으면 막는다.
    * 4세도 쓰도록 버튼을 늘리지 않는다. 잡기는 Match에서 방어를 무시한다.
    */
   isGuarding(opponent: Fighter, level: 'high' | 'mid' | 'low' = 'mid'): boolean {

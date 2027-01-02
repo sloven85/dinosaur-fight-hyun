@@ -1138,7 +1138,7 @@ export class Match {
           defender.state = 'hit';
           defender.hitstunFrames = hit.hitstun;
         }
-        // '벽에 대고 치는 느낌' 없애기(jk 2026-10-02): 맞으면 최소한 이만큼은 밀려나고,
+        // '벽에 대고 치는 느낌' 없애기(2026-10-02): 맞으면 최소한 이만큼은 밀려나고,
         // 때린 쪽은 그 1/3만큼 따라 들어간다(맞는 순간 몸이 서로 붙어 있는 것처럼 보이지 않게).
         const push = pull !== undefined ? -pull : Math.max(hit.knockback, MIN_PUSH[hit.fx ?? moveKind] ?? 40);
         defender.kbPerFrame = (direction * push) / KNOCKBACK_FRAMES;
