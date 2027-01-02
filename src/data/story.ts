@@ -10,8 +10,9 @@ export const SHORT_NAMES: Record<string, string> = {
   [STEGO]: '스테고', [THERI]: '테리지노', [BRACHIO]: '브라키오', [PTERA]: '프테라', [DILO]: '딜로포', [SPINO]: '스피노',
 };
 
-/** 배우의 자세. lie는 쓰러짐, sad는 고개 숙임, reel은 놀라 젖힘, shiver는 덜덜 떪, fly는 날아가기(날개 있는 공룡만). */
-export type Pose = 'fly' | 'stand' | 'roar' | 'sad' | 'reel' | 'lie' | 'shiver';
+/** 배우의 자세. lie는 쓰러짐, sad는 고개 숙임, reel은 놀라 젖힘, shiver는 덜덜 떪, fly는 날아가기(날개 있는 공룡만).
+ *  박치기(파키만)는 세 박자다: brace 물러나 벼르기, ram 달려와 뛰어들기, butt 이마로 쾅. */
+export type Pose = 'brace' | 'ram' | 'butt' | 'fly' | 'stand' | 'roar' | 'sad' | 'reel' | 'lie' | 'shiver';
 export type PropKind = 'stone' | 'piece0' | 'piece1' | 'piece2' | 'eggs' | 'shell' | 'pedestal' | 'flowers' | 'crushed';
 
 export interface PropState {
@@ -29,6 +30,8 @@ export interface PropState {
   wobble?: boolean;
   /** 제단 가장자리로 굴러가 뚝 떨어진다. */
   fall?: boolean;
+  /** 박치기에 맞아 잠깐 멈춘 뒤 튕겨 나간다. far면 하늘 끝까지 날아가 반짝하고 사라진다. */
+  hit?: 'near' | 'far';
 }
 
 /** 태양의 돌을 올려 둔 돌 제단: 가로 자리와 윗면의 높이·반너비(아트 px). 어느 장면에서나 같은 자리다. */
@@ -189,8 +192,8 @@ const POWER: StoryRoute = {
           }, 0),
           enter(T),
           say(PACHY, '하늘에서 단단한 돌이 떨어졌어! 박치기하기 딱 좋다!', { hop: [PACHY] }),
-          act(0.5, { to: { [PACHY]: 425 }, time: 0.25, props: { ball: { kind: 'piece0', x: 350, y: 0, arc: 14 } }, sound: 'pachy_butt', shake: true }),
-          say(T, '하지 마! 그거 태양의 돌 조각이야! 돌려줘!', { to: { [PACHY]: RIGHT }, emote: { [T]: '!' } }),
+          act(0.75, { pose: { [PACHY]: 'butt' }, time: 0.45, props: { ball: { kind: 'piece0', x: 350, y: 0, arc: 26, hit: 'near' } }, sound: 'pachy_butt', shake: true }),
+          say(T, '하지 마! 그거 태양의 돌 조각이야! 돌려줘!', { pose: { [PACHY]: 'stand' }, emote: { [T]: '!' } }),
           say(PACHY, '싫어! 나를 이기면 줄게!', { pose: { [PACHY]: 'roar' }, sound: 'pachy_butt' }),
         ],
       },
@@ -199,9 +202,14 @@ const POWER: StoryRoute = {
         beats: [
           riseUp(PACHY),
           say(PACHY, '한 번 더! 박치기!', { pose: { [PACHY]: 'stand' }, hop: [PACHY] }),
-          act(0.9, { to: { [PACHY]: 410 }, time: 0.8, props: { ball: { kind: 'piece0', x: -80, y: 260, arc: 90 } }, sound: 'pachy_butt', shake: true }),
-          say(PACHY, '어, 어어? 바다 건너 사막 섬까지 날아갔다!', { props: { ball: null }, emote: { [PACHY]: 'sweat' } }),
-          say(T, '뭐? 거기는 엄청 멀잖아!', { pose: { [T]: 'roar' }, emote: { [T]: '!' } }),
+          act(0.7, { pose: { [PACHY]: 'brace' }, to: { [PACHY]: 512 }, time: 0.3 }),
+          act(0.34, { pose: { [PACHY]: 'ram' }, to: { [PACHY]: 412 }, time: 0.34, emote: { [T]: '!' } }),
+          act(1.75, {
+            pose: { [PACHY]: 'butt', [T]: 'reel' }, face: { [T]: -1 }, time: 1.1, sound: 'pachy_butt', shake: true,
+            props: { ball: { kind: 'piece0', x: 46, y: 236, arc: 74, hit: 'far' } },
+          }),
+          say(PACHY, '어, 어어? 바다 건너 사막 섬까지 날아갔다!', { pose: { [PACHY]: 'stand' }, props: { ball: null }, emote: { [PACHY]: 'sweat' } }),
+          say(T, '뭐? 거기는 엄청 멀잖아!', { pose: { [T]: 'roar' }, face: { [T]: 1 }, emote: { [T]: '!' } }),
           say(PACHY, '미안해. 너무 세게 박았어.', { pose: { [T]: 'stand', [PACHY]: 'sad' } }),
         ],
       },
