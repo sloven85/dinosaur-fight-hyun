@@ -317,6 +317,8 @@ export class BattleScene extends BaseScene {
           this.effects.spawnShockwave(event.x, y, event.direction);
         } else if (event.fx === 'splash') {
           this.effects.spawnSplash(event.x, y, strength);
+        } else if (event.fx === 'shout') {
+          this.context.audio.playSfx('para_shout');
         } else if (event.fx === 'echo') {
           this.combo.add(event, groundY);
           this.effects.spawnDust(event.x, y, 8, 1.4);

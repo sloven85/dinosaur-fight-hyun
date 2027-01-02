@@ -215,7 +215,7 @@ export const EN: Readonly<Record<string, string>> = {
 
   // --- 확장팩: 파라사우롤로푸스 ---
   '파라사우롤로푸스': 'Parasaurolophus', '파라': 'Para', '메아리': 'Echo', '긴 볏으로 우렁차게 우는 공룡 · 울음이 벽에 튕겨 돌아와요': 'A loud caller with a long crest · Its call bounces off walls', '부리 들이받기': 'Beak Bump', '볏 내려치기': 'Crest Smash',
-  '메아리 울음': 'Echo Call', '긴 부리가 멀리까지 닿아요': 'Its long beak reaches far', '볏을 타고 뒤로 넘어가요': 'Tosses you back over its crest', '볏에 걸어 넘기기': 'Crest Toss', '울음으로 날려 보내기': 'Blast Away Call', '부리로 또 콕': 'Another Peck',
+  '메아리 울음': 'Echo Call', '긴 부리가 멀리까지 닿아요': 'Its long beak reaches far', '볏으로 떠서 발라당 뒤집어요': 'Scoops you up and flips you over', '발라당 뒤집기': 'Belly-up Flip', '울음으로 날려 보내기': 'Blast Away Call', '부리로 또 콕': 'Another Peck',
   '볏으로 밀기': 'Crest Shove Forward', '고개 들어 툭': 'Head Pop', '볏 되돌려치기': 'Crest Backswing', '빽 소리쳐 밀기': 'Shout Push', '볏으로 발 걸기': 'Crest Trip', '달려들어 콕': 'Dash Peck',
   '볏 걸어 올리기': 'Crest Scoop', '부리로 콕콕': 'Double Peck', '번쩍 일어나 찍기': 'Rear-up Stomp', '콕 찍고 물러나기': 'Peck and Back Off', '껑충 뛰어 볏 찍기': 'Leaping Crest Smash', '텅!': 'BOING!',
 };

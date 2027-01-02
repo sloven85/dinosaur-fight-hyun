@@ -8,7 +8,7 @@
 온라인 대전, 스토리, 도감에는 아직 나오지 않고, 확장팩 공룡과 싸운 판은 기록과 색 도전과제에 넣지 않습니다.
 
 - 그림 묶음: `python3 expansion/build.py para`가 이 폴더의 그림으로 `dev-art/species/para/`를 만든다.
-- 소리: `python3 expansion/sounds.py`가 울음(`para_call`)과 벽에 튕기는 소리(`echo_wall`)를 만든다.
+- 소리: `python3 expansion/sounds.py`가 울음(`para_call`)과 짧은 울음(`para_shout`), 벽에 튕기는 소리(`echo_wall`)를 만든다.
 - 능력치와 기본 기술: `src/data/pack.json`. 연속기·공중 공격·잡기는 다른 공룡과 같은 표(`combos.ts`, `air.ts`, `grabs.ts`)에 있다.
 - 검사: `src/data/pack.test.ts`.
 - 아직 없는 것: 이름을 부르는 목소리, 도감, 스토리, 라이벌, 온라인 대전.

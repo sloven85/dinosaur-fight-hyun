@@ -215,7 +215,7 @@ export const ES: Readonly<Record<string, string>> = {
 
   // --- 확장팩: 파라사우롤로푸스 ---
   '파라사우롤로푸스': 'Parasaurolofo', '파라': 'Para', '메아리': 'Eco', '긴 볏으로 우렁차게 우는 공룡 · 울음이 벽에 튕겨 돌아와요': 'Grita muy fuerte con su larga cresta · Su grito rebota en la pared', '부리 들이받기': 'Golpe de pico', '볏 내려치기': 'Crestazo',
-  '메아리 울음': 'Grito con eco', '긴 부리가 멀리까지 닿아요': 'Su largo pico llega lejos', '볏을 타고 뒤로 넘어가요': 'Te lanza atrás sobre la cresta', '볏에 걸어 넘기기': 'Volteo de cresta', '울음으로 날려 보내기': 'Grito que lanza', '부리로 또 콕': 'Otro picotazo',
+  '메아리 울음': 'Grito con eco', '긴 부리가 멀리까지 닿아요': 'Su largo pico llega lejos', '볏으로 떠서 발라당 뒤집어요': 'Te levanta con la cresta y te voltea', '발라당 뒤집기': 'Panza arriba', '울음으로 날려 보내기': 'Grito que lanza', '부리로 또 콕': 'Otro picotazo',
   '볏으로 밀기': 'Empuje de cresta', '고개 들어 툭': 'Cabezazo arriba', '볏 되돌려치기': 'Crestazo de vuelta', '빽 소리쳐 밀기': 'Grito que empuja', '볏으로 발 걸기': 'Zancadilla de cresta', '달려들어 콕': 'Picotazo al correr',
   '볏 걸어 올리기': 'Cresta hacia arriba', '부리로 콕콕': 'Doble picotazo', '번쩍 일어나 찍기': 'Pisotón erguido', '콕 찍고 물러나기': 'Picar y retroceder', '껑충 뛰어 볏 찍기': 'Salto y crestazo', '텅!': '¡TOING!',
 };

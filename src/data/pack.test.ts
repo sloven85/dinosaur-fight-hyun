@@ -87,3 +87,20 @@ describe('메아리 울음', () => {
     expect(lost).toBeLessThan(8);
   });
 });
+
+describe('발라당 뒤집기', () => {
+  it.each(CHARACTERS.map((one) => one.id))('%s를 등 뒤로 넘기지 않고 바로 앞에 눕힌다', (id) => {
+    const m = new Match('versus', [PARA, id], [rig(PARA), rig(id)], { duel: true, impactTiming: true });
+    m.phase = 'fight';
+    m.p1.x = 800;
+    m.p2.x = 800 + m.p1.hurtFront + m.p2.hurtFront + 10;
+    let held = false, fallen = false;
+    for (let t = 0; t < 150; t++) {
+      m.step({ isHeld: () => false, isPressed: (p, k) => p === 0 && t === 1 && k === 'grab' }, 1 / 60);
+      held ||= m.p2.heldBy === m.p1;
+      fallen ||= m.p2.state === 'fallen';
+      expect(m.p2.x).toBeGreaterThan(m.p1.x);
+    }
+    expect([held, fallen]).toEqual([true, true]);
+  });
+});

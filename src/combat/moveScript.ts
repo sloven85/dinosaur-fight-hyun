@@ -190,7 +190,8 @@ export type ScriptEvent =
   | ({
       f: number;
       type: 'fx';
-      fx: 'shake' | 'dust' | 'shockwave' | 'splash' | 'flash' | 'slash' | 'feathers';
+      /** shout = 짧게 소리친다(소리만). */
+      fx: 'shake' | 'dust' | 'shockwave' | 'splash' | 'flash' | 'slash' | 'feathers' | 'shout';
       strength?: number;
       /** 몸 앞끝 기준 위치. */
       x?: number;

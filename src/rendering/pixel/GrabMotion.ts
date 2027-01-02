@@ -22,6 +22,8 @@ interface Beat {
   rot?: number;
   /** 바닥에 등을 대고 눕힌다. */
   lie?: boolean;
+  /** 공중에서 배가 위로 오게 뒤집혀 있다. */
+  belly?: boolean;
   /** 잡은 쪽이 떠오른 높이(아트px). */
   up?: number;
 }
@@ -81,12 +83,12 @@ const BEATS: Record<string, readonly Beat[]> = {
     { u: 23, f: 58, at: [-48, -90], to: [-0.4, -0.3], rot: 2.7 }, { u: 28, f: 59, at: [-70, -70], to: [-0.4, 0], rot: 3.3 },
     { u: 38, f: 67, at: [0, 0] },
   ],
-  // 숙인 볏에 걸어 들어 올리고, 고개를 젖혀 볏을 타고 등 뒤로 굴려 넘긴다.
+  // 고개를 숙여 볏을 몸 밑에 넣고, 번쩍 떠서 공중에서 뒤집어 바로 앞에 배를 보이게 눕힌다.
   parasaurolophus: [
-    { u: 0, f: 52, at: [88, -34] }, { u: 6, f: 53, at: [62, -100], to: [0.1, -0.6], rot: 0.5 },
-    { u: 11, f: 54, at: [44, -134], to: [0, -0.5], rot: 1.1 }, { u: 17, f: 23, at: [22, -106], to: [-0.1, -0.6], rot: 1.9 },
-    { u: 23, f: 24, at: [-14, -92], to: [-0.3, -0.4], rot: 2.7 }, { u: 28, f: 23, at: [-60, -62], to: [-0.4, 0], rot: 3.3 },
-    { u: 38, f: 21, at: [0, 0] },
+    { u: 0, f: 52, at: [92, -30], to: [0.35, -0.5] }, { u: 6, f: 58, at: [96, -26], to: [0.35, -0.6], rot: 0.15 },
+    { u: 12, f: 53, at: [88, -92], to: [0.5, -0.1], rot: -0.5 }, { u: 17, f: 53, at: [92, -112], to: [0.5, 0], rot: 0.5, belly: true },
+    { u: 22, f: 61, at: [96, -106], to: [0.5, 0], rot: 0.15, belly: true }, { u: 28, f: 61, at: [100, -20], to: [0.5, 0], lie: true },
+    { u: 36, f: 21, at: [0, 0] },
   ],
   ankylosaurus: [
     { u: 0, f: 53, at: [64, -40] }, { u: 5, f: 24, at: [52, -50], rot: -0.5 }, { u: 10, f: 26, at: [78, -20], to: [0, 0], lie: true },
@@ -107,9 +109,9 @@ const BEATS: Record<string, readonly Beat[]> = {
 };
 export const GRAB_BEATS = BEATS;
 
-interface Center { x: number; y: number; rot: number; lie: boolean }
+interface Center { x: number; y: number; rot: number; lie: boolean; belly?: boolean }
 const starts = new WeakMap<object, Center>();
-const flights = new WeakMap<Fighter, Center & { total: number; end: number }>();
+const flights = new WeakMap<Fighter, Center & { total: number; end: number; slide: boolean }>();
 /** 눕기 직전·일어난 직후의 뒤로 젖힌 각도. */
 const LYING = -0.6;
 const smooth = (t: number) => { const v = Math.max(0, Math.min(1, t)); return v * v * (3 - 2 * v); };
@@ -137,7 +139,7 @@ export function poseSpan(p: Pose): [number, number] {
 /** 몸 가운데와 각도로 그림 자세를 정한다. 땅 아래로 내려가거나 화면 위로 나가지 않게 한다. */
 function place(p: Pose, c: Center): void {
   const { manifest } = p.assets, { frames, clips } = manifest;
-  const f = p.frame = c.lie ? frames[clips.down.frames[2]] : hanging(p);
+  const f = p.frame = c.lie || c.belly ? frames[clips.down.frames[2]] : hanging(p);
   const rot = c.lie ? 0 : Math.round(c.rot * 16) / 16;
   const dir = p.dir ?? 1, u = f.w / 2 - f.anchor.x, v = f.h / 2 - f.anchor.y;
   p.lean = rot; p.sole = 0;
@@ -181,7 +183,7 @@ export function grabPose(a: Fighter, d: Fighter, p: Pose, target: Pose): { x: nu
     let x = b.at[0] * own + ox * radius, rot = b.rot ?? 0;
     // 등 뒤에 자리가 없으면 넘기지 않고 앞에서 튕겨 올린다.
     if (run.grabForward && x < radius) { x = radius + (radius - x) * 0.4; rot = -rot; }
-    return { x: a.facing * x * S + p.x, y: (b.at[1] * own + oy * radius - (b.up ?? 0)) * S, rot, lie: !!b.lie };
+    return { x: a.facing * x * S + p.x, y: (b.at[1] * own + oy * radius - (b.up ?? 0)) * S, rot, lie: !!b.lie, belly: b.belly };
   };
   let from = starts.get(run);
   if (!from) {
@@ -197,14 +199,15 @@ export function grabPose(a: Fighter, d: Fighter, p: Pose, target: Pose): { x: nu
   const low = dive ? centerOf(then) : next;
   const c: Center = {
     x: mix(mix(prev.x, next.x, t), low.x, dive), y: mix(mix(prev.y, next.y, t), low.y, dive),
-    rot: mix(prev.lie ? LYING : prev.rot, next.lie ? LYING : next.rot, t),
+    rot: mix(prev.lie ? LYING : prev.rot, next.lie ? prev.belly ? 0 : LYING : next.rot, t),
     lie: next.lie && (prev.lie || t > 0.8),
+    belly: next.belly || prev.belly,
   };
   const edge = radius * 0.8 * S;
   c.x = Math.max(edge, Math.min(PIXEL_VIEW_W * S - edge, c.x));
   target.dir = -a.facing as 1 | -1;
   place(target, c);
-  flights.set(d, { ...c, total: 0, end: 0 });
+  flights.set(d, { ...c, total: 0, end: 0, slide: !!GRABS[a.data.id].slide });
   return c;
 }
 
@@ -223,7 +226,7 @@ export function flightPose(d: Fighter, p: Pose): { x: number; y: number } | unde
     flight.end = flight.rot > 1.5 ? Math.PI * 2 : -Math.PI * 2;
   }
   const t = 1 - left / flight.total, stay = 1 - smooth(t * 1.6);
-  const c = { x: d.x + flight.x * stay, y: d.y - half + flight.y * stay, rot: mix(flight.rot, flight.end, t), lie: false };
+  const c = { x: d.x + flight.x * stay, y: d.y - half + flight.y * stay, rot: mix(flight.rot, flight.end, t), lie: flight.slide };
   place(p, c);
   return t < 0.05 ? c : undefined;
 }

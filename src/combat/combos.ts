@@ -239,7 +239,7 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
     LH: { ...STEP.LH, name: '볏으로 밀기', look: 'push', poses: [23, 23, 24, 24, 25, 62, 28, 29], tip: [84, -70] },
     HL: { ...STEP.HL, name: '고개 들어 툭', look: 'rise', poses: [63, 52, 52, 58, 53, 61, 20, 21], tip: [76, -106] },
     HH: { ...STEP.HH, name: '볏 되돌려치기', look: 'chop', poses: [23, 24, 23, 25, 26, 27, 28, 29], tip: [86, -46] },
-    LLL: { ...STEP.LLL, name: '빽 소리쳐 밀기', look: 'gust', poses: [30, 31, 31, 33, 34, 59, 33, 30], tip: [104, -76], push: 250, events: [shake(6, 0.4)] },
+    LLL: { ...STEP.LLL, name: '빽 소리쳐 밀기', look: 'gust', poses: [30, 31, 31, 33, 34, 59, 33, 30], tip: [104, -76], push: 250, events: [shake(6, 0.4), { f: 5, type: 'fx', fx: 'shout' }] },
     LLH: { ...STEP.LLH, name: '볏으로 발 걸기', look: 'sweep', poses: [63, 10, 52, 52, 58, 52, 63, 21], tip: [98, -12], drive: 80, hit: { knockdown: 40 }, events: [dust(9)] },
     LHL: { ...STEP.LHL, name: '달려들어 콕', look: 'dash', poses: [15, 16, 16, 17, 18, 56, 20, 21], tip: [112, -80], drive: 130, push: 200, events: [dust(2)] },
     LHH: { ...STEP.LHH, name: '볏 걸어 올리기', look: 'rise', poses: [63, 52, 58, 52, 53, 53, 61, 21], tip: [76, -106], events: [dust(11)] },

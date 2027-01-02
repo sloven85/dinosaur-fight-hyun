@@ -112,7 +112,7 @@ export interface MatchEvent {
   /** shove = 막던 쪽(player)이 밀쳐냈다. fx = 기술 스크립트가 낸 화면 연출(흔들림·먼지·충격파·물보라·번쩍). stun = 기절 시작. */
   type: 'hit' | 'guard' | 'ko' | 'fx' | 'stun' | 'special' | 'shove';
   /** echo = 울음이 화면 끝에 튕겼다. */
-  fx?: 'shake' | 'dust' | 'shockwave' | 'splash' | 'flash' | 'slash' | 'feathers' | 'echo';
+  fx?: 'shake' | 'dust' | 'shockwave' | 'splash' | 'flash' | 'slash' | 'feathers' | 'shout' | 'echo';
   strength?: number;
   /** 사건이 일어난 위치(화면 x, 지면 기준 y). */
   x: number;

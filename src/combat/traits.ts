@@ -18,7 +18,7 @@ export const TRAITS: Record<string, Trait> = {
   therizinosaurus: { tag: '긴 발톱', light: '발톱 끝에 맞으면 더 아파요', grab: '멀리서도 잡아요' },
   dilophosaurus: { tag: '속임수', light: '아래로 누르면 치는 척만 해요', grab: '던지고 뒤로 사라져요' },
   brachiosaurus: { tag: '거대함', light: '가장 멀리 닿아요', grab: '던지면 땅이 흔들려요' },
-  parasaurolophus: { tag: '메아리', light: '긴 부리가 멀리까지 닿아요', grab: '볏을 타고 뒤로 넘어가요' },
+  parasaurolophus: { tag: '메아리', light: '긴 부리가 멀리까지 닿아요', grab: '볏으로 떠서 발라당 뒤집어요' },
   pteranodon: { tag: '하늘', light: '맞히고 살짝 떠올라요', grab: '하늘 높이 던져요' },
 };
 
