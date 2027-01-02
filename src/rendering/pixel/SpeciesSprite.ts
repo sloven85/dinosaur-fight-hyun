@@ -1,3 +1,4 @@
+import { QUICK } from '../../combat/traits';
 import type { Look } from '../../data/skins';
 import { paintFrame } from './SkinPaint';
 import type { Fighter } from '../../combat/Fighter';
@@ -346,7 +347,9 @@ export function sampleFighter(manifest: SpriteManifest, fighter: Fighter, clock:
   if (span) return sampleSpriteClip(manifest, state, frame - span.from, span.to - span.from);
   const stretch = stretchTargetFor(fighter, move);
   if (stretch) return sampleSpriteClip(manifest, state, frame, stretch);
-  return sampleSpriteClip(manifest, state, tick);
+  // 재빠른 공룡은 발도 더 자주 구른다.
+  const stride = state === 'walk' ? QUICK[fighter.data.id]?.stride ?? 1 : 1;
+  return sampleSpriteClip(manifest, state, Math.round(tick * stride));
 }
 
 /**

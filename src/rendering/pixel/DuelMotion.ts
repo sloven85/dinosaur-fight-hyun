@@ -1,6 +1,7 @@
 import type {Fighter} from '../../combat/Fighter';
 import {airArt} from '../../combat/air';
 import {comboArt} from '../../combat/combos';
+import {holdIn} from '../../combat/duel';
 import {contactWindows} from '../../combat/contactBeat';
 import {sampleChannel,sampleFace} from '../../combat/moveScript';
 import type {MoveData} from '../../combat/types';
@@ -277,18 +278,19 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const front=surface(target,lineY,approach,hurt.left+4,hurt.right-4);
   const distance=clamp((edge-root)*approach+24,0,limit);
   const aim=front??clamp(root+approach*distance,hurt.left+24,hurt.right-24);
-  const thrust=aim-root-approach*S*tx;
+  // 안쪽에 붙잡은 만큼은 물러서지 않는다.
+  const thrust=aim-root-approach*S*tx+(a.holding&&id==='grab'?approach*holdIn(d.data.id):0);
   if(t!==path.frame){
     // 순간이동한 만큼은 미끄러지지 않고 바로 옮겨 그린다.
     const gone=r?.decoys.length??0;
     if(gone!==(path.gone??0)){path.gone=gone;path.px=a.x+grid(path.x=0);}
     const span=id==='spinosaurus_special'?680:390;
     const xGoal=weight*clamp(thrust,-span,span);
-    const yGoal=weight*clamp(dy,-100,320);
+    const yGoal=weight*clamp(dy,-100,vertical?400:320);
     const dart=id==='velociraptor_light'||id==='pteranodon_light';
     // 준비가 짧은 두 공룡은 더 빨리 뛰어들어야 팔다리가 상대에게 닿는다.
     const rate=dart?92:spin?56:kind===0||cmd?60:44;
-    path.x+=clamp(xGoal-path.x,-rate,rate);path.y+=clamp(yGoal-path.y,-32,32);
+    path.x+=clamp(xGoal-path.x,-rate,rate);path.y+=clamp(yGoal-path.y,-32,vertical?52:32);
     const speed=id==='velociraptor_special'?120:id==='carnotaurus_special'||id==='carnotaurus_heavy'?112:dart?92:64;
     if(id==='spinosaurus_special'&&t<h.from){
       // 잠긴 채로는 들어간 자리에서 솟구칠 자리까지 곧장 헤엄친다.
@@ -303,7 +305,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
       px+=clamp(outer-px,-300,300)*weight;
     }
     path.px+=clamp(px-path.px,-speed,speed);
-    path.py+=clamp(Math.min(0,p.y+grid(path.y))-path.py,-56,56);
+    path.py+=clamp(Math.min(0,p.y+grid(path.y))-path.py,-56,vertical?80:56);
     path.frame=t;paths.set(atk,path);
   }
   p.x=path.px;p.y=path.py;ceiling(p);

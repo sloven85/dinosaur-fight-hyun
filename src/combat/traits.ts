@@ -42,10 +42,14 @@ export const HEAVY_HOPS: Record<string, { vy: number; frames: number; perFrame: 
 /** 막기를 부쉈을 때 상대가 휘청이는 시간(틱). */
 export const BREAK_FRAMES = 30;
 
+/** 작은 몸을 빠른 발로 채우는 공룡: 대시·백스텝이 더 빠르고 멀며, 때릴 때도 더 깊이 파고든다(걷기는 speedScale). */
+export interface Quick { dash: number; back: number; light: number; command: number; stride: number }
+export const QUICK: Record<string, Quick> = { velociraptor: { dash: 1.25, back: 1.2, light: 50, command: 1.5, stride: 1.4 } };
+
 export const isFirstLight = (move: MoveData | undefined, id: string): boolean => move?.id === `${id}_light`;
 
 /** 앞으로 더 달려들며 때리고 그 자리에 선다. */
-export function lunge(move: MoveData): MoveData {
+export function lunge(move: MoveData, by = LUNGE): MoveData {
   const script = move.script!, from = move.startupFrames;
-  return { ...move, script: { ...script, keys: script.keys.map((k) => (k.x === undefined || k.f < from ? k : { ...k, x: k.x + LUNGE })) } };
+  return { ...move, script: { ...script, keys: script.keys.map((k) => (k.x === undefined || k.f < from ? k : { ...k, x: k.x + by })) } };
 }

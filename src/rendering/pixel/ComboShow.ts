@@ -1,6 +1,7 @@
 import { airArt } from '../../combat/air';
 import { comboLook, isFinisher, type ComboLook } from '../../combat/combos';
 import { contactWindows } from '../../combat/contactBeat';
+import { bodyScale } from '../../combat/duel';
 import type { Fighter } from '../../combat/Fighter';
 import type { MatchEvent } from '../../combat/Match';
 import { drawHit, hitColors } from './HitArt';
@@ -126,7 +127,8 @@ export class ComboShow {
   /** 같은 공룡의 이빨은 한 쌍만 보이게 앞의 것을 지운다. */
   private put(trail: Trail): void {
     if (trail.look === 'bite') this.trails = this.trails.filter((t) => t.owner !== trail.owner || t.look !== 'bite');
-    this.trails.push(trail);
+    // 몸이 작은 공룡은 궤적도 조금 작다.
+    this.trails.push({ ...trail, size: trail.size * Math.sqrt(bodyScale(trail.id)) });
   }
 
   /** 캐릭터 앞, 무대 좌표. */

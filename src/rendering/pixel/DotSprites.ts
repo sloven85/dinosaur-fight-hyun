@@ -5,6 +5,7 @@
  * - 2P 팔레트 시트가 있으면 미러전 2P는 그 시트에서 그린다(같은 좌표·같은 크기).
  * - 시트는 요청한 캐릭터만 그때 받는다. 준비 전에는 false/null을 돌려주고 호출부가 대체 그림을 그린다.
  */
+import { bodyScale } from '../../combat/duel';
 import type { Look } from '../../data/skins';
 import type { AssetLoader } from '../AssetLoader';
 import { paintFrame } from './SkinPaint';
@@ -222,7 +223,8 @@ function clamp(value: number, min: number, max: number): number {
 export function drawFace(
   g: CanvasRenderingContext2D, sprites: DotSpritesApi, id: string, x: number, y: number, size: number, look: Look = false, flip = false,
 ): boolean {
-  const zoom = 2 / 3;
+  // 몸을 줄인 공룡도 얼굴 카드는 똑같이 꽉 차게 그린다.
+  const zoom = 2 / 3 / bodyScale(id);
   g.save();
   g.translate(flip ? x + size : x, y);
   g.scale(flip ? -zoom : zoom, zoom);

@@ -40,7 +40,7 @@ import { aimFall, airMove } from './air';
 import { comboMoves, hasCombos, isFinisher, LINK_MIN_DAMAGE, ROUTE_DAMAGE, type ComboRoute, type ComboSet } from './combos';
 import { commandMove, type Command } from './commands';
 import { newReaction, stepReaction } from './reaction';
-import { DAZE_FRAMES, DAZE_REST, HEAVY_HOPS, isFirstLight, lunge } from './traits';
+import { DAZE_FRAMES, DAZE_REST, HEAVY_HOPS, isFirstLight, lunge, QUICK } from './traits';
 import { type ScriptRuntime,
   hasChannel,
   sampleChannel,
@@ -1354,9 +1354,11 @@ export class Fighter {
     if (!command && this.bufferedRise && kind === 'heavy') command = 'rise';
     let move = this.moves[kind];
     if (this.duel && kind === 'light') move = quickLight(move);
+    const quick = QUICK[this.data.id];
+    if (quick && !command && kind === 'light' && this.duel && this.onGround) move = lunge(move, quick.light);
     if (!command && kind === 'light' && this.data.id === 'carnotaurus' && this.duel && this.onGround && (this.facing === 1 ? this.inputRight : this.inputLeft)) move = lunge(move);
     const feint = !command && kind === 'light' && this.data.id === 'dilophosaurus' && this.duel && this.onGround && this.inputDown;
-    if (command) move = commandMove(command, move, this.hurtFront, this.bodyFront);
+    if (command) move = commandMove(command, move, this.hurtFront, this.bodyFront, quick?.command);
     if (command === 'grab') this.invulnFrames = 0;
     // 대시 중 공격: 대시는 끝내고 남은 기세는 기술 내딛기에 맡긴다.
     this.dashFrames = 0;
@@ -1442,7 +1444,7 @@ export class Fighter {
       if (this.dashFrames > 0) {
         // 대시: 튀어 나가듯 시작해 끝에서 확 줄인다. 대시 중에도 공격·점프로 바로 이어갈 수 있다.
         const t = this.dashFrames / this.dashTotal;
-        const mult = this.dashForward ? DASH_SPEED_MULT : BACKSTEP_SPEED_MULT;
+        const quick = QUICK[this.data.id], mult = this.dashForward ? DASH_SPEED_MULT * (quick?.dash ?? 1) : BACKSTEP_SPEED_MULT * (quick?.back ?? 1);
         this.x += this.dashDir * BASE_MOVE_SPEED * mult * (0.15 + 0.85 * t * t) * FIXED_DT;
         this.dashFrames -= 1;
         this.state = 'walk';

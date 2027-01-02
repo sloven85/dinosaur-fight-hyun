@@ -1564,7 +1564,7 @@
       "id": "velociraptor_heavy",
       "kind": "heavy",
       "name": "점프 낫발톱 킥",
-      "startupFrames": 14,
+      "startupFrames": 11,
       "activeFrames": 6,
       "recoveryFrames": 24,
       "damage": 18,
@@ -1574,8 +1574,8 @@
       "meterCost": 0,
       "hitboxes": [
         {
-          "startFrame": 14,
-          "endFrame": 19,
+          "startFrame": 11,
+          "endFrame": 16,
           "x": 142,
           "y": -222,
           "width": 149,
@@ -1583,8 +1583,8 @@
         }
       ],
       "script": {
-        "frames": 56,
-        "reach": 520,
+        "frames": 47,
+        "reach": 600,
         "passThrough": true,
         "keys": [
           {
@@ -1602,7 +1602,7 @@
             }
           },
           {
-            "f": 6,
+            "f": 5,
             "ease": "out",
             "sx": 1.08,
             "sy": 0.84,
@@ -1613,10 +1613,10 @@
             }
           },
           {
-            "f": 16,
+            "f": 13,
             "ease": "out",
             "xo": 0.4,
-            "y": -300,
+            "y": -200,
             "rot": -0.3,
             "sx": 0.94,
             "sy": 1.08,
@@ -1628,7 +1628,7 @@
             }
           },
           {
-            "f": 26,
+            "f": 21,
             "ease": "in",
             "xo": 0.78,
             "y": 0,
@@ -1643,14 +1643,14 @@
             }
           },
           {
-            "f": 30,
+            "f": 25,
             "ghost": 0,
             "rot": 0.1,
             "sx": 1.1,
             "sy": 0.9
           },
           {
-            "f": 52,
+            "f": 44,
             "xo": 0.78,
             "x": 0,
             "rot": 0,
@@ -1667,8 +1667,8 @@
         ],
         "hits": [
           {
-            "from": 20,
-            "to": 27,
+            "from": 16,
+            "to": 22,
             "box": {
               "x": -120,
               "y": -193,
@@ -1687,7 +1687,7 @@
         ],
         "events": [
           {
-            "f": 26,
+            "f": 21,
             "type": "fx",
             "fx": "dust",
             "strength": 1.2,
@@ -1695,7 +1695,7 @@
             "y": 0
           },
           {
-            "f": 24,
+            "f": 19,
             "type": "fx",
             "fx": "slash",
             "strength": 1,

@@ -1,5 +1,6 @@
 import { FIXED_DT, GRAVITY } from '../core/constants';
 import { ROUTE_DAMAGE, type ComboLook } from './combos';
+import { bodyScale } from './duel';
 import type { HitParams, MoveScript, ScriptEvent, ScriptKey } from './moveScript';
 import type { MoveData } from './types';
 
@@ -107,7 +108,7 @@ export const aimFall = (from: number, y: number, t: number): number => (y - from
 
 export function airMove(id: string, kind: 'pop' | 'end', base: MoveData, front: number, body: number, foe: Airborne, last = false): { move: MoveData; vy: number } {
   const s = arts.get(`${id}_${kind === 'pop' ? 'RL' : 'RH'}`)!;
-  const mid = foe.height / 2, tip = -s.tip[1] * DOT_PX;
+  const mid = foe.height / 2, tip = -s.tip[1] * bodyScale(id) * DOT_PX;
   let at = s.start, y = Math.min(LOWEST, Math.max(HIGHEST, fallTo(foe, at)));
   if (s.way === 'ground') {
     // 끝점 높이에 상대 몸통이 올 때를 기다린다.

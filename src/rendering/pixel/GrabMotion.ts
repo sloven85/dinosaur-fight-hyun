@@ -1,5 +1,6 @@
 import type { Fighter } from '../../combat/Fighter';
 import { GRAB_CATCH, GRAB_THROW, GRABS, throwFrame } from '../../combat/grabs';
+import { bodyScale } from '../../combat/duel';
 import { GRAVITY } from '../../core/constants';
 import type { Pose } from './DuelMotion';
 import { PIXEL_ART_SCALE as S, PIXEL_VIEW_W } from './PixelBackground';
@@ -167,13 +168,13 @@ export function grabPose(a: Fighter, d: Fighter, p: Pose, target: Pose): { x: nu
   else jaw(a, p, beat.f);
   if (a.holding !== d) return;
 
-  const size = hanging(target), radius = Math.min(size.w, size.h) / 2;
+  const size = hanging(target), radius = Math.min(size.w, size.h) / 2, own = bodyScale(a.data.id);
   const centerOf = (b: Beat): Center => {
     const [ox, oy] = b.to ?? FRONT;
-    let x = b.at[0] + ox * radius, rot = b.rot ?? 0;
+    let x = b.at[0] * own + ox * radius, rot = b.rot ?? 0;
     // 등 뒤에 자리가 없으면 넘기지 않고 앞에서 튕겨 올린다.
     if (run.grabForward && x < radius) { x = radius + (radius - x) * 0.4; rot = -rot; }
-    return { x: a.facing * x * S + p.x, y: (b.at[1] + oy * radius - (b.up ?? 0)) * S, rot, lie: !!b.lie };
+    return { x: a.facing * x * S + p.x, y: (b.at[1] * own + oy * radius - (b.up ?? 0)) * S, rot, lie: !!b.lie };
   };
   let from = starts.get(run);
   if (!from) {
