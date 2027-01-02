@@ -15,6 +15,7 @@ const MOVE_SOUNDS: Record<string, string> = {
   stegosaurus: 's--|sFrsrTsTTFsFs-',
   carnotaurus: 'sRR|sRsRrRRRRRsRRR',
   pachycephalosaurus: 'rRR|rRrrrRRRRRrRrR',
+  parasaurolophus: 'sR-|srrR-TsRsFsFr-',
   therizinosaurus: 'cCC|cCsssCCCCCCCcC',
   dilophosaurus: 's-s|cRcRrCrCsC-RrC',
   brachiosaurus: 'tFF|rRRrrTtTRTTFRF',

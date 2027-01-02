@@ -287,6 +287,7 @@ export function fallenStep(tick: number, remaining: number, fromAir: boolean): n
 /** 종별 앉은 그림: [내려가는 중(없으면 바로), 다 앉은 자세]. 스테고 68번은 scripts/add-stego-crouch.py 가 만든다. */
 export const CROUCH_FRAMES: Record<string, readonly [number, number]> = {
   tyrannosaurus: [13, 13], triceratops: [12, 13], velociraptor: [12, 13], spinosaurus: [13, 13],
+  parasaurolophus: [63, 10],
   ankylosaurus: [70, 71], stegosaurus: [13, 68], carnotaurus: [13, 13], pachycephalosaurus: [13, 13],
   therizinosaurus: [12, 13], dilophosaurus: [12, 13], brachiosaurus: [31, 34], pteranodon: [15, 56],
 };

@@ -32,6 +32,7 @@ const base:Record<string,number[][]>={
   pachycephalosaurus:[[62,-53],[52,-37],[59,-36]],pteranodon:[[58,-47],[53,-3],[58,-34]],
   spinosaurus:[[86,-80],[67,-36],[93,-61]],stegosaurus:[[82,-48],[82,-48],[92,-30]],
   therizinosaurus:[[74,-45],[52,-38],[75,-54]],tyrannosaurus:[[79,-78],[69,-34],[80,-60]],
+  parasaurolophus:[[112,-80],[86,-46],[104,-76]],
   triceratops:[[65,-50],[69,-32],[70,-67]],velociraptor:[[46,-21],[39,-44],[52,-40]],
 };
 export const contactArt=Object.fromEntries(Object.entries(base).map(([id,row])=>[id,row.map((tip,i)=>
@@ -126,6 +127,9 @@ const grabSwaps:Record<string,Record<number,number>>={stegosaurus:{64:63,65:63},
 export const ownCommands:Record<string,Record<string,readonly [readonly number[],readonly [number,number]]>>={triceratops:{
   smash:[[22,26,27,28,25,25,24,22],[74,-48]],rush:[[2,4,32,33,34,35,36,37],[66,-64]],
   grab:[[22,23,24,25,25,25,24,22],[74,-48]],rise:[[22,24,25,25,26,27,29,22],[74,-87]],
+},parasaurolophus:{
+  smash:[[30,54,54,57,55,60,65,29],[72,-10]],rush:[[3,5,16,17,18,56,20,21],[112,-80]],
+  grab:[[20,63,58,52,52,52,63,21],[92,-28]],rise:[[63,52,58,52,53,53,61,21],[76,-106]],
 }};
 /** 서 있는 자세와 비슷해서 때리는 티가 안 나던 약공격을, 몸을 크게 쓰는 그림으로 짠다. [그림 8장, 때리는 끝점]. */
 export const bigLights:Record<string,readonly [readonly number[],readonly [number,number]]>={
@@ -239,7 +243,7 @@ export function strike(a:Fighter,d:Fighter,p:Pose,target:Pose){
   const sized=([x,y]:readonly number[])=>jaw?[x,y]:onArt([x,y],contactFrame,p.assets);
   const tip=sized(pass?pass[1]:jaw?[jawPose===4?87:89,(jawPose===3?[40,48,56,65,73,82,90,99]:jawHeights)[path.row]-144]:art?art.tip:own?own[1]:cmd?base[a.data.id][id==='smash'||id==='rise'?1:0]:
     id==='dilophosaurus_heavy'?[48,-72]:pair?.[k===5?1:0]??contactArt[a.data.id][kind]);
-  const area=id==='brachiosaurus_special'||(id==='ankylosaurus_special'&&!counter)||id.startsWith('stegosaurus_')&&kind!==0&&!art||!!air?.still;
+  const area=id==='brachiosaurus_special'||id==='parasaurolophus_special'||(id==='ankylosaurus_special'&&!counter)||id.startsWith('stegosaurus_')&&kind!==0&&!art||!!air?.still;
   const when=Math.max(t,h.from),dir=r&&!r.decoys.length?r.startFacing*sampleFace(s,when):a.facing;
   const channel=(f:number)=>r?sampleChannel(s,'x',f)+sampleChannel(s,'xr',f)*r.dashDistance+sampleChannel(s,'xw',f)*r.wallDistance+sampleChannel(s,'xo',f)*r.opponentGap:0;
   const root=a.x+(r?.startFacing??dir)*(channel(when)-channel(t));

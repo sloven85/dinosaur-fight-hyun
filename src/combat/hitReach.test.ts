@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { FIXED_DT, ROUND_INTRO_FRAMES } from '../core/constants';
-import { CHARACTERS } from '../data';
+import { EVERYONE as CHARACTERS } from '../data';
 import type { CharacterAssets } from '../rendering/CharacterAssets';
 import type { RigData } from '../rendering/rig';
 import type { AttackKind } from './types';

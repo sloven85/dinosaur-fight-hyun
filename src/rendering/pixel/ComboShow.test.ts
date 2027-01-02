@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMBO_ROUTES, comboLook, isFinisher } from '../../combat/combos';
-import { CHARACTERS, MOVES } from '../../data';
+import { EVERYONE as CHARACTERS, MOVES } from '../../data';
 import type { MatchEvent } from '../../combat/Match';
 import { BANNER_LIFE, ComboShow, countSize } from './ComboShow';
 

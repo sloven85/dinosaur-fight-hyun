@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AIController } from '../ai/AIController';
 import { emptyAssets } from '../rendering/CharacterAssets';
-import { CHARACTERS } from '../data';
+import { EVERYONE as CHARACTERS } from '../data';
 import { COMBO_ROUTES, comboArt, comboMoves } from './combos';
 import { Match } from './Match';
 import { validateScript, type MoveScript } from './moveScript';

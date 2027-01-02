@@ -212,4 +212,10 @@ export const DE: Readonly<Record<string, string>> = {
   '좌우로 고르기 · 아래로 이야기 다시 보기 · 확인 선택': 'Links oder rechts: wählen · Runter: noch mal sehen · OK',
   '새 친구가 열렸어요!': 'Neue Freunde!', '숨은 경기장이 열렸어요!': 'Geheime Orte!', '새 경기장이 열렸어요!': 'Neuer Ort!', '대전에서도 고를 수 있어요': 'Jetzt kannst du sie auch im Kampf wählen', '확인 버튼으로 계속': 'Drück OK',
   '조각은 어디로 갔을까?': 'Wo sind die Stücke hin?', '모두 꽁꽁!': 'Alles ist gefroren!', '공룡 나라': 'Dinoland',
+
+  // --- 확장팩: 파라사우롤로푸스 ---
+  '파라사우롤로푸스': 'Parasaurolophus', '파라': 'Para', '메아리': 'Echo', '긴 볏으로 우렁차게 우는 공룡 · 울음이 벽에 튕겨 돌아와요': 'Ruft laut mit langem Kamm · Sein Ruf prallt von der Wand zurück', '부리 들이받기': 'Schnabelstoß', '볏 내려치기': 'Kammschlag',
+  '메아리 울음': 'Echoruf', '긴 부리가 멀리까지 닿아요': 'Der lange Schnabel reicht weit', '볏을 타고 뒤로 넘어가요': 'Wirft dich über den Kamm nach hinten', '볏에 걸어 넘기기': 'Kammwurf', '울음으로 날려 보내기': 'Wegblas-Ruf', '부리로 또 콕': 'Noch ein Picker',
+  '볏으로 밀기': 'Kammschub', '고개 들어 툭': 'Kopf hoch', '볏 되돌려치기': 'Kamm-Rückschlag', '빽 소리쳐 밀기': 'Schrei-Schub', '볏으로 발 걸기': 'Kamm-Feger', '달려들어 콕': 'Sprint-Picker',
+  '볏 걸어 올리기': 'Kamm-Heber', '부리로 콕콕': 'Doppelpicker', '번쩍 일어나 찍기': 'Aufbäum-Stampfer', '콕 찍고 물러나기': 'Picken und zurück', '껑충 뛰어 볏 찍기': 'Sprung-Kammschlag', '텅!': 'BOING!',
 };

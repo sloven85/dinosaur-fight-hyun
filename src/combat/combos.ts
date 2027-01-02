@@ -233,6 +233,21 @@ const specs: Record<string, Record<ComboRoute, ComboSpec>> = {
     HHL: { ...STEP.HHL, name: '콩 찍고 빠지기', look: 'stab', poses: LIGHT, tip: [62, -53], keys: BACK, push: 130 },
     HHH: { ...STEP.HHH, name: '공중제비 박치기', look: 'slam', poses: HEAVY, tip: [45, -25], windup: [22, 23, 31, 36, 32, 25], drive: 200, frames: 70, keys: LEAP, events: [dust(4), dust(28, 1.5), shake(26, 0.8)] },
   },
+  // 그림은 expansion/build.py가 만든 칸을 쓴다: 14~ 부리, 22~ 볏, 30~ 울음, 52 숙이기, 53 들어올리기, 54 일어서기, 55 앞발 찍기.
+  parasaurolophus: {
+    LL: { ...STEP.LL, name: '부리로 또 콕', look: 'stab', poses: [20, 16, 16, 17, 56, 56, 20, 21], tip: [111, -75] },
+    LH: { ...STEP.LH, name: '볏으로 밀기', look: 'push', poses: [23, 23, 24, 24, 25, 62, 28, 29], tip: [84, -70] },
+    HL: { ...STEP.HL, name: '고개 들어 툭', look: 'rise', poses: [63, 52, 52, 58, 53, 61, 20, 21], tip: [76, -106] },
+    HH: { ...STEP.HH, name: '볏 되돌려치기', look: 'chop', poses: [23, 24, 23, 25, 26, 27, 28, 29], tip: [86, -46] },
+    LLL: { ...STEP.LLL, name: '빽 소리쳐 밀기', look: 'gust', poses: [30, 31, 31, 33, 34, 59, 33, 30], tip: [104, -76], push: 250, events: [shake(6, 0.4)] },
+    LLH: { ...STEP.LLH, name: '볏으로 발 걸기', look: 'sweep', poses: [63, 10, 52, 52, 58, 52, 63, 21], tip: [98, -12], drive: 80, hit: { knockdown: 40 }, events: [dust(9)] },
+    LHL: { ...STEP.LHL, name: '달려들어 콕', look: 'dash', poses: [15, 16, 16, 17, 18, 56, 20, 21], tip: [112, -80], drive: 130, push: 200, events: [dust(2)] },
+    LHH: { ...STEP.LHH, name: '볏 걸어 올리기', look: 'rise', poses: [63, 52, 58, 52, 53, 53, 61, 21], tip: [76, -106], events: [dust(11)] },
+    HLL: { ...STEP.HLL, name: '부리로 콕콕', look: 'stab', start: 13, frames: 35, lead: { f: 5, poses: [20, 16, 16, 17, 56, 56, 20, 21], tip: [111, -75] }, poses: [15, 16, 16, 17, 18, 19, 20, 21], tip: [112, -80], drive: 80, push: 190 },
+    HLH: { ...STEP.HLH, name: '번쩍 일어나 찍기', look: 'slam', start: 14, frames: 55, poses: [57, 54, 54, 57, 55, 60, 28, 29], tip: [72, -10], events: [dust(14, 1.5), shake(14, 0.9)] },
+    HHL: { ...STEP.HHL, name: '콕 찍고 물러나기', look: 'stab', poses: [15, 16, 16, 17, 18, 56, 20, 21], tip: [112, -80], keys: BACK, push: 130 },
+    HHH: { ...STEP.HHH, name: '껑충 뛰어 볏 찍기', look: 'chop', poses: [63, 10, 11, 12, 26, 27, 65, 29], windup: [10, 11, 11, 12, 24, 25], tip: [86, -40], frames: 70, keys: LEAP, events: [dust(4), dust(28, 1.5), shake(26, 0.9)] },
+  },
   therizinosaurus: {
     LL: { ...STEP.LL, name: '되돌려 할퀴기', look: 'claw', drive: 90, poses: [52, 53, 54, 55, 56, 57, 58, 59], tip: [52, -38], events: [slash(5)] },
     LH: { ...STEP.LH, name: '내려 베기', look: 'claw', drive: 90, poses: CLAW, tip: [52, -38], events: [slash(7)] },

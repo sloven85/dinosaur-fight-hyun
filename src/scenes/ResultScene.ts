@@ -10,7 +10,7 @@ import { ModeScene } from './ModeScene';
 import { moveListIndex } from '../ui/menu';
 import { drawResultScreen } from '../rendering/pixel/PixelScreens';
 import { PixelBackground } from '../rendering/pixel/PixelBackground';
-import { CHARACTERS } from '../data';
+import { findCharacter } from '../data';
 import { resolveLooks } from '../data/skins';
 
 interface ResultOption {
@@ -72,7 +72,7 @@ export class ResultScene extends BaseScene {
       winnerLook: this.winner === null ? false : resolveLooks(this.context.session.characters, this.context.session.skins)[this.winner],
       headline: this.context.session.arcade ? '아깝다! 한 번 더!'
         : this.winner !== null && this.context.net ? tr('{0} 승리', this.context.net.nameOf(this.winner)) : undefined,
-      winnerName: winnerId ? CHARACTERS.find((character) => character.id === winnerId)?.name : undefined,
+      winnerName: findCharacter(winnerId)?.name,
       options: this.options.map((option) => option.label),
       index: this.index,
       stage: this.context.session.stage,

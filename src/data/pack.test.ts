@@ -1,0 +1,89 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { AUDIO_TRACKS, SPECIES_VOICE } from '../audio/tracks';
+import { Match, type MatchEvent } from '../combat/Match';
+import { airArt } from '../combat/air';
+import { COMBO_ROUTES, comboArt } from '../combat/combos';
+import { GRAB_BEATS } from '../rendering/pixel/GrabMotion';
+import { emptyAssets } from '../rendering/CharacterAssets';
+import { FACE_INKS } from '../rendering/pixel/PixelScreens';
+import { SPRITE_STATES, parseSpriteManifest } from '../rendering/pixel/SpeciesSprite';
+import { CHARACTERS, PACK, PACK_ART, findCharacter, packOpen } from './index';
+import { SHORT_NAMES } from './story';
+
+const PARA = 'parasaurolophus';
+const rig = (id: string) => ({ ...emptyAssets(id), rig: JSON.parse(readFileSync(`public/assets/characters/${id}/rig.json`, 'utf8')) });
+
+describe('확장팩', () => {
+  it('주소에 ?pack=1이 없으면 공룡은 원래 열둘뿐이다', () => {
+    expect(packOpen).toBe(false);
+    expect(CHARACTERS).toHaveLength(12);
+    expect(CHARACTERS.some(({ id }) => PACK.some((one) => one.id === id))).toBe(false);
+    const index = JSON.parse(readFileSync('dev-art/species/index.json', 'utf8')) as { species: Record<string, unknown> };
+    for (const folder of Object.keys(PACK_ART)) expect(index.species[folder]).toBeUndefined();
+  });
+
+  it.each(Object.entries(PACK_ART))('%s: 그림·이름·소리가 모두 있고, 기술이 없는 그림을 가리키지 않는다', (folder, { character: id }) => {
+    const home = `dev-art/species/${folder}/`, manifest = parseSpriteManifest(JSON.parse(readFileSync(`${home}duel.json`, 'utf8')));
+    expect([existsSync(`${home}duel.png`), existsSync(`${home}duel_p2.png`)]).toEqual([true, true]);
+    for (const state of SPRITE_STATES) expect(manifest.clips[state].frames.length, state).toBeGreaterThan(0);
+    const one = findCharacter(id)!, used = [
+      ...COMBO_ROUTES.flatMap((route) => { const art = comboArt(`${id}_${route}`)!; return [...art.poses, ...art.windup ?? []]; }),
+      ...['RL', 'RH'].flatMap((route) => { const art = airArt(`${id}_${route}`)!; return [...art.poses, ...art.windup ?? []]; }),
+      ...GRAB_BEATS[id].map((beat) => beat.f as number),
+    ];
+    expect(used.filter((frame) => !manifest.frames[frame])).toEqual([]);
+    expect(manifest.frames[manifest.clips.idle.frames[0]].h * 4).toBe(one.artHeight);
+    expect([SHORT_NAMES[id], FACE_INKS[id]].every(Boolean)).toBe(true);
+    const voice = AUDIO_TRACKS.find((track) => track.id === SPECIES_VOICE[id]);
+    expect(existsSync(`public/${voice?.path}`)).toBe(true);
+  });
+});
+
+/** 파라가 상대와 떨어져 메아리 울음을 쓴다. foe는 상대가 그 틱에 누르고 있는 단추. */
+function call(x: number, gap: number, foe: (tick: number, m: Match) => string[] = () => [], other = 'carnotaurus') {
+  const m = new Match('versus', [PARA, other], [rig(PARA), rig(other)], { duel: true, impactTiming: true });
+  m.phase = 'fight';
+  m.p1.x = x;
+  m.p2.x = x + m.p1.hurtFront + m.p2.hurtFront + gap;
+  m.p1.meter = 100;
+  const log: (MatchEvent & { t: number })[] = [], facing: number[] = [];
+  let last: string[] = [];
+  for (let t = 0; t < 260; t++) {
+    const keys = foe(t, m);
+    m.step({ isHeld: (p, k) => p === 1 && keys.includes(k), isPressed: (p, k) => (p === 0 ? t === 1 && k === 'special' : keys.includes(k) && !last.includes(k)) }, 1 / 60);
+    last = keys;
+    for (const event of m.consumeEvents()) log.push({ ...event, t });
+    for (const shot of m.projectiles) if (shot.spec.wave === 'echo') facing.push(shot.facing);
+  }
+  const of = (type: string) => log.filter((event) => event.type === type);
+  return { m, hits: of('hit'), guards: of('guard'), stuns: of('stun'), walls: log.filter((event) => event.fx === 'echo'), facing, lost: m.p2.maxHealth - m.p2.health };
+}
+
+describe('메아리 울음', () => {
+  it('나가며 한 번, 벽에 한 번 튕겨 돌아오며 또 한 번 맞고 그때 어질어질하다', () => {
+    for (const gap of [60, 500]) {
+      const { hits, walls, stuns, facing } = call(500, gap);
+      expect([hits.length, walls.length, stuns.length]).toEqual([2, 1, 1]);
+      expect(hits[0].t).toBeLessThan(walls[0].t);
+      expect(hits[1].t).toBeGreaterThanOrEqual(walls[0].t);
+      expect(stuns[0].t).toBe(hits[1].t);
+      expect(new Set(facing)).toEqual(new Set([-1]));
+    }
+  });
+
+  it.each(CHARACTERS.map((one) => one.id))('%s도 물결이 올 때 뛰면 나갈 때와 돌아올 때 모두 피한다', (id) => {
+    const { hits, lost, walls } = call(400, 60, (_t, m) => {
+      const near = m.projectiles.some(({ spec, x, vx, spent }) => spec.wave === 'echo' && !spent && (x - m.p2.x) * vx < 0);
+      return m.p2.onGround && (m.p1.attack?.frame === 14 || near) ? ['up'] : [];
+    }, id);
+    expect(walls).toHaveLength(1);
+    expect([hits.length, lost]).toEqual([0, 0]);
+  });
+
+  it('막으면 기절하지 않고 조금만 아프다', () => {
+    const { hits, guards, stuns, lost } = call(500, 500, () => ['right']);
+    expect([hits.length, guards.length, stuns.length]).toEqual([0, 2, 0]);
+    expect(lost).toBeLessThan(8);
+  });
+});

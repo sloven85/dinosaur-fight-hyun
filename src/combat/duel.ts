@@ -5,6 +5,7 @@ export const FRONT: Record<string, number> = {
   ankylosaurus: 81, brachiosaurus: 101, carnotaurus: 69, dilophosaurus: 60,
   pachycephalosaurus: 50, pteranodon: 54, spinosaurus: 97, stegosaurus: 77,
   therizinosaurus: 57, tyrannosaurus: 84, triceratops: 74, velociraptor: 49,
+  parasaurolophus: 96,
 };
 
 /** 진짜 크기에 맞춰 줄인 그림의 배율(scripts/resize-species.py). 그림에서 손으로 잰 자리는 이만큼 줄여 쓴다. */

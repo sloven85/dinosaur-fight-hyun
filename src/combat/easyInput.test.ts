@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CHARACTERS } from '../data';
+import { EVERYONE as CHARACTERS } from '../data';
 import { emptyAssets } from '../rendering/CharacterAssets';
 import { Match } from './Match';
 

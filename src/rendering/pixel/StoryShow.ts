@@ -1,7 +1,7 @@
 import { language, tr } from '../../i18n';
 import type { Beat, MapSpot, Pose, PropState, StoryScript } from '../../data/story';
 import { ALTAR, SHORT_NAMES } from '../../data/story';
-import { CHARACTERS } from '../../data';
+import { findCharacter } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
 import { dotSprites, drawFace } from './DotSprites';
 import { drawKeyHint, type GuideKeys } from './KeyGuide';
@@ -240,7 +240,7 @@ function drawTwinkle(c: CanvasRenderingContext2D, x: number, y: number, age: num
 /** 발에서 머리 꼭대기까지(아트 px). 고개를 젖히면 조금 더 높다. */
 function headHeight(id: string, pose: Pose): number {
   if (pose === 'lie') return 40;
-  const stand = Math.round((CHARACTERS.find((one) => one.id === id)?.artHeight ?? 400) / 4);
+  const stand = Math.round((findCharacter(id)?.artHeight ?? 400) / 4);
   return Math.min(158, stand) + (pose === 'roar' || pose === 'reel' ? 14 : 0);
 }
 

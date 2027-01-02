@@ -1,6 +1,7 @@
 import type { Fighter } from '../../combat/Fighter';
 import type { Match } from '../../combat/Match';
 import { TIME_UP_FRAMES } from '../../core/constants';
+import { PACK_ART } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
 import { renderPlaceholder, renderShadow } from './FighterBase';
 import { LAYER_PARALLAX, PIXEL_ART_SCALE, PIXEL_VIEW_H, PIXEL_VIEW_W, PixelBackground, pixelScaleFor } from './PixelBackground';
@@ -43,7 +44,7 @@ function reactionReach(assets: SpriteAssets): number {
   return reach * PIXEL_ART_SCALE;
 }
 
-interface IndexEntry { character: string; frames: number; sheet: [number, number] }
+interface IndexEntry { character: string; frames?: number; sheet?: [number, number] }
 interface SpeciesIndex { version: number; cell: [number, number]; footY: number; anchorX: number; scale: number; species: Record<string, IndexEntry> }
 
 /** 대전 시작 전에 미리 받아 두는 캐시. 같은 폴더는 한 번만 읽는다(모듈 전역, 씬이 바뀌어도 유지). */
@@ -51,7 +52,7 @@ const speciesAssets = new Map<string, Promise<SpriteAssets>>();
 let indexCache: Promise<SpeciesIndex | null> | null = null;
 
 function loadIndex(loader: AssetLoader): Promise<SpeciesIndex | null> {
-  if (!indexCache) indexCache = loader.loadJson<SpeciesIndex>(`${ROOT}index.json`);
+  indexCache ??= loader.loadJson<SpeciesIndex>(`${ROOT}index.json`).then((index) => index && { ...index, species: { ...index.species, ...PACK_ART } });
   return indexCache;
 }
 
@@ -449,7 +450,7 @@ export class SpriteStage {
       const raw = await loadIndex(this.loader);
       if (!raw) throw new Error('dev-art/species/index.json이 없습니다.');
       for (const [folder, entry] of Object.entries(raw.species)) this.byCharacter.set(entry.character, folder);
-      const total = Object.values(raw.species).reduce((n, s) => n + s.frames, 0);
+      const total = Object.values(raw.species).reduce((n, s) => n + (s.frames ?? 0), 0);
       this.status.textContent = `${Object.keys(raw.species).length}종 ${total}장 준비 · 판정/피해/사거리는 기존 값 그대로`;
       this.ensure(this.poseSpecies.value);
     } catch (error) {

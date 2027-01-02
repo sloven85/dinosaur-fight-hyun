@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { PACK_ART } from '../../data';
 import { readPng } from './readPng.testutil';
 import type { SpriteManifest, SpriteState } from './SpeciesSprite';
 
 const index = JSON.parse(readFileSync('dev-art/species/index.json', 'utf8')) as { species: Record<string, unknown> };
 
 describe('몸 크기(그림 넓이)가 동작마다 들쭉날쭉하지 않다', () => {
-  for (const folder of Object.keys(index.species)) {
+  for (const folder of [...Object.keys(index.species), ...Object.keys(PACK_ART)]) {
     it(folder, () => {
       const manifest = JSON.parse(readFileSync(`dev-art/species/${folder}/duel.json`, 'utf8')) as SpriteManifest;
       const sheet = readPng(`dev-art/species/${folder}/duel.png`);

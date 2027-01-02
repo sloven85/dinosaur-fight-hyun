@@ -17,6 +17,7 @@ const INKS: Record<string, readonly [string, string, string]> = {
   stegosaurus: ['#ffffdf', '#ff9a4a', '#d23a24'],
   carnotaurus: ['#ffe9d0', '#ff6a4a', '#a01830'],
   pachycephalosaurus: ['#ffffff', '#ffe070', '#d08a30'],
+  parasaurolophus: ['#fffbe0', '#ffd46a', '#c87a2e'],
   therizinosaurus: ['#ffffff', '#e0a0ff', '#8a3cd0'],
   brachiosaurus: ['#ffffff', '#a8f0ff', '#4a90b8'],
   pteranodon: ['#ffffff', '#c8b0ff', '#6a4ae0'],
@@ -30,6 +31,7 @@ const SPEARS: Record<string, Spear> = {
   triceratops: { kind: 'horn', n: 3, len: 62, fat: 11 }, carnotaurus: { kind: 'horn', n: 2, len: 40, fat: 13 },
   stegosaurus: { kind: 'spike', n: 2, len: 66, fat: 9 }, pteranodon: { kind: 'beak', n: 1, len: 72, fat: 15 },
   dilophosaurus: { kind: 'beak', n: 1, len: 50, fat: 17 }, spinosaurus: { kind: 'beak', n: 1, len: 64, fat: 17 },
+  parasaurolophus: { kind: 'beak', n: 1, len: 52, fat: 19 },
   velociraptor: { kind: 'claw', n: 1, len: 48, fat: 13 }, therizinosaurus: { kind: 'claw', n: 3, len: 74, fat: 9 },
 };
 

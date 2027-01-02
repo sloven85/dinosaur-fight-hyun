@@ -5,7 +5,7 @@ import { RIVALS } from '../data/skins';
 import { FeatTally } from '../combat/FeatTally';
 import { TIME_UP_FRAMES } from '../core/constants';
 import type { GameContext } from '../core/GameContext';
-import { getStage } from '../data';
+import { getStage, isPack } from '../data';
 import { Match, SPECIAL_CUTIN_FRAMES, type Projectile } from '../combat/Match';
 import type { Fighter } from '../combat/Fighter';
 import type { Rect } from '../combat/types';
@@ -270,6 +270,8 @@ export class BattleScene extends BaseScene {
 
   private recordFeats(): void {
     const { matchWinner } = this.match, { characters, stage } = this.context.session, { progress } = this.context;
+    // 만드는 중인 확장팩 공룡과 싸운 판은 기록에 넣지 않는다.
+    if (characters.some(isPack)) return;
     if (matchWinner !== null && this.specialFinish) this.tally.did(matchWinner, 'finishes');
     // 둘이 같은 공룡으로 싸워도 한 판은 한 판이다.
     const used = new Set<string>();
@@ -315,6 +317,11 @@ export class BattleScene extends BaseScene {
           this.effects.spawnShockwave(event.x, y, event.direction);
         } else if (event.fx === 'splash') {
           this.effects.spawnSplash(event.x, y, strength);
+        } else if (event.fx === 'echo') {
+          this.combo.add(event, groundY);
+          this.effects.spawnDust(event.x, y, 8, 1.4);
+          if (screenShake) this.triggerShake(SHAKE_HEAVY);
+          this.context.audio.playSfx('echo_wall');
         } else if (event.fx === 'feathers') {
           this.effects.spawnFeathers(event.x, y, Math.round(6 * strength));
         } else if (event.fx === 'flash') {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COMBO_ROUTES } from '../combat/combos';
-import { CHARACTERS } from '../data';
+import { EVERYONE as CHARACTERS } from '../data';
 import { moveSound } from './hitSounds';
 import { trackById } from './tracks';
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { Action } from '../input/actions';
-import { CHARACTERS } from '../data';
+import { EVERYONE as CHARACTERS } from '../data';
 import { emptyAssets } from '../rendering/CharacterAssets';
 import { GRABS, throwFrame } from './grabs';
 import { Match } from './Match';
@@ -34,9 +34,9 @@ const light = (id: string, gap = 0, foe = 'carnotaurus') => {
 };
 
 describe('약공격 개성', () => {
-  it('12종 모두 개성이 적혀 있고 서로 다르다', () => {
+  it('모든 공룡의 개성이 적혀 있고 서로 다르다', () => {
     expect(Object.keys(TRAITS).sort()).toEqual(CHARACTERS.map((c) => c.id).sort());
-    for (const key of ['tag', 'light', 'grab'] as const) expect(new Set(Object.values(TRAITS).map((t) => t[key])).size).toBe(12);
+    for (const key of ['tag', 'light', 'grab'] as const) expect(new Set(Object.values(TRAITS).map((t) => t[key])).size).toBe(CHARACTERS.length);
   });
 
   it('스피노는 당기고 안킬로는 가장 멀리 민다', () => {
