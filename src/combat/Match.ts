@@ -132,7 +132,7 @@ export interface MatchEvent {
 }
 
 /** 돌아오는 메아리의 빠르기(나갈 때의 배율). 보고 뛰거나 막을 틈을 준다. */
-const ECHO_SPEED = 0.8;
+const ECHO_SPEED = 1.1;
 
 /** 특수기 컷인 동안 경기를 멈추는 프레임(0.6초). */
 export const SPECIAL_CUTIN_FRAMES = 36;
@@ -984,7 +984,10 @@ export class Match {
     p.facing = -p.facing as 1 | -1;
     p.spent = false;
     p.age = 0;
-    this.events.push({ type: 'fx', fx: 'echo', x: p.x, y: p.y, direction: p.facing, kind: p.kind, player: p.owner });
+    const y = p.y;
+    // 튕기며 작아진 메아리는 땅을 타고 낮게 돌아온다.
+    p.y = -p.spec.h / 2;
+    this.events.push({ type: 'fx', fx: 'echo', x: p.x, y, direction: p.facing, kind: p.kind, player: p.owner });
   }
 
   private stepProjectiles(dt: number): void {
@@ -1012,8 +1015,11 @@ export class Match {
         top: p.y - (p.spec.h * grow) / 2,
         bottom: p.y + (p.spec.h * grow) / 2,
       };
-      // 울음은 뜬 몸 밑으로 들어가면 넘은 것으로 친다. 몸이 긴 공룡도 제때 뛰면 피한다.
-      if (p.spec.wave && !target.onGround && rectsOverlap(box, target.hurtbox())) p.spent = true;
+      // 낮은 메아리는 뜬 몸 밑으로 들어가면 넘은 것으로 친다. 몸이 긴 공룡도 제때 뛰면 피한다.
+      if (p.spec.wave === 'echo' && !target.onGround) {
+        const body = target.hurtbox();
+        if (box.left < body.right && box.right > body.left) p.spent = true;
+      }
       if (
         !p.spec.harmless &&
         !p.spent &&

@@ -149,7 +149,7 @@ export interface ProjectileSpec extends HitParams {
   /** 소리 물결로 그린다. call은 나가는 울음, echo는 돌아오는 메아리. */
   wave?: 'call' | 'echo';
   /** 화면 끝에 닿으면 튕겨 돌아오며 한 번 더 맞힌다(메아리). 달라지는 값만 적는다. */
-  echo?: Partial<HitParams>;
+  echo?: Partial<HitParams> & { w?: number; h?: number };
   /** 판정·연출 타이밍용일 뿐 그리지 않는다(몸 그림에 이미 무기가 그려져 있는 기술). */
   hidden?: boolean;
 }

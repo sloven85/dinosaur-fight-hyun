@@ -72,13 +72,22 @@ describe('메아리 울음', () => {
     }
   });
 
-  it.each(CHARACTERS.map((one) => one.id))('%s도 물결이 올 때 뛰면 나갈 때와 돌아올 때 모두 피한다', (id) => {
-    const { hits, lost, walls } = call(400, 60, (_t, m) => {
-      const near = m.projectiles.some(({ spec, x, vx, spent }) => spec.wave === 'echo' && !spent && (x - m.p2.x) * vx < 0);
-      return m.p2.onGround && (m.p1.attack?.frame === 14 || near) ? ['up'] : [];
+  it.each(CHARACTERS.map((one) => one.id))('%s도 낮게 돌아오는 메아리를 뛰어넘을 수 있다', (id) => {
+    const { hits, guards, walls } = call(400, 60, (_t, m) => {
+      const echo = m.projectiles.find(({ spec, spent }) => spec.wave === 'echo' && !spent);
+      if (!echo) return ['right'];
+      // 발은 161까지 뜬다. 메아리는 눈으로 봐도 넘을 수 있게 그보다 훨씬 낮고 바닥에 붙어 있다.
+      expect([echo.spec.h < 110, echo.y + echo.spec.h / 2]).toEqual([true, 0]);
+      return m.p2.onGround && echo.x - m.p2.hurtbox().right < 160 ? ['up'] : [];
     }, id);
     expect(walls).toHaveLength(1);
-    expect([hits.length, lost]).toEqual([0, 0]);
+    expect([guards.length, hits.length]).toEqual([1, 0]);
+  });
+
+  it('나가는 울음은 커서 뛰어도 맞는다', () => {
+    const { hits } = call(400, 200, (_t, m) => (m.p2.onGround && m.p1.attack?.frame === 16 ? ['up'] : []));
+    expect(hits[0]?.y).toBeLessThan(0);
+    expect(hits.length).toBeGreaterThan(0);
   });
 
   it('나가는 울음은 막을 수 있지만, 등 뒤에서 돌아오는 메아리는 막을 수 없다', () => {
