@@ -17,6 +17,7 @@ import {
   METER_ON_PERFECT_GUARD,
   ROUND_INTRO_FRAMES,
   ROUND_OVER_FRAMES,
+  TIME_UP_FRAMES,
   ROUND_SECONDS,
   ROUNDS_TO_WIN,
   SIMULATION_HZ,
@@ -326,7 +327,8 @@ export class Match {
 
       case 'roundOver':
         for (const fighter of this.fighters) fighter.settleAfterRound(dt);
-        if (this.phaseFrames >= ROUND_OVER_FRAMES && this.fighters.every(f=>f.onGround)) this.advanceAfterRound();
+        if (this.timedOut && this.phaseFrames === TIME_UP_FRAMES) this.judge();
+        if (this.phaseFrames >= ROUND_OVER_FRAMES + (this.timedOut ? TIME_UP_FRAMES : 0) && this.fighters.every(f=>f.onGround)) this.advanceAfterRound();
         break;
 
       case 'matchOver':
@@ -371,12 +373,9 @@ export class Match {
       fighter.kbPerFrame = 0;
     }
 
-    // 시간이 다 된 쪽은 체력이 남아 있으므로 쓰러지지 않고 주저앉는다.
     if (timedOut) {
-      for (const fighter of this.fighters) {
-        if (fighter.player === winner) fighter.roundWins += 1;
-        fighter.finishRound(fighter.player === winner ? 'victory' : 'crouch');
-      }
+      // 둘 다 그 자리에 멈춘다. 이기고 진 모습은 '타임업!' 다음에 judge가 보여 준다.
+      for (const fighter of this.fighters) fighter.finishRound(fighter.onGround ? 'idle' : 'jump');
       return;
     }
     if (winner === null) {
@@ -392,6 +391,15 @@ export class Match {
       loser.finishRound('down');
       // 프롬프트 6: KO 뒤 쓰러진 캐릭터에 별이 돈다.
       this.pushKoEvent(loser);
+    }
+  }
+
+  /** 시간이 다 된 라운드의 판정. 진 쪽도 체력이 남아 있으므로 쓰러지지 않고 주저앉는다. */
+  private judge(): void {
+    for (const fighter of this.fighters) {
+      const won = fighter.player === this.roundWinner;
+      if (won) fighter.roundWins += 1;
+      fighter.finishRound(won ? 'victory' : 'crouch');
     }
   }
 

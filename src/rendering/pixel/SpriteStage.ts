@@ -1,5 +1,6 @@
 import type { Fighter } from '../../combat/Fighter';
 import type { Match } from '../../combat/Match';
+import { TIME_UP_FRAMES } from '../../core/constants';
 import type { AssetLoader } from '../AssetLoader';
 import { renderPlaceholder, renderShadow } from './FighterBase';
 import { LAYER_PARALLAX, PIXEL_ART_SCALE, PIXEL_VIEW_H, PIXEL_VIEW_W, PixelBackground, pixelScaleFor } from './PixelBackground';
@@ -175,7 +176,9 @@ export class SpriteStage {
     const pair = match.fighters.map(f => this.poses.get(f));
     const [a, b] = pair;
     if (!a || !b) return;
-    if (!match.phaseFrames || !this.impactRoots.length) {
+    // 시간이 다 된 라운드는 판정이 난 다음부터 벌려 세운다.
+    const age = match.phaseFrames - (match.timedOut ? TIME_UP_FRAMES : 0);
+    if (age <= 0 || !this.impactRoots.length) {
       this.impactRoots = [a.x, b.x];
       return;
     }
@@ -194,7 +197,7 @@ export class SpriteStage {
     const extra = Math.max(0, gap - side * (b.x - a.x));
     // Leave the fallen fighter near the hit and let the attacker spring back.
     const share = match.roundWinner === null || match.timedOut ? .5 : match.roundWinner === 0 ? .9 : .1;
-    const t = Math.min(1, match.phaseFrames / 13);
+    const t = Math.min(1, age / 13);
     const ease = 1 - (1 - t) ** 3;
     a.x = x + (a.x - side * extra * share - x) * ease;
     b.x = y + (b.x + side * extra * (1 - share) - y) * ease;

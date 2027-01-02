@@ -120,10 +120,13 @@ describe('화면 렌더 스모크 (프롬프트 6)', () => {
       match.p2.health = byTime ? match.p2.health / 2 : 0;
       match.timerFrames = 1;
       play.mockClear();
+      const heard = () => play.mock.calls.map(([id]) => id);
       for (let i = 0; i < 3; i++) scene.update(1 / 60, context);
-      const heard = play.mock.calls.map(([id]) => id);
       expect(match.timedOut).toBe(byTime);
-      expect([heard.includes('ann_timeup'), heard.includes('time_up'), heard.includes('ko'), heard.includes('ann_ko')]).toEqual([byTime, byTime, !byTime, !byTime]);
+      expect(['ann_timeup', 'ko', 'ann_ko', 'roar'].filter((id) => heard().includes(id))).toEqual(byTime ? ['ann_timeup'] : ['ko', 'ann_ko', 'roar']);
+      // 포효는 '타임업!'을 다 외친 다음에 한 번만 한다.
+      for (let i = 0; i < 100; i++) scene.update(1 / 60, context);
+      expect(heard().filter((id) => id === 'roar')).toHaveLength(1);
     }
   });
 

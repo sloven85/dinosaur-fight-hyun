@@ -82,7 +82,6 @@ export const AUDIO_TRACKS: readonly AudioTrack[] = [
   { id: 'ui_cancel', path: 'assets/audio/sfx/ui_cancel.mp3', kind: 'sfx' },
   { id: 'ui_select', path: 'assets/audio/sfx/ui_select.mp3', kind: 'sfx' },
   { id: 'round_start', path: 'assets/audio/sfx/round_start.mp3', kind: 'sfx' },
-  { id: 'time_up', path: 'assets/audio/sfx/round_start.mp3', kind: 'sfx' },
   { id: 'ko_bell', path: 'assets/audio/sfx/ko_bell.mp3', kind: 'sfx' },
   { id: 'gauge_full', path: 'assets/audio/sfx/gauge_full.mp3', kind: 'sfx' },
   { id: 'super_flash', path: 'assets/audio/sfx/super_flash.mp3', kind: 'sfx' },

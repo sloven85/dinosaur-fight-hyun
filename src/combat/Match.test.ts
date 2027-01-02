@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FIXED_DT, ROUND_INTRO_FRAMES, ROUND_SECONDS, SIMULATION_HZ } from '../core/constants';
+import { FIXED_DT, ROUND_INTRO_FRAMES, ROUND_SECONDS, SIMULATION_HZ, TIME_UP_FRAMES } from '../core/constants';
 import { SPECIAL_CUTIN_FRAMES, Match, type MatchEvent } from './Match';
 import { ScriptInput } from './ScriptInput';
 
@@ -120,9 +120,13 @@ describe('전투 규칙', () => {
 
     expect(match.phase).toBe('roundOver');
     expect(match.roundWinner).toBe(1);
-    // 쓰러뜨린 것이 아니므로 K.O.가 아니고, 진 쪽은 눕지 않고 주저앉는다.
+    // 쓰러뜨린 것이 아니므로 K.O.가 아니다. '타임업!'을 외치는 동안은 둘 다 그 자리에 선다.
     expect(match.timedOut).toBe(true);
     expect(match.consumeEvents().some((event) => event.type === 'ko')).toBe(false);
+    for (let i = 1; i < TIME_UP_FRAMES; i++) match.step(new ScriptInput(), FIXED_DT);
+    expect([match.p1.state, match.p2.state, match.p2.roundWins]).toEqual(['idle', 'idle', 0]);
+    // 판정이 나면 이긴 쪽은 포효하고, 진 쪽은 눕지 않고 주저앉는다.
+    match.step(new ScriptInput(), FIXED_DT);
     expect([match.p1.state, match.p2.state]).toEqual(['crouch', 'victory']);
     expect([match.p1.roundWins, match.p2.roundWins]).toEqual([0, 1]);
   });
@@ -133,9 +137,11 @@ describe('전투 규칙', () => {
     match.p1.health *= 0.5;
     match.p1.y = -300; match.p1.onGround = false;
     match.timerFrames = 1;
+    match.step(new ScriptInput(), FIXED_DT);
+    expect(match.p1.state).toBe('jump');
     for (let i = 0; i < 90; i++) match.step(new ScriptInput(), FIXED_DT);
     expect([match.p1.state, match.p1.onGround, match.p1.y]).toEqual(['crouch', true, 0]);
-    for (let i = 0; i < 60; i++) match.step(new ScriptInput(), FIXED_DT);
+    for (let i = 0; i < 110; i++) match.step(new ScriptInput(), FIXED_DT);
     expect([match.phase, match.roundNumber, match.timedOut]).toEqual(['intro', 2, false]);
   });
 
@@ -233,7 +239,9 @@ describe('1인 대전 CPU와 도움 설정 (프롬프트 5)', () => {
 
     expect(match.phase).toBe('roundOver');
     expect(match.roundWinner).toBeNull();
-    expect([match.timedOut, match.p1.state, match.p2.state]).toEqual([true, 'crouch', 'crouch']);
+    expect(match.timedOut).toBe(true);
+    for (let i = 0; i < TIME_UP_FRAMES; i++) match.step(new ScriptInput(), FIXED_DT);
+    expect([match.p1.state, match.p2.state]).toEqual(['crouch', 'crouch']);
   });
 });
 

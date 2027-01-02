@@ -3,6 +3,7 @@ import { tr } from '../i18n';
 import { DEX } from '../data/dex';
 import { RIVALS } from '../data/skins';
 import { FeatTally } from '../combat/FeatTally';
+import { TIME_UP_FRAMES } from '../core/constants';
 import type { GameContext } from '../core/GameContext';
 import { getStage } from '../data';
 import { Match, SPECIAL_CUTIN_FRAMES, type Projectile } from '../combat/Match';
@@ -44,8 +45,6 @@ const FINISH_ZOOM_FRAMES = 24;
 const FINISH_ZOOM = 1.12;
 /** KO 슬로모션 길이(60fps 기준 1초). */
 const KO_SLOW_FRAMES = 60;
-/** 시간이 다 됐을 때 '타임업!'을 보여 주는 길이(프레임). 그다음 누가 이겼는지 적는다. */
-const TIME_UP_FRAMES = 72;
 
 /** 계획서 16절 프롬프트 6: 대전 화면. 전투 규칙은 Match, 보이는 모양은 SpriteStage·EffectSystem이 맡는다. */
 export class BattleScene extends BaseScene {
@@ -224,7 +223,7 @@ export class BattleScene extends BaseScene {
     if (this.shakeFrames > 0) this.shakeFrames -= 1;
     if (this.flashFrames > 0) this.flashFrames -= 1;
 
-    this.context.audio.duckBgm(this.match.cutinFrames > 0 || this.koFrames > 0);
+    this.context.audio.duckBgm(this.match.cutinFrames > 0 || this.koFrames > 0 || this.callingTimeUp);
 
     // 라운드 시작: 휘슬 + 진행자 '라운드 원!' → '파이트!'.
     if (this.match.phase === 'intro') {
@@ -239,8 +238,11 @@ export class BattleScene extends BaseScene {
         this.context.audio.playSfx('ann_fight');
       }
     }
-    if (this.match.phase === 'roundOver' && this.prevPhase === 'fight' && this.effectsOn) {
-      this.onRoundFinished(stage.groundY);
+    if (this.match.phase === 'roundOver' && this.effectsOn) {
+      const begun = this.prevPhase === 'fight', { timedOut, phaseFrames } = this.match;
+      if (begun && timedOut) this.onTimeUp();
+      // 시간이 다 된 라운드는 '타임업!'을 외친 다음에 이긴 쪽이 포효한다.
+      if (timedOut ? phaseFrames === TIME_UP_FRAMES : begun) this.onRoundFinished(stage.groundY);
     }
     if (this.match.phase === 'matchOver') {
       const { arcade, mode } = this.context.session, { matchWinner } = this.match;
@@ -515,15 +517,15 @@ export class BattleScene extends BaseScene {
     g.restore();
   }
 
+  private onTimeUp(): void {
+    this.specialFinish = false;
+    // 연속기 글자가 '타임업!' 띠와 겹치지 않게 지운다.
+    this.combo.clear();
+    this.context.audio.playSfx('ann_timeup');
+  }
+
   private onRoundFinished(groundY: number): void {
     const winner = this.match.roundWinner;
-    if (this.match.timedOut) {
-      this.specialFinish = false;
-      // 연속기 글자가 '타임업!' 띠와 겹치지 않게 지운다.
-      this.combo.clear();
-      this.context.audio.playSfx('time_up');
-      this.context.audio.playSfx('ann_timeup');
-    }
     if (winner !== null) {
       const fighter = this.match.fighters[winner];
       this.effects.spawnStars(fighter.x, groundY + fighter.y - fighter.bodyHeight * 0.7, 5);
@@ -670,7 +672,7 @@ export class BattleScene extends BaseScene {
       drawPixelCallout(g, width, height, fight ? '파이트!' : tr('라운드 {0}', this.match.roundNumber), fight ? DOT.p1 : DOT.gold);
       return;
     }
-    // 포효하는 이긴 쪽 머리를 가리지 않게 조금 높이 띄운다.
+    // 키 큰 공룡의 머리를 가리지 않게 조금 높이 띄운다.
     if (this.callingTimeUp) drawPixelCallout(g, width, height, '타임업!', DOT.p2, 70);
     if (phase === 'matchOver') {
       drawPixelCallout(
