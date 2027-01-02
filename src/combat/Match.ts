@@ -34,6 +34,7 @@ import type { GameMode } from '../core/session';
 import { finisherStop, isFinisher } from './combos';
 import { GRABS, roomBehind } from './grabs';
 import { BREAK_FRAMES, CLAW_TIP_DAMAGE, CLAW_TIP_GAP, isFirstLight, PULL, THORN_DAMAGE } from './traits';
+import { holdIn } from './duel';
 import { closing, contactWindows, overlapPoint } from './contactBeat';
 import type { PlayerIndex } from '../input/InputManager';
 import { emptyAssets, type CharacterAssets } from '../rendering/CharacterAssets';
@@ -663,7 +664,8 @@ export class Match {
       const hold = holder.holdOffset();
       // 전신 도트는 파츠처럼 턱이 따로 늘어나지 않는다. 물고 흔드는 폭만 제한한다.
       const offset = holder.attack?.move.id === 'grab'
-        ? (holder.hurtFront + target.hurtFront * .72) * (holder.attack.script?.grabForward ? Math.max(0.6, hold.x < 0 ? -hold.x : hold.x) : hold.x)
+        // 작은 몸은 그만큼 품 안쪽에 잡힌다.
+        ? (holder.hurtFront + target.hurtFront * .72 - holdIn(target.data.id)) * (holder.attack.script?.grabForward ? Math.max(0.6, hold.x < 0 ? -hold.x : hold.x) : hold.x)
         : holder.duel && holder.data.id === 'tyrannosaurus'
         ? holder.hurtFront + target.hurtFront * 0.47 + (hold.x - 190) * 0.28
         : holder.bodyFront + hold.x;

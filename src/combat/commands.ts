@@ -10,8 +10,9 @@ const specs = {
   rise: { name: '띄우기', start: 9, drive: 36, reach: 84, damage: 10, push: 0, frames: 40 },
 };
 
-export function commandMove(id: Command, base: MoveData, front: number, body: number): MoveData {
-  const { name, start, drive, damage, push } = specs[id];
+/** stretch는 재빠른 공룡이 더 깊이 내딛는 비율. */
+export function commandMove(id: Command, base: MoveData, front: number, body: number, stretch = 1): MoveData {
+  const { name, start, damage, push } = specs[id], drive = Math.round(specs[id].drive * stretch);
   const rise = id === 'rise';
   const grab = GRABS[base.id.split('_')[0]] ?? GRABS.tyrannosaurus;
   const reach = specs[id].reach + (id === 'grab' ? grab.reach ?? 0 : 0);

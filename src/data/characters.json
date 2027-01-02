@@ -65,10 +65,10 @@
         "normal": 1.0
       },
       "baseHealth": 245,
-      "speedScale": 1.24,
+      "speedScale": 1.36,
       "damageScale": 0.91,
-      "displayHeight": 344,
-      "artHeight": 344,
+      "displayHeight": 260,
+      "artHeight": 260,
       "color": "#D9792E",
       "rigPath": "assets/characters/velociraptor/rig.json",
       "moves": {

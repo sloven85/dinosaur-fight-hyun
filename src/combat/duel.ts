@@ -4,8 +4,14 @@ import type { MoveData } from './types';
 export const FRONT: Record<string, number> = {
   ankylosaurus: 92, brachiosaurus: 101, carnotaurus: 75, dilophosaurus: 60,
   pachycephalosaurus: 56, pteranodon: 54, spinosaurus: 97, stegosaurus: 89,
-  therizinosaurus: 57, tyrannosaurus: 84, triceratops: 78, velociraptor: 64,
+  therizinosaurus: 57, tyrannosaurus: 84, triceratops: 78, velociraptor: 49,
 };
+
+/** 진짜 크기에 맞춰 줄인 그림의 배율(scripts/resize-species.py). 그림에서 손으로 잰 자리는 이만큼 줄여 쓴다. */
+export const BODY_SCALE: Record<string, number> = { velociraptor: 0.76 };
+export const bodyScale = (id: string): number => BODY_SCALE[id] ?? 1;
+/** 작은 몸은 이만큼(px) 더 품 안쪽에 잡힌다. */
+export const holdIn = (id: string): number => (1 - bodyScale(id)) * 200;
 
 /** 약공격의 준비와 복귀만 압축한다. 다단 판정 간격·유효 길이·피해는 유지. */
 export function quickLight(move: MoveData): MoveData {

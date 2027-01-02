@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
+import { bodyScale } from '../../combat/duel';
 import { CHARACTERS } from '../../data';
 import { ARENA_LEFT, ARENA_RIGHT } from '../../core/constants';
 import { PIXEL_ART_SCALE, PIXEL_LAYER_W, PIXEL_VIEW_W } from './PixelBackground';
@@ -19,9 +20,9 @@ import { PARALLAX } from './SpriteStage';
 const ROOT = 'dev-art/species';
 const SCALE = 4;
 
-/** 2026-10-29 기준 판정 키. 아트 교체로 이 값이 움직이면 실패한다. */
+/** 판정 키. 아트 교체로 이 값이 움직이면 실패한다. 진짜 크기에 맞춰 줄인 공룡은 줄인 키다(scripts/resize-species.py). */
 const COMBAT_HEIGHT_KEYS: Record<string, number> = {
-  tyrannosaurus: 436, triceratops: 360, velociraptor: 344, spinosaurus: 424,
+  tyrannosaurus: 436, triceratops: 360, velociraptor: 260, spinosaurus: 424,
   ankylosaurus: 328, stegosaurus: 408, carnotaurus: 428, pachycephalosaurus: 388,
   therizinosaurus: 448, dilophosaurus: 376, brachiosaurus: 608, pteranodon: 348,
 };
@@ -113,7 +114,8 @@ describe('artHeight lock: 종별 아트 실측 키 × 4', () => {
       const manifest = JSON.parse(readFileSync(`${ROOT}/${folder}/manifest.json`, 'utf8'));
       const sheet = readSheet(`${ROOT}/${folder}/${manifest.image}`);
       const heights = manifest.clips.idle.frames.map((i: number) => silhouetteHeight(sheet, manifest.frames[i]));
-      const art = Math.max(...heights);
+      // 진짜 크기에 맞춰 줄인 공룡은 줄인 배율까지 곱한다.
+      const art = Math.round(Math.max(...heights) * bodyScale(entry.character));
       const data = byId.get(entry.character);
       expect(data, `${folder}: characters.json에 ${entry.character} 없음`).toBeDefined();
       rows.push(`${entry.character}\tart ${art}px × ${SCALE} = ${art * SCALE}\tartHeight ${data!.artHeight}`);
@@ -125,7 +127,13 @@ describe('artHeight lock: 종별 아트 실측 키 × 4', () => {
 });
 
 describe('displayHeight는 판정 키다 — 아트 교체로 움직이지 않는다', () => {
-  it('12종 판정 키가 2026-10-29 값 그대로다', () => {
+  it('싸움 그림의 배율과 코드의 배율이 같다', () => {
+    for (const [folder, entry] of Object.entries<{ character: string }>(index.species)) {
+      expect(JSON.parse(readFileSync(`${ROOT}/${folder}/duel.json`, 'utf8')).shrink ?? 1, folder).toBe(bodyScale(entry.character));
+    }
+  });
+
+  it('12종 판정 키가 정한 값 그대로다', () => {
     for (const c of CHARACTERS) {
       expect(c.displayHeight, `${c.id}: 판정 키가 바뀌었다 — 그림에 맞춰 다시 잠그면 전투 수치가 흔들린다`)
         .toBe(COMBAT_HEIGHT_KEYS[c.id]);

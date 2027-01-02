@@ -11,7 +11,7 @@ import { contactArt, onArt, ownCommands } from './DuelMotion';
 import {shotNames} from './InkCollision';
 import { describe, expect, it } from 'vitest';
 import { Match } from '../../combat/Match';
-import { FRONT } from '../../combat/duel';
+import { bodyScale, FRONT } from '../../combat/duel';
 import { attackBaseline } from './SpeciesSprite';
 import { getMove } from '../../data';
 import { beat, jawBeat, outline, socket } from './DuelMotion';
@@ -290,7 +290,7 @@ describe('2P 미러 색 — 12종 전부 팔레트 교체(런타임 tint 금지)
     expect(alpha(b).equals(alpha(a))).toBe(true);
     const m = manifestOf(folder);
     const idle = m.frames[m.clips.idle.frames[0]];
-    expect(idle.w - idle.anchor.x).toBe(FRONT[m.character]);
+    expect(Math.round((idle.w - idle.anchor.x) * bodyScale(m.character))).toBe(FRONT[m.character]);
     const pixels = new Uint8ClampedArray(a.rgba.buffer);
     for (const state of ['light', 'strong', 'special'] as const) {
       for (const index of m.clips[state].frames) {
