@@ -6,6 +6,7 @@
  * - 시트는 요청한 캐릭터만 그때 받는다. 준비 전에는 false/null을 돌려주고 호출부가 대체 그림을 그린다.
  */
 import { bodyScale } from '../../combat/duel';
+import { PACK_ART } from '../../data';
 import type { Look } from '../../data/skins';
 import type { AssetLoader } from '../AssetLoader';
 import { paintFrame } from './SkinPaint';
@@ -88,7 +89,7 @@ class DotSpriteSet implements DotSpritesApi {
       this.indexPending = (async () => {
         const raw = await this.loader.loadJson<IndexData>(`${ROOT}index.json`);
         const map: Record<string, string> = {};
-        for (const [folder, entry] of Object.entries(raw?.species ?? {})) map[entry.character] = folder;
+        for (const [folder, entry] of Object.entries({ ...raw?.species, ...PACK_ART })) map[entry.character] = folder;
         this.index = map;
       })().catch(() => { this.index = {}; });
     }

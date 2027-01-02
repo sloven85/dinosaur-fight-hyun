@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest';
-import { CHARACTERS } from '../data';
+import { EVERYONE as CHARACTERS } from '../data';
 import { Match } from './Match';
 import { NULL_INPUT } from './Fighter';
 describe('terminal pose lifecycle',()=>{

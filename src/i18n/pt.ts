@@ -212,4 +212,10 @@ export const PT: Readonly<Record<string, string>> = {
   '좌우로 고르기 · 아래로 이야기 다시 보기 · 확인 선택': 'Esquerda ou direita: escolher · Baixo: ver de novo · OK',
   '새 친구가 열렸어요!': 'Novos amigos!', '숨은 경기장이 열렸어요!': 'Lugares secretos!', '새 경기장이 열렸어요!': 'Lugar novo!', '대전에서도 고를 수 있어요': 'Agora você também pode escolher eles nas lutas', '확인 버튼으로 계속': 'Aperte OK',
   '조각은 어디로 갔을까?': 'Para onde foram os pedaços?', '모두 꽁꽁!': 'Tudo congelou!', '공룡 나라': 'Terra dos Dinos',
+
+  // --- 확장팩: 파라사우롤로푸스 ---
+  '파라사우롤로푸스': 'Parassaurolofo', '파라': 'Para', '메아리': 'Eco', '긴 볏으로 우렁차게 우는 공룡 · 울음이 벽에 튕겨 돌아와요': 'Grita bem alto com a crista longa · O grito bate na parede e volta', '부리 들이받기': 'Bicada forte', '볏 내려치기': 'Cristada',
+  '메아리 울음': 'Grito com eco', '긴 부리가 멀리까지 닿아요': 'O bico longo alcança longe', '볏으로 떠서 발라당 뒤집어요': 'Levanta com a crista e vira você', '발라당 뒤집기': 'Barriga para cima', '울음으로 날려 보내기': 'Grito que arremessa', '부리로 또 콕': 'Outra bicada',
+  '볏으로 밀기': 'Empurrão de crista', '고개 들어 툭': 'Cabeçada para cima', '볏 되돌려치기': 'Cristada de volta', '빽 소리쳐 밀기': 'Grito que empurra', '볏으로 발 걸기': 'Rasteira de crista', '달려들어 콕': 'Bicada correndo',
+  '볏 걸어 올리기': 'Crista para cima', '부리로 콕콕': 'Bicada dupla', '번쩍 일어나 찍기': 'Pisão em pé', '콕 찍고 물러나기': 'Bicar e recuar', '껑충 뛰어 볏 찍기': 'Salto com cristada', '텅!': 'TOIM!',
 };

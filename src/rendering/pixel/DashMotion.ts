@@ -1,4 +1,5 @@
 import type { Fighter } from '../../combat/Fighter';
+import { isPack } from '../../data';
 import { PIXEL_ART_SCALE as S } from './PixelBackground';
 import { support, type Pose } from './DuelMotion';
 
@@ -13,7 +14,9 @@ const TRAIL = 11;
 export function dashPose(f: Fighter, p: Pose): void {
   if (f.dashFrames <= 0) return;
   const { frames, clips } = p.assets.manifest;
-  const [spring, leap, land] = clips.jump.frames;
+  const [spring, leap, third] = clips.jump.frames;
+  // 확장팩 공룡의 셋째 그림은 발을 접고 떠 있는 것이라, 내려설 때는 웅크린 그림을 쓴다.
+  const land = isPack(f.data.id) ? spring : third;
   const left = f.dashFrames, done = f.dashTotal - left;
   const arc = Math.sin(Math.PI * Math.min(1, done / Math.max(1, f.dashTotal - 1)));
   if (f.dashForward) {

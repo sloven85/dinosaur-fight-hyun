@@ -27,7 +27,7 @@ interface AirSpec {
   events?: ScriptEvent[];
 }
 
-const fx = (f: number, kind: 'dust' | 'shake' | 'flash' | 'splash' | 'feathers' | 'slash', strength = 1, y = 0): ScriptEvent =>
+const fx = (f: number, kind: 'dust' | 'shake' | 'flash' | 'splash' | 'feathers' | 'slash' | 'shout', strength = 1, y = 0): ScriptEvent =>
   ({ f, type: 'fx', fx: kind, strength, x: kind === 'dust' ? 0 : 50, y });
 const away = (vx: number, vy: number, knockdown: number): Partial<HitParams> => ({ launch: { vx, vy }, knockdown });
 /** 땅으로 내리꽂기. 떨어지는 순간 땅이 울린다. */
@@ -45,6 +45,7 @@ const pops: Record<string, Omit<AirSpec, 'name' | 'way' | 'start'>> = {
   stegosaurus: { look: 'rise', poses: [60, 61, 62, 17, 64, 65, 66, 67], tip: [82, -48] },
   carnotaurus: { look: 'rise', poses: [26, 27, 27, 26, 18, 24, 28, 29], tip: [70, -64] },
   pachycephalosaurus: { look: 'push', poses: [60, 61, 56, 57, 64, 65, 66, 67], tip: [62, -53] },
+  parasaurolophus: { look: 'rise', poses: [63, 52, 52, 52, 53, 53, 61, 13], tip: [76, -106] },
   therizinosaurus: { look: 'claw', poses: [14, 15, 16, 17, 18, 19, 20, 21], tip: [74, -45] },
   dilophosaurus: { look: 'push', poses: [30, 31, 32, 33, 34, 35, 36, 37], tip: [50, -45] },
   brachiosaurus: { look: 'rise', poses: [56, 57, 57, 56, 18, 19, 20, 21], tip: [121, -100] },
@@ -69,6 +70,8 @@ const ends: Record<string, AirSpec> = {
     hit: away(1400, -560, 46), events: [fx(-10, 'dust'), fx(-4, 'dust', 1.3), fx(0, 'shake', 0.9)] },
   pachycephalosaurus: { name: '하늘 박치기', look: 'push', way: 'leap', start: 12, poses: [56, 57, 57, 54, 31, 36, 28, 29], tip: [42, -90],
     hit: away(300, -1080, 44), events: [fx(-9, 'dust', 1.2), fx(0, 'shake', 0.6)] },
+  parasaurolophus: { name: '울음으로 날려 보내기', look: 'gust', way: 'ground', start: 13, poses: [30, 31, 32, 32, 33, 34, 36, 37], tip: [90, -88],
+    hit: away(900, -820, 46), events: [fx(-8, 'dust'), fx(-1, 'shout'), fx(0, 'shake', 0.8), fx(0, 'flash', 0.6)] },
   therizinosaurus: { name: '하늘 가르기', look: 'claw', way: 'leap', start: 12, poses: [22, 23, 26, 26, 27, 28, 28, 29], windup: [31, 32, 33, 26], tip: [67, -108],
     hit: away(640, -760, 44), events: [fx(-8, 'feathers'), fx(0, 'slash', 1, -200), fx(3, 'slash', 1.3, -120)] },
   dilophosaurus: { name: '번쩍 위에서 치기', look: 'rays', way: 'over', start: 14, poses: [52, 53, 54, 55, 56, 57, 58, 59], tip: [43, -44],

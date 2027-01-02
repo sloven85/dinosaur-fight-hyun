@@ -17,11 +17,13 @@ import { DOT, DOT_K_BATTLE, DOT_K_UI, dotTextWidth, inDotGrid, inDotScale, slab,
 const LIGHT_LOOKS: Record<string, ComboLook> = {
   tyrannosaurus: 'bite', triceratops: 'stab', velociraptor: 'claw', spinosaurus: 'claw', ankylosaurus: 'push', stegosaurus: 'stab',
   carnotaurus: 'stab', pachycephalosaurus: 'push', therizinosaurus: 'claw', dilophosaurus: 'stab', brachiosaurus: 'kick', pteranodon: 'stab',
+  parasaurolophus: 'stab',
 };
 /** 첫 강공격과 특수기. 돌진처럼 오래 밀고 가는 기술과 특수기는 맞은 자리에만 나온다. */
 const HEAVY_LOOKS: Record<string, ComboLook> = {
   tyrannosaurus_heavy: 'bite', triceratops_heavy: 'rise', velociraptor_heavy: 'kick', spinosaurus_heavy: 'sweep', ankylosaurus_heavy: 'chop',
   carnotaurus_heavy: 'dash', pachycephalosaurus_heavy: 'push', therizinosaurus_heavy: 'claw', brachiosaurus_heavy: 'slam', pteranodon_heavy: 'dive',
+  parasaurolophus_heavy: 'chop',
   triceratops_special: 'dash', velociraptor_special: 'claw', spinosaurus_special: 'bite', ankylosaurus_special: 'burst', carnotaurus_special: 'dash',
   pachycephalosaurus_special: 'burst', therizinosaurus_special: 'spin', dilophosaurus_special: 'stab', brachiosaurus_special: 'slam', pteranodon_special: 'sweep',
 };
@@ -31,6 +33,8 @@ const COUNT_INKS = [[DOT.white, '#ffd98a'], [DOT.gold, '#ff9a1e'], [DOT.gold, '#
 export const TRAIL_LIFE = 20;
 const COUNT_LIFE = 48;
 const TAG_TOP = 345;
+/** 머리 위가 아니라 벽에 뜨는 말의 번호는 여기서부터다. */
+const WALL = 2;
 export const BANNER_LIFE = 56;
 
 interface Trail { x: number; y: number; dir: 1 | -1; look: ComboLook; size: number; id: string; owner: number; ground: number; age: number }
@@ -79,6 +83,11 @@ export class ComboShow {
       // 막은 쪽 몸 위에 띄운다.
       this.tags.set(e.player, { x: e.x + (e.perfect ? e.direction : -e.direction) * 90, y: Math.max(TAG_TOP, ground + Math.min(-300, e.y * 1.8)),
         word: e.perfect ? '딱 막기!' : '밀쳐내기!', ink: e.perfect ? '#89eaff' : '#ffdf46', age: 0 });
+      return;
+    }
+    if (e.fx === 'echo') {
+      // 울음이 튕긴 벽 바로 안쪽에 띄운다.
+      this.tags.set(WALL + e.player, { x: e.x + e.direction * 130, y: ground + e.y - 120, word: '텅!', ink: '#8ae8ff', age: 0 });
       return;
     }
     if (e.type !== 'hit') return;

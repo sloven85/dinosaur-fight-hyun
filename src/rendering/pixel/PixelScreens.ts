@@ -7,7 +7,7 @@
 import { tr } from '../../i18n';
 import { SHORT_NAMES } from '../../data/story';
 import { SKINS, SKIN_GOALS, resolveLooks, type Look, type SkinId } from '../../data/skins';
-import { CHARACTERS, getMove, getStage } from '../../data';
+import { CHARACTERS, getMove, getStage, type CharacterData } from '../../data';
 import { TRAITS } from '../../combat/traits';
 import type { AssetLoader } from '../AssetLoader';
 import { drawKeyCard, drawMenuKeys, type GuideKeys } from './KeyGuide';
@@ -319,12 +319,14 @@ export interface SelectPickView {
 
 export interface SelectView {
   loader: AssetLoader;
+  /** 고를 수 있는 공룡. 적지 않으면 원래 열둘이다. */
+  roster?: readonly CharacterData[];
   picks: [SelectPickView, SelectPickView];
   settings: string[];
   twoPlayer: boolean;
   /** 1인 대전: 지금 고르는 쪽(0은 내 공룡, 1은 컴퓨터 공룡). */
   choosing?: 0 | 1;
-  /** 아직 아케이드로 열지 않은 칸(CHARACTERS 순서). */
+  /** 아직 아케이드로 열지 않은 칸(roster 순서). */
   locked?: readonly boolean[];
   /** 잠긴 칸을 가리킬 때 여는 방법. */
   lockNote?: string;
@@ -341,6 +343,7 @@ export const SELECT_FACE = 43;
 export const FACE_INKS: Record<string, string> = {
   tyrannosaurus: '#4c7a4e', triceratops: '#8c6a3a', velociraptor: '#a8542a', spinosaurus: '#2c7280', ankylosaurus: '#7a5230', stegosaurus: '#5c8a44',
   carnotaurus: '#8c2f2f', pachycephalosaurus: '#6d6660', therizinosaurus: '#6e4d80', dilophosaurus: '#8f8a2c', brachiosaurus: '#527f95', pteranodon: '#5b4a9a',
+  parasaurolophus: '#6e5c2c',
 };
 
 /** 난이도·도움은 1인 대전에서만 적용된다. 2인 대전에서는 그 사실을 그대로 적는다. */
@@ -351,8 +354,10 @@ export function selectSettingsChip(settings: readonly string[], twoPlayer: boole
 }
 
 export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView): void {
-  const sprites = dotSprites(view.loader);
-  for (const character of CHARACTERS) sprites.request(character.id);
+  const sprites = dotSprites(view.loader), { roster = CHARACTERS } = view;
+  // 확장팩 공룡까지 한 줄에 들어가게 칸을 조금 좁힌다.
+  const cell = roster.length > CHARACTERS.length ? 44 : SELECT_CELL, face = cell - SELECT_CELL + SELECT_FACE, mid = Math.floor(face / 2);
+  for (const character of roster) sprites.request(character.id);
   const time = view.time ?? 0;
 
   inDotGrid(g, DOT_K_UI, (c) => {
@@ -376,7 +381,7 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
         title(c, '랜덤', left ? 14 : W - 14, 23, 25, DOT.white, { align: left ? 'left' : 'right' });
         return;
       }
-      const one = CHARACTERS[pick.cursor], shut = !!view.locked?.[pick.cursor];
+      const one = roster[pick.cursor], shut = !!view.locked?.[pick.cursor];
       const align = left ? 'left' : 'right', at = (v: number): number => (left ? v : W - v);
       c.save();
       if (shut) c.globalAlpha = 0.3;
@@ -416,28 +421,28 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
     textCenter(c, selectSettingsChip(view.settings, view.twoPlayer), W / 2, 176, { size: 9, color: DOT.dim });
 
     box(c, 0, 246, W, H - 246, DOT.ink);
-    [...CHARACTERS, null].forEach((character, i) => {
+    [...roster, null].forEach((character, i) => {
       // 랜덤 칸은 번호로는 끝이지만 맨 앞에 놓는다.
-      const x = 14 + (character ? i + 1 : 0) * SELECT_CELL, y = 256, mine = view.picks.map((p) => !p.hidden && p.cursor === i);
+      const x = 14 + (character ? i + 1 : 0) * cell, y = 256, mine = view.picks.map((p) => !p.hidden && p.cursor === i);
       const lift = mine[0] || mine[1] ? 4 : 0;
-      if (mine[0]) box(c, x - 3, y - 3 - lift, mine[1] ? 25 : 49, 49, DOT.p1);
-      if (mine[1]) box(c, mine[0] ? x + 22 : x - 3, y - 3 - lift, mine[0] ? 24 : 49, 49, DOT.p2);
-      box(c, x, y - lift, SELECT_FACE, SELECT_FACE, character ? FACE_INKS[character.id] : DOT.shade);
-      if (!character) title(c, '?', x + SELECT_FACE / 2, y + SELECT_FACE / 2 - lift, 30, DOT.gold, { align: 'center', two: DOT.goldDark });
-      else if (!drawFace(c, sprites, character.id, x, y - lift, SELECT_FACE)) textCenter(c, character.name.slice(0, 2), x + 21, y + 21, { size: 14, color: DOT.dim });
+      if (mine[0]) box(c, x - 3, y - 3 - lift, mine[1] ? mid + 4 : face + 6, face + 6, DOT.p1);
+      if (mine[1]) box(c, mine[0] ? x + mid + 1 : x - 3, y - 3 - lift, mine[0] ? face - mid + 2 : face + 6, face + 6, DOT.p2);
+      box(c, x, y - lift, face, face, character ? FACE_INKS[character.id] : DOT.shade);
+      if (!character) title(c, '?', x + face / 2, y + face / 2 - lift, 30, DOT.gold, { align: 'center', two: DOT.goldDark });
+      else if (!drawFace(c, sprites, character.id, x, y - lift, face)) textCenter(c, character.name.slice(0, 2), x + mid, y + mid, { size: 14, color: DOT.dim });
       if (view.locked?.[i]) {
-        box(c, x, y - lift, SELECT_FACE, SELECT_FACE, 'rgba(18, 13, 28, 0.78)');
-        drawLock(c, x + SELECT_FACE / 2, y + SELECT_FACE / 2 - lift);
+        box(c, x, y - lift, face, face, 'rgba(18, 13, 28, 0.78)');
+        drawLock(c, x + face / 2, y + face / 2 - lift);
       }
       for (const player of [0, 1]) if (mine[player]) {
-        title(c, `${player + 1}P`, mine[0] && mine[1] ? x + 10 + player * 23 : x + 21, 306, 14, player ? DOT.p2 : DOT.p1, { align: 'center', rim: 0 });
+        title(c, `${player + 1}P`, mine[0] && mine[1] ? x + mid - 11 + player * 23 : x + mid, 306, 14, player ? DOT.p2 : DOT.p1, { align: 'center', rim: 0 });
       }
     });
 
     const words = [['confirm', '고르기'], ['cancel', '뒤로'], ['special', '기술표']] as const;
     menuKeys(c, view.guides[0], words, 14, 322);
     if (view.guides[1]) menuKeys(c, view.guides[1], words, W - 14 - 126, 322);
-    const pick = CHARACTERS[view.picks[view.choosing ?? 0].cursor];
+    const pick = roster[view.picks[view.choosing ?? 0].cursor];
     if (view.lockNote) textCenter(c, clipText(view.lockNote, 12, 340), W / 2, 338, { size: 12, color: DOT.gold });
     else if (view.picks.some((one) => one.skin !== undefined && !one.locked && !one.hidden)) textCenter(c, '좌우로 색을 바꾸고 확인을 누르세요', W / 2, 338, { size: 12, color: DOT.white });
     else if (!pick) textCenter(c, '아무 공룡이나 고릅니다', W / 2, 338, { size: 12, color: DOT.white });

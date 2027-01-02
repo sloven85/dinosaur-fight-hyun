@@ -24,6 +24,8 @@ import {
   START_X_P1,
   START_X_P2,
   STRING_DAMAGE,
+  ARENA_LEFT,
+  ARENA_RIGHT,
 } from '../core/constants';
 import { AIController } from '../ai/AIController';
 import {
@@ -81,7 +83,7 @@ export interface Projectile {
   attackId: number;
   /** 이미 맞혔는지(관통 투사체). */
   spent: boolean;
-  readonly spec: ProjectileSpec;
+  spec: ProjectileSpec;
   facing: 1 | -1;
 }
 
@@ -109,7 +111,8 @@ export interface MatchEvent {
   thrown?: boolean;
   /** shove = 막던 쪽(player)이 밀쳐냈다. fx = 기술 스크립트가 낸 화면 연출(흔들림·먼지·충격파·물보라·번쩍). stun = 기절 시작. */
   type: 'hit' | 'guard' | 'ko' | 'fx' | 'stun' | 'special' | 'shove';
-  fx?: 'shake' | 'dust' | 'shockwave' | 'splash' | 'flash' | 'slash' | 'feathers';
+  /** echo = 울음이 화면 끝에 튕겼다. */
+  fx?: 'shake' | 'dust' | 'shockwave' | 'splash' | 'flash' | 'slash' | 'feathers' | 'shout' | 'echo';
   strength?: number;
   /** 사건이 일어난 위치(화면 x, 지면 기준 y). */
   x: number;
@@ -127,6 +130,9 @@ export interface MatchEvent {
   combo?: string;
   streak?: number;
 }
+
+/** 돌아오는 메아리의 빠르기(나갈 때의 배율). 보고 뛰거나 막을 틈을 준다. */
+const ECHO_SPEED = 0.8;
 
 /** 특수기 컷인 동안 경기를 멈추는 프레임(0.6초). */
 export const SPECIAL_CUTIN_FRAMES = 36;
@@ -967,6 +973,20 @@ export class Match {
     });
   }
 
+  /** 울음이 화면 끝에 닿으면 메아리가 되어 돌아온다. 나갈 때 맞았어도 한 번 더 맞는다. */
+  private bounce(p: Projectile): void {
+    const wall = p.vx > 0 ? ARENA_RIGHT : ARENA_LEFT;
+    if (!p.spec.echo || (p.x - wall) * p.vx < 0) return;
+    const { echo, ...call } = p.spec;
+    p.spec = { ...call, ...echo, wave: 'echo' };
+    p.x = wall;
+    p.vx *= -ECHO_SPEED;
+    p.facing = -p.facing as 1 | -1;
+    p.spent = false;
+    p.age = 0;
+    this.events.push({ type: 'fx', fx: 'echo', x: p.x, y: p.y, direction: p.facing, kind: p.kind, player: p.owner });
+  }
+
   private stepProjectiles(dt: number): void {
     const alive: Projectile[] = [];
     for (const p of this.projectiles) {
@@ -976,14 +996,15 @@ export class Match {
       p.y += p.vy * dt;
       p.rotation = p.spin === null ? Math.atan2(p.vy, Math.abs(p.vx)) : p.rotation + p.spin * dt;
       p.age += dt;
+      this.bounce(p);
       if (p.life <= 0 || p.x < -400 || p.x > 2320 || p.y > 0) {
         if (p.y > 0) this.events.push({ type: 'fx', fx: 'dust', strength: 0.8, x: p.x, y: 0, direction: p.facing, kind: p.kind, player: p.owner });
         continue;
       }
       const target = this.fighters[1 - p.owner];
       const owner = this.fighters[p.owner];
-      // 다음 단으로 넘어갔으면 앞 기술의 여파가 끼어들어 넘어뜨리지 않게 한다.
-      if ((owner.attack?.combo?.length ?? 0) > 1 && p.attackId !== owner.attack!.attackId) continue;
+      // 다음 단으로 넘어갔으면 앞 기술의 여파가 끼어들어 넘어뜨리지 않게 한다. 돌아오는 메아리는 연속기를 도우므로 그대로 둔다.
+      if (!p.spec.wave && (owner.attack?.combo?.length ?? 0) > 1 && p.attackId !== owner.attack!.attackId) continue;
       const grow = 1 + (p.spec.grow ?? 0) * p.age;
       const box: Rect = {
         left: p.x - (p.spec.w * grow) / 2,
@@ -991,6 +1012,8 @@ export class Match {
         top: p.y - (p.spec.h * grow) / 2,
         bottom: p.y + (p.spec.h * grow) / 2,
       };
+      // 울음은 뜬 몸 밑으로 들어가면 넘은 것으로 친다. 몸이 긴 공룡도 제때 뛰면 피한다.
+      if (p.spec.wave && !target.onGround && rectsOverlap(box, target.hurtbox())) p.spent = true;
       if (
         !p.spec.harmless &&
         !p.spent &&

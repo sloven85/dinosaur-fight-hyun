@@ -1,0 +1,322 @@
+{
+  "characters": [
+    {
+      "id": "parasaurolophus",
+      "name": "파라사우롤로푸스",
+      "archetype": "trick",
+      "archetypeLabel": "메아리",
+      "cpuStyle": "balanced",
+      "cpuPace": {
+        "easy": 1.1,
+        "normal": 1.24
+      },
+      "baseHealth": 275,
+      "speedScale": 1.05,
+      "damageScale": 1.08,
+      "displayHeight": 432,
+      "artHeight": 432,
+      "color": "#8C6E34",
+      "rigPath": "assets/characters/parasaurolophus/rig.json",
+      "moves": {
+        "light": "parasaurolophus_light",
+        "heavy": "parasaurolophus_heavy",
+        "special": "parasaurolophus_special"
+      },
+      "alternatePalette": {
+        "skin": "#4F9BA8"
+      },
+      "description": "긴 볏으로 우렁차게 우는 공룡 · 울음이 벽에 튕겨 돌아와요"
+    }
+  ],
+  "moves": [
+    {
+      "id": "parasaurolophus_light",
+      "kind": "light",
+      "name": "부리 들이받기",
+      "startupFrames": 6,
+      "activeFrames": 4,
+      "recoveryFrames": 14,
+      "damage": 10,
+      "knockback": 70,
+      "hitstunFrames": 12,
+      "hitstopFrames": 3,
+      "meterCost": 0,
+      "hitboxes": [
+        {
+          "startFrame": 6,
+          "endFrame": 9,
+          "x": 220,
+          "y": -340,
+          "width": 150,
+          "height": 120
+        }
+      ],
+      "script": {
+        "frames": 32,
+        "reach": 120,
+        "keys": [
+          {
+            "f": 0,
+            "x": 0
+          },
+          {
+            "f": 5,
+            "x": -14,
+            "ease": "out"
+          },
+          {
+            "f": 9,
+            "x": 50,
+            "ease": "out"
+          },
+          {
+            "f": 15,
+            "x": 50
+          },
+          {
+            "f": 30,
+            "x": 0
+          }
+        ],
+        "hits": [
+          {
+            "from": 8,
+            "to": 11,
+            "box": {
+              "x": -60,
+              "y": -400,
+              "w": 180,
+              "h": 270,
+              "anchor": "front"
+            },
+            "damage": 10,
+            "knockback": 75,
+            "hitstun": 13,
+            "hitstop": 6,
+            "fx": "light"
+          }
+        ],
+        "events": []
+      }
+    },
+    {
+      "id": "parasaurolophus_heavy",
+      "kind": "heavy",
+      "name": "볏 내려치기",
+      "startupFrames": 14,
+      "activeFrames": 6,
+      "recoveryFrames": 24,
+      "damage": 18,
+      "knockback": 120,
+      "hitstunFrames": 20,
+      "hitstopFrames": 5,
+      "meterCost": 0,
+      "hitboxes": [
+        {
+          "startFrame": 14,
+          "endFrame": 19,
+          "x": 220,
+          "y": -360,
+          "width": 180,
+          "height": 300
+        }
+      ],
+      "script": {
+        "frames": 50,
+        "reach": 150,
+        "keys": [
+          {
+            "f": 0,
+            "x": 0
+          },
+          {
+            "f": 10,
+            "x": -24,
+            "ease": "out"
+          },
+          {
+            "f": 16,
+            "x": 70,
+            "ease": "in"
+          },
+          {
+            "f": 26,
+            "x": 70
+          },
+          {
+            "f": 48,
+            "x": 0
+          }
+        ],
+        "hits": [
+          {
+            "from": 16,
+            "to": 20,
+            "box": {
+              "x": -60,
+              "y": -420,
+              "w": 210,
+              "h": 420,
+              "anchor": "front"
+            },
+            "damage": 18,
+            "knockback": 140,
+            "hitstun": 22,
+            "hitstop": 7,
+            "fx": "heavy",
+            "level": "high"
+          }
+        ],
+        "events": [
+          {
+            "f": 17,
+            "type": "fx",
+            "fx": "dust",
+            "strength": 1.1,
+            "x": 0,
+            "y": 0
+          },
+          {
+            "f": 17,
+            "type": "fx",
+            "fx": "shake",
+            "strength": 0.5
+          }
+        ]
+      }
+    },
+    {
+      "id": "parasaurolophus_special",
+      "kind": "special",
+      "name": "메아리 울음",
+      "startupFrames": 18,
+      "activeFrames": 12,
+      "recoveryFrames": 30,
+      "damage": 13,
+      "knockback": 90,
+      "hitstunFrames": 20,
+      "hitstopFrames": 4,
+      "meterCost": 100,
+      "hitboxes": [
+        {
+          "startFrame": 18,
+          "endFrame": 29,
+          "x": 260,
+          "y": -380,
+          "width": 200,
+          "height": 300
+        }
+      ],
+      "script": {
+        "frames": 60,
+        "reach": 1200,
+        "keys": [
+          {
+            "f": 0,
+            "x": 0
+          },
+          {
+            "f": 12,
+            "x": -20,
+            "ease": "out"
+          },
+          {
+            "f": 18,
+            "x": 16,
+            "ease": "out"
+          },
+          {
+            "f": 40,
+            "x": 16
+          },
+          {
+            "f": 58,
+            "x": 0
+          }
+        ],
+        "hits": [],
+        "events": [
+          {
+            "f": 18,
+            "type": "projectile",
+            "x": 30,
+            "y": -230,
+            "vx": 1100,
+            "spin": 0,
+            "w": 150,
+            "h": 320,
+            "wave": "call",
+            "noTrail": true,
+            "groundOnly": true,
+            "damage": 13,
+            "knockback": 70,
+            "hitstun": 20,
+            "hitstop": 4,
+            "life": 3,
+            "pierce": true,
+            "fx": "special",
+            "echo": {
+              "damage": 12,
+              "knockback": 40,
+              "hitstun": 20,
+              "hitstop": 7,
+              "stun": 62
+            }
+          },
+          {
+            "f": 24,
+            "type": "projectile",
+            "x": 30,
+            "y": -230,
+            "vx": 1100,
+            "spin": 0,
+            "w": 150,
+            "h": 320,
+            "wave": "call",
+            "noTrail": true,
+            "groundOnly": true,
+            "damage": 0,
+            "knockback": 0,
+            "hitstun": 0,
+            "hitstop": 0,
+            "life": 0.5,
+            "harmless": true,
+            "fade": true
+          },
+          {
+            "f": 30,
+            "type": "projectile",
+            "x": 30,
+            "y": -230,
+            "vx": 1100,
+            "spin": 0,
+            "w": 150,
+            "h": 320,
+            "wave": "call",
+            "noTrail": true,
+            "groundOnly": true,
+            "damage": 0,
+            "knockback": 0,
+            "hitstun": 0,
+            "hitstop": 0,
+            "life": 0.4,
+            "harmless": true,
+            "fade": true
+          },
+          {
+            "f": 18,
+            "type": "fx",
+            "fx": "shake",
+            "strength": 0.9
+          },
+          {
+            "f": 18,
+            "type": "fx",
+            "fx": "flash",
+            "strength": 0.7
+          }
+        ]
+      }
+    }
+  ]
+}

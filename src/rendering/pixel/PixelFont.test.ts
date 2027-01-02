@@ -5,7 +5,7 @@ import { airName } from '../../combat/air';
 import { COMBO_ROUTES, comboName } from '../../combat/combos';
 import { GRABS } from '../../combat/grabs';
 import { TRAITS } from '../../combat/traits';
-import { CHARACTERS, STAGES, getMove } from '../../data';
+import { EVERYONE as CHARACTERS, STAGES, getMove } from '../../data';
 import { PROLOGUE, ROUTES, SHORT_NAMES, TRUE_ENDING } from '../../data/story';
 import { BODY_FONT, HAN_FONTS, KANA_FONT, PIXEL_FONT_FILES, TITLE_FONT, faceFor } from './PixelFont';
 

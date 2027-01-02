@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ComboLook } from '../../combat/combos';
-import { CHARACTERS } from '../../data';
+import { EVERYONE as CHARACTERS } from '../../data';
 import { drawHit, hitColors } from './HitArt';
 import { Ink, RIM } from './Ink';
 

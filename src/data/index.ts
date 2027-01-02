@@ -2,6 +2,7 @@ import type { CpuDifficulty } from '../core/settings';
 import charactersJson from './characters.json';
 import stagesJson from './stages.json';
 import movesJson from './moves.json';
+import packJson from './pack.json';
 import type { MoveData } from '../combat/types';
 
 export interface MoveSet {
@@ -89,8 +90,18 @@ export interface StageData {
 }
 
 export const CHARACTERS = charactersJson.characters as CharacterData[];
+/** 만드는 중인 확장팩 공룡. 주소 뒤에 ?pack=1을 붙였을 때만 고르기 화면에 나온다. */
+export const PACK = packJson.characters as CharacterData[];
+/** 확장팩 공룡의 그림 폴더(dev-art/species/). */
+export const PACK_ART: Readonly<Record<string, { character: string }>> = { para: { character: 'parasaurolophus' } };
+export const packOpen = typeof location !== 'undefined' && new URLSearchParams(location.search).get('pack') === '1';
+export const isPack = (id: string): boolean => PACK.some((one) => one.id === id);
+/** 원래 열둘과 확장팩. */
+export const EVERYONE: readonly CharacterData[] = [...CHARACTERS, ...PACK];
+/** 확장팩까지 찾아보고, 없으면 undefined다. */
+export const findCharacter = (id: string | null): CharacterData | undefined => EVERYONE.find((one) => one.id === id);
 export const STAGES = stagesJson.stages as StageData[];
-export const MOVES = movesJson.moves as MoveData[];
+export const MOVES = [...movesJson.moves, ...packJson.moves] as MoveData[];
 
 export function getMove(id: string): MoveData {
   const found = MOVES.find((move) => move.id === id);
@@ -101,7 +112,7 @@ export function getMove(id: string): MoveData {
 }
 
 export function getCharacter(id: string): CharacterData {
-  const found = CHARACTERS.find((character) => character.id === id);
+  const found = findCharacter(id);
   if (!found) {
     throw new Error(`알 수 없는 캐릭터 id: ${id}`);
   }

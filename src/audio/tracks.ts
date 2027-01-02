@@ -30,6 +30,7 @@ export const SPECIES_VOICE: Record<string, string> = {
   dilophosaurus: 'dilo_shriek',
   brachiosaurus: 'brachio_trumpet',
   pteranodon: 'ptera_screech',
+  parasaurolophus: 'para_call',
 };
 
 const SPECIES = Object.keys(SPECIES_VOICE);
@@ -108,6 +109,10 @@ export const AUDIO_TRACKS: readonly AudioTrack[] = [
   { id: 'brachio_trumpet', path: 'assets/audio/sfx/brachio_trumpet.mp3', kind: 'sfx' },
   { id: 'ptera_screech', path: 'assets/audio/sfx/ptera_screech.mp3', kind: 'sfx' },
   { id: 'spino_roar', path: 'assets/audio/sfx/spino_roar.mp3', kind: 'sfx' },
+  // 확장팩: 파라의 울음과, 울음이 벽에 튕기는 소리(expansion/sounds.py로 만든다).
+  { id: 'para_call', path: 'assets/audio/sfx/para_call.mp3', kind: 'sfx' },
+  { id: 'para_shout', path: 'assets/audio/sfx/para_shout.mp3', kind: 'sfx' },
+  { id: 'echo_wall', path: 'assets/audio/sfx/echo_wall.mp3', kind: 'sfx' },
   { id: 'meteor_impact', path: 'assets/audio/sfx/meteor_impact.mp3', kind: 'sfx' },
   { id: 'wave_crash', path: 'assets/audio/sfx/wave_crash.mp3', kind: 'sfx' },
   { id: 'tornado_loop', path: 'assets/audio/sfx/tornado_loop.mp3', kind: 'sfx' },

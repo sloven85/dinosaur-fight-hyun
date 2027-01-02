@@ -1,4 +1,4 @@
-import { CHARACTERS } from '../../data';
+import { findCharacter } from '../../data';
 import type { Look } from '../../data/skins';
 import type { DotSpritesApi } from './DotSprites';
 import { DOT, box, textCenter } from './PixelStyle';
@@ -93,7 +93,7 @@ function drawDust(c: CanvasRenderingContext2D, x: number, t: number): void {
 
 /** 입에서 퍼지는 소리 물결. 키가 큰 공룡일수록 높은 데서 나온다. */
 function drawRoar(c: CanvasRenderingContext2D, id: string, x: number, facing: 1 | -1, t: number): void {
-  const tall = CHARACTERS.find((one) => one.id === id)?.artHeight ?? 480;
+  const tall = findCharacter(id)?.artHeight ?? 480;
   const mouthX = x + facing * 62, mouthY = GROUND - Math.min(158, Math.round(tall / 4 * 0.9));
   c.save();
   for (let ring = 0; ring < 3; ring++) {

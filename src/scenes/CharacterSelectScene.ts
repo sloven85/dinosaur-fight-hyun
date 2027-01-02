@@ -1,7 +1,7 @@
 import { tr, voiceLanguage } from '../i18n';
 import { nameCall } from '../audio/tracks';
 import type { GameContext } from '../core/GameContext';
-import { CHARACTERS, getStage, type CharacterData } from '../data';
+import { CHARACTERS, PACK, getStage, isPack, packOpen, type CharacterData } from '../data';
 import { DEX } from '../data/dex';
 import { RIVALS, SKINS, SKIN_GOALS, skinKey } from '../data/skins';
 import { ROUTES, SHORT_NAMES } from '../data/story';
@@ -24,8 +24,6 @@ interface PlayerPick {
   skin: number;
 }
 
-/** 공룡 줄 맨 앞에 놓이는 랜덤 칸(번호로는 공룡들 다음). */
-const RANDOM = CHARACTERS.length;
 
 /** 진행자가 이름 하나를 부르는 시간(초). 둘이 한꺼번에 골라도 차례로 부른다. */
 const CALL_SECONDS = { ko: 1.3, en: 1.8, es: 1.6, pt: 1.6, de: 1.7, fr: 1.6, ja: 1.6, zh: 1.6 };
@@ -35,9 +33,11 @@ export class CharacterSelectScene extends BaseScene {
   /** 캡처 스크립트·진단용 고정 이름(번들에서 클래스 이름이 압축되어도 유지). */
   readonly sceneId = 'CharacterSelectScene';
   readonly touchButtons: readonly TouchButton[] = [['confirm', '확인'], ['cancel', '뒤로'], ['special', '기술표']];
+  /** 고를 수 있는 공룡. 온라인은 두 기기의 번호가 같아야 하므로 언제나 원래 열둘이다. */
+  private roster: readonly CharacterData[] = CHARACTERS;
   private readonly picks: [PlayerPick, PlayerPick] = [
-    { cursor: RANDOM, locked: false, coloring: false, skin: 0 },
-    { cursor: RANDOM, locked: false, coloring: false, skin: 0 },
+    { cursor: 0, locked: false, coloring: false, skin: 0 },
+    { cursor: 0, locked: false, coloring: false, skin: 0 },
   ];
   /** 둘 다 고른 뒤 흐른 시간. 누가 골라졌는지 보고 넘어가게 잠깐 머문다. */
   private readyTime = 0;
@@ -51,8 +51,13 @@ export class CharacterSelectScene extends BaseScene {
   private calls: string[] = [];
   private callUntil = 0;
 
+  /** 공룡 줄 맨 앞에 놓이는 랜덤 칸(번호로는 공룡들 다음). */
+  private get random(): number { return this.roster.length; }
+
   enter(context: GameContext): void {
     super.enter(context);
+    if (packOpen && !context.net) this.roster = [...CHARACTERS, ...PACK];
+    for (const pick of this.picks) pick.cursor = this.random;
     context.audio.playBgm('title');
   }
 
@@ -79,7 +84,7 @@ export class CharacterSelectScene extends BaseScene {
         const pick = this.picks[player], hand = this.handOf(player);
         if (pick.locked) continue;
         const step = Number(input.isPressed(hand, 'right')) - Number(input.isPressed(hand, 'left'));
-        pick.cursor = (pick.cursor + step + CHARACTERS.length) % CHARACTERS.length;
+        pick.cursor = (pick.cursor + step + this.roster.length) % this.roster.length;
       }
       return;
     }
@@ -87,7 +92,7 @@ export class CharacterSelectScene extends BaseScene {
     if (!coloring && !input.anyPressed('cancel') && (input.anyPressed('special') || input.anyPressed('heavy'))) {
       // 랜덤 칸에는 보여 줄 기술표가 없다.
       this.movesPage = 0;
-      this.showingMoves = active.every((player) => this.picks[player].cursor !== RANDOM);
+      this.showingMoves = active.every((player) => this.picks[player].cursor !== this.random);
       return;
     }
 
@@ -123,22 +128,22 @@ export class CharacterSelectScene extends BaseScene {
         this.color(player);
         continue;
       }
-      if (input.isPressed(hand, 'left')) pick.cursor = moveListIndex(pick.cursor, RANDOM + 1, -1);
-      if (input.isPressed(hand, 'right')) pick.cursor = moveListIndex(pick.cursor, RANDOM + 1, 1);
+      if (input.isPressed(hand, 'left')) pick.cursor = moveListIndex(pick.cursor, this.random + 1, -1);
+      if (input.isPressed(hand, 'right')) pick.cursor = moveListIndex(pick.cursor, this.random + 1, 1);
 
       if (input.isPressed(hand, 'confirm')) {
         const foe = hand !== player;
-        if (pick.cursor === RANDOM) {
-          pick.cursor = foe ? CHARACTERS.indexOf(pickCpuCharacter(this.picks[0].cursor, (id) => !this.isLocked(id)))
-            : randomIndex(CHARACTERS, (id) => this.isLocked(id));
+        if (pick.cursor === this.random) {
+          pick.cursor = foe ? this.roster.indexOf(pickCpuCharacter(this.roster, this.picks[0].cursor, (id) => !this.isLocked(id)))
+            : randomIndex(this.roster, (id) => this.isLocked(id));
         }
-        if (this.isLocked(CHARACTERS[pick.cursor].id)) this.context.audio.playSfx('ui_cancel');
+        if (this.isLocked(this.roster[pick.cursor].id)) this.context.audio.playSfx('ui_cancel');
         else {
           pick.skin = 0;
           // 컴퓨터 공룡은 색까지 고르지 않는다.
           if (foe) this.lockIn(player);
           else pick.coloring = true;
-          this.calls.push(CHARACTERS[pick.cursor].id);
+          this.calls.push(this.roster[pick.cursor].id);
         }
       }
     }
@@ -185,16 +190,16 @@ export class CharacterSelectScene extends BaseScene {
 
   private lockIn(player: 0 | 1): void {
     const pick = this.picks[player];
-    this.context.session.characters[player] = CHARACTERS[pick.cursor].id;
+    this.context.session.characters[player] = this.roster[pick.cursor].id;
     this.context.session.skins[player] = SKINS[pick.skin].id;
     pick.locked = true;
   }
 
   private pickView(player: 0 | 1): SelectPickView {
-    const { cursor, locked, coloring, skin } = this.picks[player], one = CHARACTERS[cursor] ?? CHARACTERS[0];
+    const { cursor, locked, coloring, skin } = this.picks[player], one = this.roster[cursor] ?? this.roster[0];
     return {
       cursor, locked, skin: coloring ? skin : undefined,
-      lockedSkins: coloring ? SKINS.map(({ id }) => this.isSkinLocked(this.picks[player], id)) : undefined, random: cursor === RANDOM,
+      lockedSkins: coloring ? SKINS.map(({ id }) => this.isSkinLocked(this.picks[player], id)) : undefined, random: cursor === this.random,
       speed: statLevel(one.speedScale, 0.68, 1.24), power: statLevel(one.damageScale, 0.9, 1.2), toughness: statLevel(one.baseHealth, 214, 320),
     };
   }
@@ -204,9 +209,10 @@ export class CharacterSelectScene extends BaseScene {
     const cpuMode = this.context.session.mode === 'cpu';
     // 잠긴 공룡을 가리킨 쪽의 여는 방법을 적는다. 둘 다면 1P 것.
     const active = this.active();
-    const shut = active.map((player) => CHARACTERS[this.picks[player].cursor]?.id).find((id) => id && this.isLocked(id));
+    const shut = active.map((player) => this.roster[this.picks[player].cursor]?.id).find((id) => id && this.isLocked(id));
     drawSelectScreen(g, {
       loader: this.context.assets,
+      roster: this.roster,
       picks: [this.pickView(0), { ...this.pickView(1), hidden: cpuMode && !this.picks[0].locked }],
       choosing: cpuMode ? active[0] : undefined,
       time: this.time,
@@ -216,7 +222,7 @@ export class CharacterSelectScene extends BaseScene {
         cpuMode ? '1인 대전' : this.context.net ? '온라인 대전' : '2인 대전',
       ],
       twoPlayer: !cpuMode,
-      locked: CHARACTERS.map((character) => this.isLocked(character.id)),
+      locked: this.roster.map((character) => this.isLocked(character.id)),
       lockNote: this.time < this.leaveUntil ? '뒤로를 한 번 더 누르면 대전을 끝내고 나가요' : this.skinHint() ?? (shut ? unlockHint(shut) : undefined),
       guides: guideKeys(this.context),
       online: net ? { names: [net.nameOf(0), net.nameOf(1)], me: net.me } : undefined,
@@ -224,7 +230,7 @@ export class CharacterSelectScene extends BaseScene {
     if (this.showingMoves) {
       drawMovesScreen(g, {
         loader: this.context.assets,
-        cards: active.map((player) => ({ player, hand: this.handOf(player), id: CHARACTERS[this.picks[player].cursor].id })),
+        cards: active.map((player) => ({ player, hand: this.handOf(player), id: this.roster[this.picks[player].cursor].id })),
         keys: this.context.input.currentKeyMapping,
         page: this.movesPage,
         footer: '좌우: 다른 공룡 · 위아래: 다음 장 · 확인: 닫기',
@@ -234,6 +240,7 @@ export class CharacterSelectScene extends BaseScene {
 
   /** 1인·2인 대전 모두 아케이드로 연 공룡만 고를 수 있다. */
   private isLocked(id: string): boolean {
+    if (isPack(id)) return false;
     const { settings, progress, net } = this.context;
     // 둘 중 한 사람만 열었어도 함께 쓴다.
     if (net) return !net.isOpen(id);
@@ -241,7 +248,8 @@ export class CharacterSelectScene extends BaseScene {
   }
 
   private isSkinLocked(pick: PlayerPick, skin: string): boolean {
-    const { id } = CHARACTERS[pick.cursor];
+    const { id } = this.roster[pick.cursor];
+    if (isPack(id)) return false;
     const { progress, net } = this.context;
     // 색은 '모두 열기'와 상관없이 도전과제로만 열린다.
     return net ? !net.isOpen(skinKey(id, skin)) : !progress.skins(id).has(skin);
@@ -253,7 +261,7 @@ export class CharacterSelectScene extends BaseScene {
     for (const player of order) {
       const pick = this.picks[player], skin = SKINS[pick.skin];
       if (!pick.coloring || pick.locked || !this.isSkinLocked(pick, skin.id)) continue;
-      const { id } = CHARACTERS[pick.cursor], { feat, need, text, secret } = SKIN_GOALS[skin.id], count = `(${progress.times(id, feat)}/${need})`;
+      const { id } = this.roster[pick.cursor], { feat, need, text, secret } = SKIN_GOALS[skin.id], count = `(${progress.times(id, feat)}/${need})`;
       const goal = feat === 'rivals' ? tr('라이벌 {0}와 {1}번 싸우기', SHORT_NAMES[RIVALS[id]], need)
         : feat === 'homes' ? tr('고향 {0}에서 {1}번 싸우기', getStage(DEX[id].stage).name, need) : text;
       return secret ? tr('숨은 색: {0} {1}', text, count) : tr('{0}: {1}로 {2} {3}', skin.name, SHORT_NAMES[id], goal, count);
@@ -279,11 +287,11 @@ function unlockHint(id: string): string {
   return route ? tr('스토리 모드에서 {0}의 「{1}」을 찾으면 열려요', SHORT_NAMES[route.hero], route.title) : '';
 }
 
-function pickCpuCharacter(excludeIndex: number, open: (id: string) => boolean): CharacterData {
+function pickCpuCharacter(roster: readonly CharacterData[], excludeIndex: number, open: (id: string) => boolean): CharacterData {
   // 셋에 한 번은 라이벌이 나온다.
-  const rival = CHARACTERS.find((character) => character.id === RIVALS[CHARACTERS[excludeIndex].id]);
+  const rival = roster.find((character) => character.id === RIVALS[roster[excludeIndex].id]);
   if (rival && open(rival.id) && Math.random() < 1 / 3) return rival;
-  const others = CHARACTERS.filter((character, index) => index !== excludeIndex && open(character.id));
-  const pool = others.length > 0 ? others : CHARACTERS;
+  const others = roster.filter((character, index) => index !== excludeIndex && open(character.id));
+  const pool = others.length > 0 ? others : roster;
   return pool[Math.floor(Math.random() * pool.length)];
 }

@@ -37,6 +37,8 @@ export interface GrabStyle {
   quake?: number;
   /** 물보라를 일으키는 때(붙잡은 뒤 틱). */
   splash?: number;
+  /** 넘어진 몸이 돌며 날아가지 않고, 등을 댄 채 바닥을 미끄러진다. */
+  slide?: boolean;
 }
 
 export const throwFrame = (style: GrabStyle | undefined): number => style?.throwAt ?? GRAB_THROW;
@@ -51,6 +53,7 @@ export const GRABS: Record<string, GrabStyle> = {
   pteranodon: { name: '부리로 채 올리기', thuds: [], damage: 13, vx: 200, vy: -980 },
   triceratops: { name: '뿔로 떠서 넘기기', over: true, thuds: [], damage: 13, vx: 860 },
   pachycephalosaurus: { name: '머리로 떠서 넘기기', over: true, thuds: [], damage: 10, daze: true },
+  parasaurolophus: { name: '발라당 뒤집기', thuds: [[28, 0.9]], damage: 13, vx: 240, vy: -220, slide: true },
   ankylosaurus: { name: '꼬리로 눌러 튕기기', thuds: [[13, 0.8]], damage: 13, down: 46 },
   stegosaurus: { name: '몸으로 눌러 튕기기', thuds: [[16, 0.8]], damage: 3, crush: [[12, 3], [17, 3], [22, 3]] },
   brachiosaurus: { name: '목으로 내리찍기', thuds: [[16, 0.9]], damage: 12, quake: 1.3 },

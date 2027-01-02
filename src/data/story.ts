@@ -8,6 +8,8 @@ const PTERA = 'pteranodon', DILO = 'dilophosaurus', SPINO = 'spinosaurus';
 export const SHORT_NAMES: Record<string, string> = {
   [T]: '티라노', [R]: '트리케라', [V]: '벨로', [PACHY]: '파키', [CARNO]: '카르노', [ANKY]: '안킬로',
   [STEGO]: '스테고', [THERI]: '테리지노', [BRACHIO]: '브라키오', [PTERA]: '프테라', [DILO]: '딜로포', [SPINO]: '스피노',
+  // 만드는 중인 확장팩 공룡.
+  parasaurolophus: '파라',
 };
 
 /** 배우의 자세. lie는 쓰러짐, sad는 고개 숙임, reel은 놀라 젖힘, shiver는 덜덜 떪, fly는 날아가기(날개 있는 공룡만).

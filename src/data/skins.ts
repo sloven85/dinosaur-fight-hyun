@@ -69,6 +69,7 @@ const COATS: Record<string, Coat> = {
   stegosaurus: { from: 55, to: 150, sat: 0.3, mid: 0.48 },
   carnotaurus: { from: 340, to: 12, sat: 0.5, mid: 0.36 },
   pachycephalosaurus: { from: 340, to: 30, sat: 0.24, max: 0.8, mid: 0.45 },
+  parasaurolophus: { from: 12, to: 64, sat: 0.48, mid: 0.42 },
   therizinosaurus: { from: 285, to: 358, sat: 0.12, mid: 0.43 },
   dilophosaurus: { from: 5, to: 150, sat: 0.55, mid: 0.6 },
   brachiosaurus: { from: 180, to: 230, sat: 0.1, mid: 0.52 },
