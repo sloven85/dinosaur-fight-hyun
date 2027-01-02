@@ -104,6 +104,8 @@ export const INPUT_BUFFER_FRAMES = 7;
 /** 라운드 연출 길이(프레임). */
 export const ROUND_INTRO_FRAMES = 90;
 export const ROUND_OVER_FRAMES = 120;
+/** 시간이 다 됐을 때 '타임업!'을 외치는 동안. 이만큼 지나야 누가 이겼는지 가려 준다. */
+export const TIME_UP_FRAMES = 72;
 
 /**
  * 기술 판정 상자의 가로 기준(마스터 결정 2026-10-01): 몸 앞끝(displayBox.right)에서

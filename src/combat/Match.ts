@@ -17,6 +17,7 @@ import {
   METER_ON_PERFECT_GUARD,
   ROUND_INTRO_FRAMES,
   ROUND_OVER_FRAMES,
+  TIME_UP_FRAMES,
   ROUND_SECONDS,
   ROUNDS_TO_WIN,
   SIMULATION_HZ,
@@ -171,6 +172,8 @@ export class Match {
   matchWinner: PlayerIndex | null = null;
   /** 이번 라운드가 무승부였는지(연출 표시용). */
   roundWasDraw = false;
+  /** 쓰러뜨려서가 아니라 시간이 다 돼서 끝난 라운드인지. */
+  timedOut = false;
   /** 두 플레이어가 같은 캐릭터인지(계획서 4절: 동일 캐릭터 대전 허용, 2P 보조색). */
   readonly mirrorMatch: boolean;
   /** 고른 CPU 난이도. */
@@ -324,7 +327,8 @@ export class Match {
 
       case 'roundOver':
         for (const fighter of this.fighters) fighter.settleAfterRound(dt);
-        if (this.phaseFrames >= ROUND_OVER_FRAMES && this.fighters.every(f=>f.onGround)) this.advanceAfterRound();
+        if (this.timedOut && this.phaseFrames === TIME_UP_FRAMES) this.judge();
+        if (this.phaseFrames >= ROUND_OVER_FRAMES + (this.timedOut ? TIME_UP_FRAMES : 0) && this.fighters.every(f=>f.onGround)) this.advanceAfterRound();
         break;
 
       case 'matchOver':
@@ -339,6 +343,7 @@ export class Match {
     this.phaseFrames = 0;
     this.roundWinner = null;
     this.roundWasDraw = false;
+    this.timedOut = false;
     this.timerFrames = ROUND_SECONDS * SIMULATION_HZ;
     this.applyAssistHealth();
     this.p1.resetForRound(START_X_P1, 1);
@@ -350,11 +355,12 @@ export class Match {
     this.cpu?.reset();
   }
 
-  private endRound(winner: PlayerIndex | null): void {
+  private endRound(winner: PlayerIndex | null, timedOut = false): void {
     this.phase = 'roundOver';
     this.phaseFrames = 0;
     this.roundWinner = winner;
     this.roundWasDraw = winner === null;
+    this.timedOut = timedOut;
 
     this.projectiles = [];
     for (const fighter of this.fighters) {
@@ -367,6 +373,11 @@ export class Match {
       fighter.kbPerFrame = 0;
     }
 
+    if (timedOut) {
+      // 둘 다 그 자리에 멈춘다. 이기고 진 모습은 '타임업!' 다음에 judge가 보여 준다.
+      for (const fighter of this.fighters) fighter.finishRound(fighter.onGround ? 'idle' : 'jump');
+      return;
+    }
     if (winner === null) {
       // 무승부는 승수를 올리지 않고 재라운드한다(계획서 2절).
       this.p1.finishRound('down');
@@ -380,6 +391,15 @@ export class Match {
       loser.finishRound('down');
       // 프롬프트 6: KO 뒤 쓰러진 캐릭터에 별이 돈다.
       this.pushKoEvent(loser);
+    }
+  }
+
+  /** 시간이 다 된 라운드의 판정. 진 쪽도 체력이 남아 있으므로 쓰러지지 않고 주저앉는다. */
+  private judge(): void {
+    for (const fighter of this.fighters) {
+      const won = fighter.player === this.roundWinner;
+      if (won) fighter.roundWins += 1;
+      fighter.finishRound(won ? 'victory' : 'crouch');
     }
   }
 
@@ -1252,9 +1272,9 @@ export class Match {
     const ratioP1 = this.p1.health / this.p1.maxHealth;
     const ratioP2 = this.p2.health / this.p2.maxHealth;
     if (Math.abs(ratioP1 - ratioP2) < 1e-6) {
-      this.endRound(null);
+      this.endRound(null, true);
     } else {
-      this.endRound(ratioP1 > ratioP2 ? 0 : 1);
+      this.endRound(ratioP1 > ratioP2 ? 0 : 1, true);
     }
   }
 

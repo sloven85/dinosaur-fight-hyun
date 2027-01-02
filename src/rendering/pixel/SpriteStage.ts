@@ -1,11 +1,12 @@
 import type { Fighter } from '../../combat/Fighter';
 import type { Match } from '../../combat/Match';
+import { TIME_UP_FRAMES } from '../../core/constants';
 import type { AssetLoader } from '../AssetLoader';
 import { renderPlaceholder, renderShadow } from './FighterBase';
 import { LAYER_PARALLAX, PIXEL_ART_SCALE, PIXEL_VIEW_H, PIXEL_VIEW_W, PixelBackground, pixelScaleFor } from './PixelBackground';
 import {
   ART_CLIPS, SPRITE_STATES, STATE_LABELS, SpriteClock, drawSpriteFrame, fallenFrame, sampleFighter, attackBaseline,
-  crouchFrame, isCrouched, parseSpriteManifest, type SpriteAssets, type SpriteState,
+  CROUCH_FRAMES, crouchFrame, isCrouched, parseSpriteManifest, type SpriteAssets, type SpriteState,
 } from './SpeciesSprite';
 import { PLAYER_COLORS, drawGroundRing, drawHeadMarker, markerShapeFor } from './PlayerMarker';
 import { contactOffsetArt } from './ContactAlign';
@@ -175,25 +176,28 @@ export class SpriteStage {
     const pair = match.fighters.map(f => this.poses.get(f));
     const [a, b] = pair;
     if (!a || !b) return;
-    if (!match.phaseFrames || !this.impactRoots.length) {
+    // 시간이 다 된 라운드는 판정이 난 다음부터 벌려 세운다.
+    const age = match.phaseFrames - (match.timedOut ? TIME_UP_FRAMES : 0);
+    if (age <= 0 || !this.impactRoots.length) {
       this.impactRoots = [a.x, b.x];
       return;
     }
     const [x, y] = this.impactRoots;
     const side = x === y ? (a.dir ?? 1) : Math.sign(y - x);
-    const reach = (p: Pose, state: 'victory' | 'down') => {
+    const reach = (p: Pose, player: 0 | 1) => {
       const { frames, clips } = p.assets.manifest;
-      return Math.max(...clips[state].frames.map(i => {
+      const shown = match.roundWinner === player ? clips.victory.frames
+        : match.timedOut ? CROUCH_FRAMES[match.fighters[player].data.id] : clips.down.frames;
+      return Math.max(...shown.map(i => {
         const f = frames[i];
         return Math.max(f.anchor.x, f.w - f.anchor.x);
       })) * PIXEL_ART_SCALE;
     };
-    const gap = reach(a, match.roundWinner === 0 ? 'victory' : 'down')
-      + reach(b, match.roundWinner === 1 ? 'victory' : 'down') + 40;
+    const gap = reach(a, 0) + reach(b, 1) + 40;
     const extra = Math.max(0, gap - side * (b.x - a.x));
     // Leave the fallen fighter near the hit and let the attacker spring back.
-    const share = match.roundWinner === null ? .5 : match.roundWinner === 0 ? .9 : .1;
-    const t = Math.min(1, match.phaseFrames / 13);
+    const share = match.roundWinner === null || match.timedOut ? .5 : match.roundWinner === 0 ? .9 : .1;
+    const t = Math.min(1, age / 13);
     const ease = 1 - (1 - t) ** 3;
     a.x = x + (a.x - side * extra * share - x) * ease;
     b.x = y + (b.x + side * extra * (1 - share) - y) * ease;

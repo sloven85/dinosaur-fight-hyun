@@ -67,7 +67,8 @@ export function moveRows(id: string, page = 0): MoveRow[] {
 export interface MovesView {
   loader: AssetLoader;
   /** 보여 줄 공룡(한 장이면 가운데, 두 장이면 나란히). */
-  cards: ReadonlyArray<{ player: 0 | 1; id: string }>;
+  /** hand: 누르는 키를 어느 쪽 것으로 보여 줄지(없으면 player). */
+  cards: ReadonlyArray<{ player: 0 | 1; id: string; hand?: 0 | 1 }>;
   keys: KeyMapping;
   /** 몇째 장인지(0부터). */
   page?: number;
@@ -81,7 +82,7 @@ function chip(g: CanvasRenderingContext2D, button: Button, x: number, y: number)
   textCenter(g, arrow ? look.label : tr(look.label)[0], x + 11, y + 10, { size: 11, color: DOT.white });
 }
 
-function card(g: CanvasRenderingContext2D, view: MovesView, player: 0 | 1, id: string, x: number): void {
+function card(g: CanvasRenderingContext2D, view: MovesView, { player, id, hand = player }: MovesView['cards'][number], x: number): void {
   const color = player === 0 ? DOT.p1 : DOT.p2;
   panel(g, x, 38, CARD_W, 288, { fill: DOT.deep, top: color });
   panel(g, x + 8, 46, PORTRAIT_SIZE + 4, PORTRAIT_SIZE + 4, { fill: DOT.panel, top: DOT.stone });
@@ -93,7 +94,7 @@ function card(g: CanvasRenderingContext2D, view: MovesView, player: 0 | 1, id: s
   const trait = TRAITS[id];
   text(g, trait.tag, x + CARD_W - 12 - dotTextWidth(trait.tag, 11), 50, { size: 11, color: DOT.gold });
   // 지금 쓰는 키를 그대로 적는다(설정에서 바꾼 키 포함).
-  const binding = buildKeyboardBindings(view.keys)[player];
+  const binding = buildKeyboardBindings(view.keys)[hand];
   let keyX = left;
   for (const button of ['light', 'heavy', 'special', 'grab'] as const) {
     chip(g, button, keyX, 90);
@@ -133,7 +134,7 @@ export function drawMovesScreen(g: CanvasRenderingContext2D, view: MovesView): v
     textCenter(c, view.page ? '상대가 떠 있을 때 바로 누르면 공중에서 이어져요!' : '맞을 때마다 다음 단추를 바로 누르면 이어져요!', W / 2 + 10, 20, { size: 11, color: DOT.white });
     const gap = 12;
     const total = view.cards.length * CARD_W + (view.cards.length - 1) * gap;
-    view.cards.forEach(({ player, id }, i) => card(c, view, player, id, Math.round((W - total) / 2) + i * (CARD_W + gap)));
+    view.cards.forEach((one, i) => card(c, view, one, Math.round((W - total) / 2) + i * (CARD_W + gap)));
     textCenter(c, view.footer, W / 2, 343, { size: 11, color: DOT.dim });
   });
 }

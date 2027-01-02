@@ -3,6 +3,7 @@ import { tr } from '../i18n';
 import { DEX } from '../data/dex';
 import { RIVALS } from '../data/skins';
 import { FeatTally } from '../combat/FeatTally';
+import { TIME_UP_FRAMES } from '../core/constants';
 import type { GameContext } from '../core/GameContext';
 import { getStage } from '../data';
 import { Match, SPECIAL_CUTIN_FRAMES, type Projectile } from '../combat/Match';
@@ -222,7 +223,7 @@ export class BattleScene extends BaseScene {
     if (this.shakeFrames > 0) this.shakeFrames -= 1;
     if (this.flashFrames > 0) this.flashFrames -= 1;
 
-    this.context.audio.duckBgm(this.match.cutinFrames > 0 || this.koFrames > 0);
+    this.context.audio.duckBgm(this.match.cutinFrames > 0 || this.koFrames > 0 || this.callingTimeUp);
 
     // 라운드 시작: 휘슬 + 진행자 '라운드 원!' → '파이트!'.
     if (this.match.phase === 'intro') {
@@ -237,8 +238,11 @@ export class BattleScene extends BaseScene {
         this.context.audio.playSfx('ann_fight');
       }
     }
-    if (this.match.phase === 'roundOver' && this.prevPhase === 'fight' && this.effectsOn) {
-      this.onRoundFinished(stage.groundY);
+    if (this.match.phase === 'roundOver' && this.effectsOn) {
+      const begun = this.prevPhase === 'fight', { timedOut, phaseFrames } = this.match;
+      if (begun && timedOut) this.onTimeUp();
+      // 시간이 다 된 라운드는 '타임업!'을 외친 다음에 이긴 쪽이 포효한다.
+      if (timedOut ? phaseFrames === TIME_UP_FRAMES : begun) this.onRoundFinished(stage.groundY);
     }
     if (this.match.phase === 'matchOver') {
       const { arcade, mode } = this.context.session, { matchWinner } = this.match;
@@ -323,8 +327,7 @@ export class BattleScene extends BaseScene {
         continue;
       }
       if (event.type === 'ko') {
-        // 시간이 다 돼 끝난 라운드는 체력이 남아 있다.
-        this.specialFinish = !!this.lastHit.special && this.match.fighters[event.player].health <= 0;
+        this.specialFinish = !!this.lastHit.special;
         this.finishFrames = FINISH_FREEZE_FRAMES + FINISH_ZOOM_FRAMES;
         this.finishX = event.x;
         this.finishY = y;
@@ -514,6 +517,13 @@ export class BattleScene extends BaseScene {
     g.restore();
   }
 
+  private onTimeUp(): void {
+    this.specialFinish = false;
+    // 연속기 글자가 '타임업!' 띠와 겹치지 않게 지운다.
+    this.combo.clear();
+    this.context.audio.playSfx('ann_timeup');
+  }
+
   private onRoundFinished(groundY: number): void {
     const winner = this.match.roundWinner;
     if (winner !== null) {
@@ -621,6 +631,11 @@ export class BattleScene extends BaseScene {
 
   // --- HUD ---
 
+  private get callingTimeUp(): boolean {
+    const { phase, phaseFrames, timedOut } = this.match;
+    return phase === 'roundOver' && timedOut && phaseFrames < TIME_UP_FRAMES;
+  }
+
   private winWords(player: 0 | 1): string {
     return tr('{0} 승리', this.context.net?.nameOf(player) ?? `${player + 1}P`);
   }
@@ -628,7 +643,7 @@ export class BattleScene extends BaseScene {
   private renderHud(g: CanvasRenderingContext2D, width: number): void {
     const [p1, p2] = this.match.fighters;
     drawPixelHud(g, width, 1080, {
-      result: this.match.phase !== 'roundOver' ? undefined
+      result: this.match.phase !== 'roundOver' || this.callingTimeUp ? undefined
         : this.koLogoAt >= 0 && this.elapsed - this.koLogoAt < 1.6 ? 'K.O.'
         : this.match.roundWinner === null ? '무승부' : this.winWords(this.match.roundWinner),
       intro: this.match.phase === 'intro',
@@ -657,6 +672,8 @@ export class BattleScene extends BaseScene {
       drawPixelCallout(g, width, height, fight ? '파이트!' : tr('라운드 {0}', this.match.roundNumber), fight ? DOT.p1 : DOT.gold);
       return;
     }
+    // 키 큰 공룡의 머리를 가리지 않게 조금 높이 띄운다.
+    if (this.callingTimeUp) drawPixelCallout(g, width, height, '타임업!', DOT.p2, 70);
     if (phase === 'matchOver') {
       drawPixelCallout(
         g, width, height,

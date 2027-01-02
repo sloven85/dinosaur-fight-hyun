@@ -164,7 +164,7 @@ export const EN: Readonly<Record<string, string>> = {
   '화면 버튼': 'Touch', '키보드': 'Keyboard', '패드': 'Gamepad', '누르면 소리 켜짐': 'Press for sound', '무음(음원 없음)': 'No sound', '소리 켜짐': 'Sound on',
   // 공룡·경기장 고르기
   '난이도 쉬움': 'Easy', '난이도 보통': 'Normal', '도움 켜짐': 'Help on', '도움 꺼짐': 'Help off', '난이도·도움 미적용': 'No level or help',
-  '컴퓨터가 고를 차례': 'The computer picks', '랜덤': 'Random', '준비!': 'READY!', '빠름': 'Speed', '힘': 'Power', '기술표': 'Moves',
+  '내 공룡 고르기': 'Pick Your Dino', '상대 공룡 고르기': 'Pick an Opponent', '랜덤': 'Random', '준비!': 'READY!', '빠름': 'Speed', '힘': 'Power', '기술표': 'Moves',
   '좌우로 색을 바꾸고 확인을 누르세요': 'Left or right to change color, then OK', '아무 공룡이나 고릅니다': 'Picks any dino for you', '특수기 · {0}': 'Special: {0}',
   '뒤로를 한 번 더 누르면 대전을 끝내고 나가요': 'Press Back again to leave the match', '좌우: 다른 공룡 · 위아래: 다음 장 · 확인: 닫기': 'Left or right: other dinos · Up or down: next page · OK: close',
   '스토리 모드에서 {0}의 「{1}」을 찾으면 열려요': 'Find the {1} with {0} in Story Mode',
@@ -180,7 +180,7 @@ export const EN: Readonly<Record<string, string>> = {
   '막는 중에 잡기': 'Grab while blocking', '밀쳐내기 (게이지 절반)': 'Shove (half the gauge)', '맞기 직전에 막기': 'Block just in time', '딱 막고 반격': 'Perfect block, hit back', '약 + 강 같이': 'Light + Heavy',
   '대시  /  역대시': 'Dash  /  Back dash', '대시 중에 약 / 강': 'L or H in a dash', '↓ + 강': '↓ + Heavy',
   // 싸울 때
-  '파이트!': 'FIGHT!', '라운드 {0}': 'ROUND {0}', '점프': 'Jump', '앉기': 'Duck', '막기': 'Block', '앞으로': 'Go', '약': 'Light', '강': 'Heavy', '특수': 'Special', '특': 'Special', '잡기': 'Grab', '잡': 'Grab',
+  '타임업!': 'TIME UP!', '파이트!': 'FIGHT!', '라운드 {0}': 'ROUND {0}', '점프': 'Jump', '앉기': 'Duck', '막기': 'Block', '앞으로': 'Go', '약': 'Light', '강': 'Heavy', '특수': 'Special', '특': 'Special', '잡기': 'Grab', '잡': 'Grab',
   '반격!': 'HIT BACK!', '밀쳐내기': 'SHOVE', '가드': 'BLOCK', '잡기 방어': 'GRAB SAFE', '게이지 부족': 'NOT YET', '게이지 절반 돌아옴': 'HALF BACK', '특수기 준비': 'SPECIAL!', '딱 막기!': 'PERFECT!', '밀쳐내기!': 'SHOVE!', '연타': 'HITS', '속았지!': 'FOOLED YOU!',
   '맞을 때마다 다음 단추를 바로 누르면 이어져요!': 'Each time you hit, press the next button right away!', '상대가 떠 있을 때 바로 누르면 공중에서 이어져요!': 'While the foe is in the air, press right away to hit again!', '특수기로 마무리': 'Special Finish', '아무 데서나 특을 누르면 특수기로 이어져요': 'Press S anytime to add a special',
   // 설정

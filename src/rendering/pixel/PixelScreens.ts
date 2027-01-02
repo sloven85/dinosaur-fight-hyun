@@ -322,6 +322,8 @@ export interface SelectView {
   picks: [SelectPickView, SelectPickView];
   settings: string[];
   twoPlayer: boolean;
+  /** 1인 대전: 지금 고르는 쪽(0은 내 공룡, 1은 컴퓨터 공룡). */
+  choosing?: 0 | 1;
   /** 아직 아케이드로 열지 않은 칸(CHARACTERS 순서). */
   locked?: readonly boolean[];
   /** 잠긴 칸을 가리킬 때 여는 방법. */
@@ -367,7 +369,6 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
       const left = player === 0, facing = left ? 1 : -1, x = left ? 140 : W - 140;
       if (pick.hidden) {
         title(c, '?', x, 140, 110, '#2f63b0', { align: 'center' });
-        textCenter(c, '컴퓨터가 고를 차례', x, 220, { size: 12, color: DOT.dim });
         return;
       }
       if (pick.random) {
@@ -408,6 +409,9 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
       const half = nameTagWidth(name) / 2 + 12;
       drawNameTag(c, i as 0 | 1, name, i === view.online!.me, i === 0 ? half : W - half, 138);
     });
+    if (view.choosing !== undefined && !view.picks[view.choosing].locked) {
+      title(c, view.choosing ? '상대 공룡 고르기' : '내 공룡 고르기', W / 2, 84, 20, DOT.white, { align: 'center', two: view.choosing ? DOT.p2 : DOT.p1 });
+    }
     title(c, 'VS', W / 2, 128, 42, DOT.gold, { align: 'center', two: DOT.goldDark, rim: 3 });
     textCenter(c, selectSettingsChip(view.settings, view.twoPlayer), W / 2, 176, { size: 9, color: DOT.dim });
 
@@ -433,7 +437,7 @@ export function drawSelectScreen(g: CanvasRenderingContext2D, view: SelectView):
     const words = [['confirm', '고르기'], ['cancel', '뒤로'], ['special', '기술표']] as const;
     menuKeys(c, view.guides[0], words, 14, 322);
     if (view.guides[1]) menuKeys(c, view.guides[1], words, W - 14 - 126, 322);
-    const pick = CHARACTERS[view.picks[0].cursor];
+    const pick = CHARACTERS[view.picks[view.choosing ?? 0].cursor];
     if (view.lockNote) textCenter(c, clipText(view.lockNote, 12, 340), W / 2, 338, { size: 12, color: DOT.gold });
     else if (view.picks.some((one) => one.skin !== undefined && !one.locked && !one.hidden)) textCenter(c, '좌우로 색을 바꾸고 확인을 누르세요', W / 2, 338, { size: 12, color: DOT.white });
     else if (!pick) textCenter(c, '아무 공룡이나 고릅니다', W / 2, 338, { size: 12, color: DOT.white });

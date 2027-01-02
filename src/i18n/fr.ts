@@ -164,7 +164,7 @@ export const FR: Readonly<Record<string, string>> = {
   '화면 버튼': 'Tactile', '키보드': 'Clavier', '패드': 'Manette', '누르면 소리 켜짐': 'Appuie pour le son', '무음(음원 없음)': 'Sans son', '소리 켜짐': 'Son activé',
   // 공룡·경기장 고르기
   '난이도 쉬움': 'Facile', '난이도 보통': 'Normal', '도움 켜짐': 'Avec aide', '도움 꺼짐': 'Sans aide', '난이도·도움 미적용': 'Sans niveau ni aide',
-  '컴퓨터가 고를 차례': 'L\'ordinateur choisit', '랜덤': 'Hasard', '준비!': 'PRÊT !', '빠름': 'Vite', '힘': 'Force', '기술표': 'Coups',
+  '내 공룡 고르기': 'Ton dino', '상대 공룡 고르기': 'Ton adversaire', '랜덤': 'Hasard', '준비!': 'PRÊT !', '빠름': 'Vite', '힘': 'Force', '기술표': 'Coups',
   '좌우로 색을 바꾸고 확인을 누르세요': 'Gauche ou droite : couleur · Puis OK', '아무 공룡이나 고릅니다': 'Choisit un dino pour toi', '특수기 · {0}': 'Spécial : {0}',
   '뒤로를 한 번 더 누르면 대전을 끝내고 나가요': 'Appuie encore sur Retour pour quitter le combat', '좌우: 다른 공룡 · 위아래: 다음 장 · 확인: 닫기': 'Gauche ou droite : autres dinos · Haut ou bas : autre page · OK : fermer',
   '스토리 모드에서 {0}의 「{1}」을 찾으면 열려요': 'Trouve le {1} avec {0} en Histoire',
@@ -180,7 +180,7 @@ export const FR: Readonly<Record<string, string>> = {
   '막는 중에 잡기': 'Prise en bloquant', '밀쳐내기 (게이지 절반)': 'Pousser (demi-jauge)', '맞기 직전에 막기': 'Bloquer à temps', '딱 막고 반격': 'Blocage parfait', '약 + 강 같이': 'Léger + Fort',
   '대시  /  역대시': 'Courir  /  Saut arrière', '대시 중에 약 / 강': 'L ou F en courant', '↓ + 강': '↓ + Fort',
   // 싸울 때
-  '파이트!': 'COMBATTEZ !', '라운드 {0}': 'ROUND {0}', '점프': 'Saut', '앉기': 'Baisse', '막기': 'Bloque', '앞으로': 'Avance', '약': 'Léger', '강': 'Fort', '특수': 'Spécial', '특': 'Spécial', '잡기': 'Prise', '잡': 'Prise',
+  '타임업!': 'TEMPS ÉCOULÉ !', '파이트!': 'COMBATTEZ !', '라운드 {0}': 'ROUND {0}', '점프': 'Saut', '앉기': 'Baisse', '막기': 'Bloque', '앞으로': 'Avance', '약': 'Léger', '강': 'Fort', '특수': 'Spécial', '특': 'Spécial', '잡기': 'Prise', '잡': 'Prise',
   '반격!': 'CONTRE !', '밀쳐내기': 'POUSSÉE', '가드': 'BLOQUÉ', '잡기 방어': 'PRISE RATÉE', '게이지 부족': 'PAS ENCORE', '게이지 절반 돌아옴': 'DEMI-JAUGE', '특수기 준비': 'SPÉCIAL !', '딱 막기!': 'PARFAIT !', '밀쳐내기!': 'POUSSÉE !', '연타': 'COUPS', '속았지!': 'JE T\'AI EU !',
   '맞을 때마다 다음 단추를 바로 누르면 이어져요!': 'À chaque coup réussi, appuie vite sur le bouton suivant !', '상대가 떠 있을 때 바로 누르면 공중에서 이어져요!': 'Quand l\'adversaire est en l\'air, appuie vite pour continuer !', '특수기로 마무리': 'Final spécial', '아무 데서나 특을 누르면 특수기로 이어져요': 'Appuie sur S à tout moment : spécial !',
   // 설정

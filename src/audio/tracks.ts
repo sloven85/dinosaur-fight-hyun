@@ -118,7 +118,7 @@ export const AUDIO_TRACKS: readonly AudioTrack[] = [
   ...['bite', 'bite_big', 'claw', 'claw_big', 'stab', 'bump', 'ram', 'tail', 'stomp'].map((name): AudioTrack => (
     { id: `move_${name}`, path: `assets/audio/sfx/move_${name}.mp3`, kind: 'sfx' })),
   // 진행자 목소리. 공룡 이름은 고를 때 불러 준다.
-  ...['round1', 'round2', 'round3', 'fight', 'ko', 'win', 'draw'].flatMap((name) => voice(`ann_${name}`, name)),
+  ...['round1', 'round2', 'round3', 'fight', 'ko', 'timeup', 'win', 'draw'].flatMap((name) => voice(`ann_${name}`, name)),
   ...SPECIES.flatMap((id) => voice(nameCall(id), `name_${id}`)),
 ];
 
