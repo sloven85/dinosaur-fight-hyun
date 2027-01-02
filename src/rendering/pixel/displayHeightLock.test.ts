@@ -22,8 +22,8 @@ const SCALE = 4;
 
 /** 판정 키. 아트 교체로 이 값이 움직이면 실패한다. 진짜 크기에 맞춰 줄인 공룡은 줄인 키다(scripts/resize-species.py). */
 const COMBAT_HEIGHT_KEYS: Record<string, number> = {
-  tyrannosaurus: 436, triceratops: 360, velociraptor: 260, spinosaurus: 424,
-  ankylosaurus: 328, stegosaurus: 408, carnotaurus: 428, pachycephalosaurus: 388,
+  tyrannosaurus: 436, triceratops: 344, velociraptor: 260, spinosaurus: 424,
+  ankylosaurus: 288, stegosaurus: 356, carnotaurus: 392, pachycephalosaurus: 340,
   therizinosaurus: 448, dilophosaurus: 376, brachiosaurus: 608, pteranodon: 348,
 };
 

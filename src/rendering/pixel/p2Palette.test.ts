@@ -290,7 +290,8 @@ describe('2P 미러 색 — 12종 전부 팔레트 교체(런타임 tint 금지)
     expect(alpha(b).equals(alpha(a))).toBe(true);
     const m = manifestOf(folder);
     const idle = m.frames[m.clips.idle.frames[0]];
-    expect(Math.round((idle.w - idle.anchor.x) * bodyScale(m.character))).toBe(FRONT[m.character]);
+    // 줄인 그림은 폭과 발 자리를 따로 반올림하므로 한 점까지 다를 수 있다. 정확한 값은 위에서 duel 그림으로 본다.
+    expect(Math.abs((idle.w - idle.anchor.x) * bodyScale(m.character) - FRONT[m.character])).toBeLessThan(bodyScale(m.character) < 1 ? 1 : 0.01);
     const pixels = new Uint8ClampedArray(a.rgba.buffer);
     for (const state of ['light', 'strong', 'special'] as const) {
       for (const index of m.clips[state].frames) {

@@ -40,8 +40,8 @@
       "baseHealth": 272,
       "speedScale": 0.84,
       "damageScale": 1.13,
-      "displayHeight": 360,
-      "artHeight": 360,
+      "displayHeight": 344,
+      "artHeight": 344,
       "color": "#B78A40",
       "rigPath": "assets/characters/triceratops/rig.json",
       "moves": {
@@ -64,7 +64,7 @@
         "easy": 0.93,
         "normal": 1.0
       },
-      "baseHealth": 245,
+      "baseHealth": 230,
       "speedScale": 1.36,
       "damageScale": 0.91,
       "displayHeight": 260,
@@ -121,8 +121,8 @@
       "baseHealth": 326,
       "speedScale": 0.74,
       "damageScale": 1.04,
-      "displayHeight": 328,
-      "artHeight": 328,
+      "displayHeight": 288,
+      "artHeight": 288,
       "color": "#74523C",
       "rigPath": "assets/characters/ankylosaurus/rig.json",
       "moves": {
@@ -148,8 +148,8 @@
       "baseHealth": 307,
       "speedScale": 0.82,
       "damageScale": 1.19,
-      "displayHeight": 408,
-      "artHeight": 408,
+      "displayHeight": 356,
+      "artHeight": 356,
       "color": "#77A65A",
       "rigPath": "assets/characters/stegosaurus/rig.json",
       "moves": {
@@ -175,8 +175,8 @@
       "baseHealth": 269,
       "speedScale": 1.12,
       "damageScale": 1.03,
-      "displayHeight": 428,
-      "artHeight": 428,
+      "displayHeight": 392,
+      "artHeight": 392,
       "color": "#A64837",
       "rigPath": "assets/characters/carnotaurus/rig.json",
       "moves": {
@@ -202,8 +202,8 @@
       "baseHealth": 205,
       "speedScale": 1,
       "damageScale": 0.85,
-      "displayHeight": 388,
-      "artHeight": 388,
+      "displayHeight": 340,
+      "artHeight": 340,
       "color": "#8F8270",
       "rigPath": "assets/characters/pachycephalosaurus/rig.json",
       "moves": {

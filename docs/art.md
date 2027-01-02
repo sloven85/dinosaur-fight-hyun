@@ -23,6 +23,7 @@
 2. `fix-spino-arm.py`, `add-stego-crouch.py`, `fix-trike-hit.py`
 3. `even-out-sizes.py`
 4. `add-stego-tail.py`, `shorten-dilo-arms.py`
+5. `resize-species.py` (진짜 크기 차례에 맞춰 줄이기. 공룡별 배율은 이 파일의 `SCALES`에 있습니다)
 
 2P 색 원본은 `build-p2-all-species.py`로 만듭니다.
 

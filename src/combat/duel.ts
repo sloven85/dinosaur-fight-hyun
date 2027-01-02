@@ -2,13 +2,13 @@ import type { MoveData } from './types';
 
 // 첫 idle 프레임의 불투명 오른끝 - anchor.x. 호흡에 따라 판정이 떨리지 않게 고정한다.
 export const FRONT: Record<string, number> = {
-  ankylosaurus: 92, brachiosaurus: 101, carnotaurus: 75, dilophosaurus: 60,
-  pachycephalosaurus: 56, pteranodon: 54, spinosaurus: 97, stegosaurus: 89,
-  therizinosaurus: 57, tyrannosaurus: 84, triceratops: 78, velociraptor: 49,
+  ankylosaurus: 81, brachiosaurus: 101, carnotaurus: 69, dilophosaurus: 60,
+  pachycephalosaurus: 50, pteranodon: 54, spinosaurus: 97, stegosaurus: 77,
+  therizinosaurus: 57, tyrannosaurus: 84, triceratops: 74, velociraptor: 49,
 };
 
 /** 진짜 크기에 맞춰 줄인 그림의 배율(scripts/resize-species.py). 그림에서 손으로 잰 자리는 이만큼 줄여 쓴다. */
-export const BODY_SCALE: Record<string, number> = { velociraptor: 0.76 };
+export const BODY_SCALE: Record<string, number> = { pachycephalosaurus: 0.88, carnotaurus: 0.92, stegosaurus: 0.87, ankylosaurus: 0.88, triceratops: 0.95, velociraptor: 0.76 };
 export const bodyScale = (id: string): number => BODY_SCALE[id] ?? 1;
 /** 작은 몸은 이만큼(px) 더 품 안쪽에 잡힌다. */
 export const holdIn = (id: string): number => (1 - bodyScale(id)) * 200;

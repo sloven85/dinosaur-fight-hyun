@@ -1,6 +1,6 @@
 """진짜 크기 차례가 게임에서도 느껴지게 공룡 그림을 줄인다. python scripts/resize-species.py (Pillow, numpy)
 
-- even-out-sizes.py를 돌린 뒤에 실행한다. 이미 줄인 공룡(shrink)은 건너뛰므로, 배율을 바꾸려면 줄이기 전 duel 시트를 git에서 되살린다.
+- duel 시트를 고치는 다른 스크립트를 모두 돌린 뒤, 맨 마지막에 실행한다. 이미 줄인 공룡(shrink)은 건너뛰므로, 배율을 바꾸려면 줄이기 전 duel 시트를 git에서 되살린다.
 - 점이 뭉개지지 않게 줄이기만 하고 키우지는 않는다.
 - 프레임의 size에도 배율을 곱해 둔다. 때리는 끝점은 게임이 이 값으로 옮겨 쓴다.
 - 끝나면 characters.json의 키와 src/combat/duel.ts의 FRONT·BODY_SCALE까지 같이 고친다.
@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-SCALES = {'velo': 0.76}
+SCALES = {'velo': 0.76, 'trike': 0.95, 'anky': 0.88, 'stego': 0.87, 'carno': 0.92, 'pachy': 0.88}
 REPO = Path(__file__).resolve().parent.parent
 ART = REPO / 'dev-art' / 'species'
 SCALE = 4
