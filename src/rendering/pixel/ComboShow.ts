@@ -90,6 +90,10 @@ export class ComboShow {
       this.tags.set(WALL + e.player, { x: e.x + e.direction * 130, y: ground + e.y - 120, word: '텅!', ink: '#8ae8ff', age: 0 });
       return;
     }
+    if (e.type === 'stun') {
+      this.tags.set(e.player, { x: e.x, y: Math.max(TAG_TOP, ground + e.y - 190), word: '어질어질!', ink: '#ffe066', age: 0 });
+      return;
+    }
     if (e.type !== 'hit') return;
     const x = contact?.x ?? e.dot?.x ?? e.x, y = ground + (contact?.y ?? e.dot?.y ?? e.y);
     if ((e.streak ?? 0) > 1) this.counts.set(1 - e.player, { n: e.streak!, age: 0 });

@@ -332,7 +332,9 @@ export class BattleScene extends BaseScene {
         continue;
       }
       if (event.type === 'stun') {
-        this.effects.spawnStars(event.x, y, 3);
+        // 확장팩 공룡의 메아리에 걸리면 머리 위에 별이 계속 돈다(DizzyArt).
+        if (isPack(this.match.fighters[1 - event.player].data.id)) this.combo.add(event, groundY);
+        else this.effects.spawnStars(event.x, y, 3);
         continue;
       }
       if (event.type === 'ko') {

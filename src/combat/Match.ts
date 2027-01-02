@@ -132,7 +132,7 @@ export interface MatchEvent {
 }
 
 /** 돌아오는 메아리의 빠르기(나갈 때의 배율). 보고 뛰거나 막을 틈을 준다. */
-const ECHO_SPEED = 0.8;
+const ECHO_SPEED = 1.1;
 
 /** 특수기 컷인 동안 경기를 멈추는 프레임(0.6초). */
 export const SPECIAL_CUTIN_FRAMES = 36;
@@ -984,7 +984,10 @@ export class Match {
     p.facing = -p.facing as 1 | -1;
     p.spent = false;
     p.age = 0;
-    this.events.push({ type: 'fx', fx: 'echo', x: p.x, y: p.y, direction: p.facing, kind: p.kind, player: p.owner });
+    const y = p.y;
+    // 튕기며 작아진 메아리는 땅을 타고 낮게 돌아온다.
+    p.y = -p.spec.h / 2;
+    this.events.push({ type: 'fx', fx: 'echo', x: p.x, y, direction: p.facing, kind: p.kind, player: p.owner });
   }
 
   private stepProjectiles(dt: number): void {
@@ -1012,8 +1015,11 @@ export class Match {
         top: p.y - (p.spec.h * grow) / 2,
         bottom: p.y + (p.spec.h * grow) / 2,
       };
-      // 울음은 뜬 몸 밑으로 들어가면 넘은 것으로 친다. 몸이 긴 공룡도 제때 뛰면 피한다.
-      if (p.spec.wave && !target.onGround && rectsOverlap(box, target.hurtbox())) p.spent = true;
+      // 낮은 메아리는 뜬 몸 밑으로 들어가면 넘은 것으로 친다. 몸이 긴 공룡도 제때 뛰면 피한다.
+      if (p.spec.wave === 'echo' && !target.onGround) {
+        const body = target.hurtbox();
+        if (box.left < body.right && box.right > body.left) p.spent = true;
+      }
       if (
         !p.spec.harmless &&
         !p.spent &&
@@ -1024,7 +1030,9 @@ export class Match {
       ) {
         const ink=this.flightContact?.(p,target);
         if(this.flightContact&&!ink){alive.push(p);continue;}
-        const guarded = !p.spec.unguardable && target.isGuarding(owner, p.spec.level ?? 'mid');
+        // 등 뒤에서 덮치는 메아리는 막을 수 없다. 뛰어넘어야 한다.
+        const behind = p.spec.wave === 'echo' && p.facing === target.facing;
+        const guarded = !p.spec.unguardable && !behind && target.isGuarding(owner, p.spec.level ?? 'mid');
         this.applyDamage(owner, target, p.spec, p.kind, guarded, p.facing, false, p.x, p.attackId, box,ink);
         if (!p.spec.pierce) {this.lastFlight.push(p);continue;}
         p.spent = true;
@@ -1190,7 +1198,7 @@ export class Match {
         const end = defender.x + direction * push;
         defender.splat = !!hit.splat && Math.abs(defender.arenaX(end, defender.facing) - end) > 1;
         defender.kbFrames = hit.launch ? 0 : KNOCKBACK_FRAMES;
-        if (!hit.launch && pull === undefined && !attacker.holding && attacker.onGround) {
+        if (!hit.launch && !hit.drag && pull === undefined && !attacker.holding && attacker.onGround) {
           const follow = direction * push * FOLLOW_RATIO;
           // 스크립트 기술은 위치를 시작점 기준으로 다시 계산하므로 시작점을 옮겨 따라 들어가게 한다.
           if (attacker.attack?.script) attacker.attack.script.startX += follow;

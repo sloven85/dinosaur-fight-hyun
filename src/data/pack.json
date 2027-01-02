@@ -7,8 +7,8 @@
       "archetypeLabel": "메아리",
       "cpuStyle": "balanced",
       "cpuPace": {
-        "easy": 1.1,
-        "normal": 1.24
+        "easy": 1.04,
+        "normal": 1.18
       },
       "baseHealth": 275,
       "speedScale": 1.05,
@@ -247,7 +247,6 @@
             "h": 320,
             "wave": "call",
             "noTrail": true,
-            "groundOnly": true,
             "damage": 13,
             "knockback": 70,
             "hitstun": 20,
@@ -256,8 +255,12 @@
             "pierce": true,
             "fx": "special",
             "echo": {
-              "damage": 12,
-              "knockback": 40,
+              "w": 180,
+              "h": 108,
+              "groundOnly": true,
+              "damage": 10,
+              "knockback": 200,
+              "drag": true,
               "hitstun": 20,
               "hitstop": 7,
               "stun": 62
