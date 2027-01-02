@@ -1,6 +1,6 @@
 import { language, tr } from '../../i18n';
 import type { Beat, MapSpot, Pose, PropState, StoryScript } from '../../data/story';
-import { SHORT_NAMES } from '../../data/story';
+import { ALTAR, SHORT_NAMES } from '../../data/story';
 import { CHARACTERS } from '../../data';
 import type { AssetLoader } from '../AssetLoader';
 import { dotSprites, drawFace } from './DotSprites';
@@ -127,9 +127,9 @@ export function drawStoryScreen(g: CanvasRenderingContext2D, view: StoryView): v
       drawSunDust(c, world, time);
       // 용암과 모래밭에는 꽃이 돋지 않는다.
       if (!beat.cut || beat.cut.stage === 'meadow') drawMeadow(c, world, time);
-      drawProps(c, beat, from, to, t, time, false);
+      drawProps(c, view, from, to, t, world, false);
       for (const id of Object.keys(to.actors)) drawActor(c, view, id, beat, from.actors[id], to.actors[id], t);
-      drawProps(c, beat, from, to, t, time, true);
+      drawProps(c, view, from, to, t, world, true);
       drawBreeze(c, world, time);
       // 바람이 깨어나며 눈구름을 밀어낸다.
       if (to.snow) drawSnowfall(c, time, world, W, beat.wake === 2 ? 1 - t : 1);
@@ -149,7 +149,7 @@ export function drawStoryScreen(g: CanvasRenderingContext2D, view: StoryView): v
     box(c, 0, 0, W, 20, DOT.ink);
     drawHints(c, view);
     if (beat.text && !beat.who) drawCaption(c, view, beat.text);
-    if (beat.text && beat.who) drawBubble(c, view, beat, beat.who, to.actors[beat.who]);
+    if (beat.text && beat.who) drawBubble(c, view, beat, beat.who, to.actors[beat.who], to.props.pedestal ? to.props.pedestal.x - ALTAR.half : W);
   });
 }
 
@@ -165,6 +165,20 @@ function drawActor(c: CanvasRenderingContext2D, view: StoryView, id: string, bea
     // 날개를 펴고 접으며 하늘을 가로지른다.
     const flap = Math.floor(time * 7) % 2;
     clip = flap ? 'flail' : 'jump'; step = flap; lift = 118 + Math.round(Math.sin(time * 3) * 7) + flap * 3;
+  } else if (to.pose === 'brace') {
+    // 고개를 젖혀 벼르며 뒷발로 땅을 찬다.
+    const kick = Math.floor(beatTime * 9) % 2;
+    clip = kick ? 'light' : 'idle'; step = kick ? 2 : 1;
+    drawPuffs(c, x - face * 46, (beatTime * 3) % 1, -face as 1 | -1);
+  } else if (to.pose === 'ram') {
+    // 달리다가 마지막에 머리부터 뛰어든다.
+    const leap = Math.max(0, (t - 0.5) / 0.5);
+    clip = leap ? 'strong' : 'walk'; step = leap ? (leap > 0.6 ? 4 : 2) : Math.floor(beatTime * 30);
+    lift = Math.round(Math.sin(leap * Math.PI) * 15);
+    for (let k = 1; k < 5; k++) box(c, x - face * (40 + k * 16), GROUND - 22 - k * 11, 20 - k * 2, 2, 'rgba(255, 255, 255, 0.6)');
+    drawPuffs(c, x - face * 50, t, -face as 1 | -1);
+  } else if (to.pose === 'butt') {
+    clip = 'strong'; step = beatTime < BONK_STOP + 0.2 ? 5 : beatTime < BONK_STOP + 0.34 ? 6 : 7;
   } else if (moving) { clip = 'walk'; step = Math.floor(time * 16); }
   else if (to.pose === 'roar') { clip = 'victory'; step = OPEN_MOUTH[id] ?? 0; }
   else if (to.pose === 'sad') { clip = 'jump'; step = 3; }
@@ -187,6 +201,40 @@ function drawActor(c: CanvasRenderingContext2D, view: StoryView, id: string, bea
   const tall = headHeight(id, to.pose);
   const rise = Math.min(1, beatTime / 0.14);
   drawEmote(c, mood, Math.max(20, Math.min(W - 20, x + face * 40)), Math.max(34, GROUND - tall - 18 - Math.round(6 * rise)));
+}
+
+/** 박치기가 닿은 채 멈춰 있는 시간(초). */
+const BONK_STOP = 0.14;
+
+/** 발을 구르거나 달릴 때 뒤로 이는 흙먼지. age 0~1. */
+function drawPuffs(c: CanvasRenderingContext2D, x: number, age: number, way: 1 | -1): void {
+  for (let k = 0; k < 5; k++) {
+    const size = Math.max(0, 8 - Math.round(age * 6) - (k % 3)), px = Math.round(x + way * (k * 5 + age * (14 + k * 7))), py = Math.round(GROUND - 3 - age * (4 + k * 4));
+    if (size > 1) box(c, px - (size >> 1), py - (size >> 1), size, size, k % 2 ? '#cdb98a' : '#efe3bd');
+  }
+}
+
+/** 이마와 돌이 부딪힌 자리의 불꽃. 굵은 빛살이 터졌다가 바깥으로 흩어진다. */
+function drawBonk(c: CanvasRenderingContext2D, x: number, y: number, age: number): void {
+  const spread = Math.min(1, age / 0.34);
+  // 밑동이 굵고 끝이 뾰족한 빛살. 먹선을 먼저 깔고 그 위에 빛을 얹는다.
+  for (const ink of [true, false]) for (let k = 0; k < 9; k++) {
+    const angle = (k / 9) * Math.PI * 2 + 0.25, near = 9 + spread * 26, long = (k % 2 ? 24 : 40) * (1 - spread * 0.65), thick = 9 * (1 - spread * 0.55);
+    for (let d = 0; d < long; d++) {
+      const size = Math.max(1, Math.round(thick * (1 - d / long))) + (ink ? 3 : 0), px = Math.round(x + Math.cos(angle) * (near + d)), py = Math.round(y + Math.sin(angle) * (near + d));
+      box(c, px - (size >> 1), py - (size >> 1), size, size, ink ? DOT.ink : d < long * 0.45 ? DOT.white : DOT.gold);
+    }
+  }
+  if (age < BONK_STOP * 0.7) { box(c, x - 13, y - 8, 26, 16, DOT.white); box(c, x - 8, y - 13, 16, 26, DOT.white); box(c, x - 11, y - 11, 22, 22, DOT.white); }
+}
+
+/** 하늘 끝에서 반짝: 네 갈래 별이 커졌다 작아진다. age 0~1. */
+function drawTwinkle(c: CanvasRenderingContext2D, x: number, y: number, age: number): void {
+  const reach = Math.round(Math.sin(Math.min(1, age) * Math.PI) * 20);
+  for (let d = 0; d <= reach; d += 2) {
+    const size = d < reach * 0.35 ? 4 : 2;
+    for (const [sx, sy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) box(c, x + sx * d - (size >> 1), y + sy * d - (size >> 1), size, size, d < reach * 0.6 ? DOT.white : DOT.gold);
+  }
 }
 
 /** 발에서 머리 꼭대기까지(아트 px). 고개를 젖히면 조금 더 높다. */
@@ -340,7 +388,7 @@ const BIG_MARK_SHADES = ['#a8341f', '#2f6a35', '#1f5f9e'] as const;
 const MARK_INKS = ['#fff3d6', '#2f6a35', '#fff3d6'] as const;
 
 /** 돌의 한 조각을 도트로 채운다. only가 없으면 온전한 돌. */
-export function drawSunStone(c: CanvasRenderingContext2D, cx: number, cy: number, only: number | null, glow: boolean, time: number, marked = true): void {
+export function drawSunStone(c: CanvasRenderingContext2D, cx: number, cy: number, only: number | null, glow: boolean, time: number, marked = true, spin = 0): void {
   if (glow) {
     const pulse = Math.floor(time * 4) % 2;
     for (let i = 0; i < 12; i++) {
@@ -352,7 +400,7 @@ export function drawSunStone(c: CanvasRenderingContext2D, cx: number, cy: number
     for (let x = -STONE_R; x <= STONE_R; x++) {
       const radius = Math.hypot(x, y);
       if (radius > STONE_R) continue;
-      const turn = ((Math.atan2(y, x) + Math.PI / 2 + Math.PI * 2 + Math.sin(radius * 0.4) * 0.12) % (Math.PI * 2)) / (Math.PI * 2);
+      const turn = ((Math.atan2(y, x) - spin + Math.PI / 2 + Math.PI * 4 + Math.sin(radius * 0.4) * 0.12) % (Math.PI * 2)) / (Math.PI * 2);
       const slice = Math.min(2, Math.floor(turn * 3));
       if (only !== null && slice !== only) continue;
       const edge = radius > STONE_R - 2 || (only !== null && (turn * 3 - slice < 0.09 || slice + 1 - turn * 3 < 0.09));
@@ -363,7 +411,7 @@ export function drawSunStone(c: CanvasRenderingContext2D, cx: number, cy: number
   }
   if (marked) MARKS.forEach((mark, i) => {
     if (only !== null && only !== i) return;
-    const [mx, my] = MARK_AT[i];
+    const [ax, ay] = MARK_AT[i], mx = Math.round(ax * Math.cos(spin) - ay * Math.sin(spin)), my = Math.round(ax * Math.sin(spin) + ay * Math.cos(spin));
     mark.forEach((row, r) => [...row].forEach((dot, k) => { if (dot === '#') box(c, cx + mx - 3 + k, cy + my - 3 + r, 1, 1, MARK_INKS[i]); }));
   });
 }
@@ -388,30 +436,110 @@ function drawCloseup(c: CanvasRenderingContext2D, time: number): void {
 /** 한 조각의 무게중심이 기준점에 오도록 옮긴다. */
 const PIECE_SHIFT = [[-13, 7], [0, -15], [13, 7]] as const;
 
-function drawProps(c: CanvasRenderingContext2D, beat: Beat, from: StageState, to: StageState, t: number, time: number, front: boolean): void {
-  // 꽃밭은 공룡 뒤, 나머지는 공룡 앞.
+/** 제단 가장자리까지 굴러가는 데 쓰는 시간의 몫. 나머지는 떨어지는 시간이다. */
+const ROLL = 0.36;
+
+function drawProps(c: CanvasRenderingContext2D, view: StoryView, from: StageState, to: StageState, t: number, world: World, front: boolean): void {
+  const { beatTime, time } = view, beat = view.script.beats[view.index];
+  // 꽃밭과 제단은 공룡 뒤, 나머지는 공룡 앞.
   for (const [key, prop] of Object.entries(to.props)) {
-    const isFlower = prop.kind === 'flowers' || prop.kind === 'crushed';
-    if (isFlower === front) continue;
+    const behind = prop.kind === 'flowers' || prop.kind === 'crushed' || prop.kind === 'pedestal';
+    if (behind === front) continue;
     const changed = beat.props?.[key], start = from.props[key];
-    let x = prop.x, y = prop.y ?? 0;
-    if (changed && start) {
+    let x = prop.x, y = prop.y ?? 0, spin = 0;
+    if (prop.kind === 'pedestal') {
+      const jolt = changed && prop.wobble && beatTime < 0.4 ? (Math.floor(time * 30) % 2 ? 2 : -2) : 0;
+      drawAltar(c, x + jolt, GROUND, world, to.snow && world[0] < 1);
+      continue;
+    }
+    if (changed && start && prop.hit) {
+      const age = beatTime - BONK_STOP, u = Math.max(0, Math.min(1, age / moveSeconds(beat))), way = Math.sign(prop.x - start.x), high = start.y ?? 0;
+      // 맞은 순간 빠르게 튕겨 나가 점점 느려진다.
+      const at = (v: number): [number, number] => {
+        const gone = 1 - (1 - v) ** 1.5;
+        return [Math.round(start.x + (prop.x - start.x) * gone), Math.round(GROUND - high - ((prop.y ?? 0) - high) * gone - Math.sin(gone * Math.PI) * (prop.arc ?? 0))];
+      };
+      const [px, py] = at(u), far = prop.hit === 'far', [deep, light] = PIECE_INKS[Number(prop.kind.slice(-1))];
+      if (far && u >= 1) drawTwinkle(c, px, py - 12, (age - moveSeconds(beat)) / 0.4);
+      else {
+        // 날아간 길에 빛 꼬리가 남는다.
+        if (far && u > 0) for (let k = 12; k > 0; k--) {
+          const v = u - k * 0.02;
+          if (v <= 0) continue;
+          const [tx, ty] = at(v), size = Math.max(2, 11 - k);
+          box(c, tx - (size >> 1), ty - 13 - (size >> 1), size, size, k > 8 ? deep : k > 4 ? light : DOT.white);
+        }
+        // 멀어질수록 작아진다.
+        if (far && u > 0.78) { box(c, px - 4, py - 16, 8, 8, DOT.ink); box(c, px - 3, py - 15, 6, 6, light); } else if (far && u > 0.5) drawMapPiece(c, px, py - 12, Number(prop.kind.slice(-1)));
+        else drawProp(c, prop, px + (age < 0 ? (Math.floor(time * 40) % 2 ? 1 : -1) : 0), py, time, far ? way * u * Math.PI * 5 : way * u * Math.PI * 2);
+      }
+      if (beatTime < 0.42) drawBonk(c, start.x - way * 20, GROUND - high - 22, beatTime);
+      continue;
+    }
+    if (prop.wobble) {
+      // 바닥을 굴리듯 기우뚱거린다: 기운 만큼 옆으로 움직인다.
+      spin = Math.sin(time * 9) * 0.26;
+      x += spin * STONE_R;
+    } else if (changed && start && prop.fall) {
+      const edge = start.x + Math.sign(prop.x - start.x) * ALTAR.half, high = start.y ?? 0;
+      const roll = Math.min(1, t / ROLL), drop = Math.max(0, (t - ROLL) / (1 - ROLL));
+      x = drop ? edge + (prop.x - edge) * drop : start.x + (edge - start.x) * roll ** 1.5;
+      y = high + ((prop.y ?? 0) - high) * drop ** 2;
+      spin = Math.sign(prop.x - start.x) * t * Math.PI * 2;
+    } else if (changed && start) {
       const still = start.x === prop.x && (start.y ?? 0) === (prop.y ?? 0);
       const at = still ? (time * 1.8) % 1 : t;
       x = start.x + (prop.x - start.x) * at;
       y = (start.y ?? 0) + ((prop.y ?? 0) - (start.y ?? 0)) * at + Math.sin(at * Math.PI) * (prop.arc ?? 0);
     } else if (changed && prop.kind.startsWith('piece') && beat.time === undefined && !prop.glow) y += Math.sin(t * Math.PI) * (prop.arc ?? 0);
-    drawProp(c, prop, Math.round(x), GROUND - Math.round(y), time);
+    drawProp(c, prop, Math.round(x), GROUND - Math.round(y), time, spin);
   }
 }
 
-function drawProp(c: CanvasRenderingContext2D, prop: PropState, x: number, ground: number, time: number): void {
+const ROCK = { mid: '#8d886f', light: '#beb795', dark: '#625f4c', moss: '#5f8f3a', mossLight: '#8dbb4a', snow: '#eef5fb' } as const;
+/** 제단의 단: [바닥에서 아랫면, 높이, 반너비]. 넓은 두 단 위에 기둥이 서고, 윗돌이 돌을 받친다. */
+const TIERS = [[0, 11, 50], [11, 10, 40], [21, 54, 25], [75, 9, 33], [84, 12, ALTAR.half]] as const;
+/** 단마다 낀 이끼: [단, 왼쪽에서, 너비]. */
+const MOSS = [[0, 4, 15], [0, 66, 24], [1, 9, 10], [1, 58, 14], [3, 48, 12], [4, 3, 17], [4, 60, 10]] as const;
+
+/** 정글의 오래된 돌 제단. 기둥에 새긴 세 문양은 그 힘이 깨어 있을 때 빛난다. */
+function drawAltar(c: CanvasRenderingContext2D, x: number, ground: number, world: World, snowy: boolean): void {
+  for (const [low, high, half] of TIERS) box(c, x - half - 2, ground - low - high - 2, half * 2 + 4, high + 2, DOT.ink);
+  TIERS.forEach(([low, high, half], i) => {
+    const top = ground - low - high;
+    box(c, x - half, top, half * 2, high, ROCK.mid);
+    box(c, x + half - 5, top, 5, high, ROCK.dark); box(c, x - half, top + high - 2, half * 2, 2, ROCK.dark);
+    box(c, x - half, top, half * 2, 3, ROCK.light); box(c, x - half, top, 3, high - 2, ROCK.light);
+    // 돌 사이의 금. 기둥은 문양 자리라 비워 둔다.
+    if (i !== 2) for (let k = 1 - (i % 2) * 0.5; k < 3; k++) box(c, x - half + Math.round((half * 2 * k) / 3), top + 3, 2, high - 3, ROCK.dark);
+  });
+  const [, tall, wide] = TIERS[2], shaft = ground - TIERS[2][0] - tall;
+  MARKS.forEach((mark, i) => {
+    const lit = world[i] > 0.5, [deep, light] = PIECE_INKS[i], mx = x - 7, my = shaft + 3 + i * 17;
+    box(c, x - 10, my - 1, 20, 16, lit ? deep : ROCK.dark);
+    mark.forEach((row, r) => [...row].forEach((dot, k) => { if (dot === '#') box(c, mx + k * 2, my + r * 2, 2, 2, lit ? (r + k) % 5 ? light : DOT.white : '#a49d80'); }));
+  });
+  for (const [tier, left, long] of MOSS) {
+    const [low, high, half] = TIERS[tier], mx = x - half + left, my = ground - low - high;
+    box(c, mx, my, long, 3, ROCK.moss); box(c, mx + 2, my, long - 6, 1, ROCK.mossLight);
+    box(c, mx + 3, my + 3, 3, 3, ROCK.moss); box(c, mx + long - 5, my + 3, 2, 2, ROCK.moss);
+  }
+  // 윗돌에서 늘어진 덩굴.
+  for (let k = 0; k < 9; k++) { box(c, x - wide - 9 + (k % 4 === 1 ? 1 : k % 4 === 3 ? -1 : 0), ground - 84 + k * 4, 2, 4, ROCK.moss); if (k % 2) box(c, x - wide - 12 + (k % 4) * 2, ground - 83 + k * 4, 4, 3, ROCK.mossLight); }
+  // 눈이 오는 동안 단마다 눈이 쌓이고, 햇살이 돌아오면 녹는다.
+  if (snowy) for (const i of [0, 1, 4]) {
+    const [low, high, half] = TIERS[i], top = ground - low - high;
+    box(c, x - half, top - 2, half * 2, 4, ROCK.snow);
+    // 눈 끝은 들쭉날쭉 늘어진다.
+    for (let k = 3, n = i; k < half * 2 - 12; n++) { const long = 4 + ((n * 7) % 9); box(c, x - half + k, top + 2, long, 1 + (n % 3), ROCK.snow); k += long + 5 + ((n * 5) % 8); }
+  }
+}
+
+function drawProp(c: CanvasRenderingContext2D, prop: PropState, x: number, ground: number, time: number, spin = 0): void {
   if (prop.kind === 'stone') {
     if (prop.crack) x += Math.floor(time * 24) % 2 ? 1 : -1;
-    drawSunStone(c, x, ground - STONE_R + 4, null, !!prop.glow, time);
+    drawSunStone(c, x, ground - STONE_R + 4, null, !!prop.glow, time, true, spin);
     if (prop.crack) drawCracks(c, x, ground - STONE_R + 4, time);
-  } else if (prop.kind === 'pedestal') {
-    box(c, x - 26, ground - 20, 52, 20, DOT.ink); box(c, x - 24, ground - 18, 48, 17, DOT.stone); box(c, x - 24, ground - 18, 48, 4, DOT.stoneLight);
   } else if (prop.kind === 'eggs') {
     box(c, x - 30, ground - 8, 60, 8, '#6b4a2a'); box(c, x - 26, ground - 10, 52, 4, '#9a7040');
     for (const dx of [-17, 0, 17]) drawEgg(c, x + dx, ground - 6);
@@ -426,13 +554,13 @@ function drawProp(c: CanvasRenderingContext2D, prop: PropState, x: number, groun
     }
   } else {
     const piece = Number(prop.kind.slice(-1));
-    const [dx, dy] = PIECE_SHIFT[piece];
+    const [sx, sy] = PIECE_SHIFT[piece], dx = Math.round(sx * Math.cos(spin) - sy * Math.sin(spin)), dy = Math.round(sx * Math.sin(spin) + sy * Math.cos(spin));
     if (prop.glow) for (let i = 0; i < 8; i++) {
       const angle = (i / 8) * Math.PI * 2 + 0.2, near = 22 + (Math.floor(time * 4) % 2) * 2;
       for (let d = 0; d < 6; d += 2) box(c, Math.round(x + Math.cos(angle) * (near + d)), Math.round(ground - 13 + Math.sin(angle) * (near + d)), 2, 2, d < 3 ? DOT.white : DOT.gold);
     }
     // 빛살은 위에서 그렸으므로 조각에는 넣지 않는다.
-    drawSunStone(c, x + dx, ground - 13 + dy, piece, false, 0);
+    drawSunStone(c, x + dx, ground - 13 + dy, piece, false, 0, true, spin);
     if (prop.glow) box(c, x - 2, ground - 15, 4, 4, DOT.white);
   }
 }
@@ -530,13 +658,14 @@ function drawCaption(c: CanvasRenderingContext2D, view: StoryView, value: string
 }
 
 /** 말하는 배우 머리 위의 말풍선. 꼬리가 입 쪽을 가리킨다. */
-function drawBubble(c: CanvasRenderingContext2D, view: StoryView, beat: Beat, id: string, actor: ActorState): void {
+/** limit은 말풍선이 넘지 않을 오른쪽 끝(제단 위의 돌을 가리지 않게). */
+function drawBubble(c: CanvasRenderingContext2D, view: StoryView, beat: Beat, id: string, actor: ActorState, limit = W): void {
   const value = beat.text ?? '', lines = balancedLines(value, LINE_WIDTH);
   const name = SHORT_NAMES[id], nameW = dotTextWidth(name, 13) + 16;
   const w = Math.max(nameW + 40, Math.max(...lines.map((line) => dotTextWidth(line, LINE_SIZE, true))) + 40);
   const h = lines.length * LINE_GAP + 19;
   const mouth = Math.round(actor.x + actor.face * 44);
-  const x = Math.max(10, Math.min(W - w - 10, Math.round((mouth + actor.x) / 2 - w / 2)));
+  const x = Math.max(10, Math.min(limit - w - 10, Math.round((mouth + actor.x) / 2 - w / 2)));
   // 입을 여는 순간 살짝 튀어 오른다.
   const pop = view.beatTime < 0.08 ? 4 : 0;
   const y = Math.max(36, GROUND - headHeight(id, actor.pose) - 18 - h) + pop;

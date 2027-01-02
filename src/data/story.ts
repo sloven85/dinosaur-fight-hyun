@@ -10,8 +10,9 @@ export const SHORT_NAMES: Record<string, string> = {
   [STEGO]: '스테고', [THERI]: '테리지노', [BRACHIO]: '브라키오', [PTERA]: '프테라', [DILO]: '딜로포', [SPINO]: '스피노',
 };
 
-/** 배우의 자세. lie는 쓰러짐, sad는 고개 숙임, reel은 놀라 젖힘, shiver는 덜덜 떪, fly는 날아가기(날개 있는 공룡만). */
-export type Pose = 'fly' | 'stand' | 'roar' | 'sad' | 'reel' | 'lie' | 'shiver';
+/** 배우의 자세. lie는 쓰러짐, sad는 고개 숙임, reel은 놀라 젖힘, shiver는 덜덜 떪, fly는 날아가기(날개 있는 공룡만).
+ *  박치기(파키만)는 세 박자다: brace 물러나 벼르기, ram 달려와 뛰어들기, butt 이마로 쾅. */
+export type Pose = 'brace' | 'ram' | 'butt' | 'fly' | 'stand' | 'roar' | 'sad' | 'reel' | 'lie' | 'shiver';
 export type PropKind = 'stone' | 'piece0' | 'piece1' | 'piece2' | 'eggs' | 'shell' | 'pedestal' | 'flowers' | 'crushed';
 
 export interface PropState {
@@ -25,7 +26,17 @@ export interface PropState {
   glow?: boolean;
   /** 금이 가서 빛이 새는지(온전한 돌만). */
   crack?: boolean;
+  /** 부딪혀 흔들리는지. 제단은 잠깐 떨고, 돌은 계속 기우뚱거린다. */
+  wobble?: boolean;
+  /** 제단 가장자리로 굴러가 뚝 떨어진다. */
+  fall?: boolean;
+  /** 박치기에 맞아 잠깐 멈춘 뒤 튕겨 나간다. far면 하늘 끝까지 날아가 반짝하고 사라진다. */
+  hit?: 'near' | 'far';
 }
+
+/** 태양의 돌을 올려 둔 돌 제단: 가로 자리와 윗면의 높이·반너비(아트 px). 어느 장면에서나 같은 자리다. */
+export const ALTAR = { x: 540, top: 96, half: 42 } as const;
+const altar: PropState = { kind: 'pedestal', x: ALTAR.x };
 
 /** 공룡 나라 지도의 자리. 여섯 섬에 꽃밭·동굴·정글 섬 반대쪽 끝을 더했다. */
 export type MapSpot = 'jungle' | 'jungleEnd' | 'volcano' | 'meadow' | 'snow' | 'lagoon' | 'swamp' | 'desert' | 'cave';
@@ -114,12 +125,14 @@ const riseUp = (rival: string): Beat => act(0.9, { pose: { [rival]: 'lie' }, emo
  * - 조각 하나는 손난로만큼만 따뜻하다. 떨어진 곳이 더워지지 않는다.
  * - 프테라는 바람이 있어야 난다. 바람이 든 파란 조각을 안고 있으면 바람이 깨어날 줄 알고 지켰다.
  * - 벨로는 둘이 미는 바람에 밀렸을 뿐 잘못이 없다. 무서워서 아프다고 말하지 못한 것이 벨로의 이야기다.
+ * - 태양의 돌은 공룡 머리만큼 높은 제단 위에 있었다. 그래서 떨어져 깨졌고, 다시 붙을 때도 그 제단 위에 올린다.
+ *   제단에 새긴 세 문양은 그 힘이 깨어 있을 때만 빛난다.
  * - 돌이 있던 자리는 배경을 뒤집어(mirror) 정글의 다른 곳과 구별한다.
  */
 export const PROLOGUE: StoryScript = {
   stage: 'jungle', mirror: true, whole: true,
   cast: { [T]: { x: 105, face: 1 }, [R]: { x: 285, face: 1 }, [V]: { x: 435, face: 1 } },
-  props: { pedestal: { kind: 'pedestal', x: 560 }, stone: { kind: 'stone', x: 560, y: 22, glow: true } },
+  props: { pedestal: altar, stone: { kind: 'stone', x: ALTAR.x, y: ALTAR.top, glow: true } },
   beats: [
     tell('반짝반짝 태양의 돌은\n공룡 나라를 지키는 보물이에요.'),
     tell('돌 속에는 해님, 나뭇잎, 바람,\n세 가지 힘이 들어 있어요.', { closeup: true, sound: 'star_twinkle' }),
@@ -127,17 +140,25 @@ export const PROLOGUE: StoryScript = {
     say(T, '내가 제일 세! 비켜!', { pose: { [T]: 'roar' }, face: { [R]: -1, [V]: -1 } }),
     act(0.45, { pose: { [T]: 'stand', [R]: 'reel' }, to: { [T]: 140, [R]: 305 }, time: 0.18, sound: 'hit_light' }),
     say(R, '밀지 마!', { pose: { [R]: 'roar' } }),
-    act(0.5, { pose: { [T]: 'reel', [R]: 'stand', [V]: 'reel' }, to: { [T]: 95, [R]: 330, [V]: 475 }, time: 0.18, sound: 'hit_heavy', shake: true }),
-    say(V, '어, 어어…?', { to: { [V]: 505 }, time: 0.3, emote: { [V]: 'sweat' }, props: { stone: { kind: 'stone', x: 578, y: 0, arc: 14, glow: true } } }),
+    // 벨로가 제단에 쿵 부딪혀 돌이 기우뚱거리다가, 가장자리로 굴러 뚝 떨어진다.
+    act(0.5, {
+      pose: { [T]: 'reel', [R]: 'stand', [V]: 'reel' }, to: { [T]: 90, [R]: 312, [V]: 466 }, time: 0.18, sound: 'hit_heavy', shake: true,
+      props: { pedestal: { ...altar, wobble: true }, stone: { kind: 'stone', x: ALTAR.x, y: ALTAR.top, glow: true, wobble: true } },
+    }),
+    say(V, '어, 어어…?', { face: { [V]: 1 }, emote: { [V]: 'sweat' } }),
+    act(0.7, {
+      pose: { [V]: 'reel' }, face: { [T]: 1, [R]: 1 }, to: { [V]: 446 }, emote: { [T]: '!', [R]: '!', [V]: '!' }, time: 0.7,
+      props: { stone: { kind: 'stone', x: 606, y: 0, glow: true, fall: true } },
+    }),
     tell('쩍! 돌에 금이 갔어요.\n돌 속에 든 힘이 새어 나와요!', {
-      face: { [T]: 1, [R]: 1, [V]: 1 }, pose: { [T]: 'stand', [V]: 'stand' }, sound: 'hit_block', shake: true, time: 0.3,
-      props: { stone: { kind: 'stone', x: 578, y: 0, glow: true, crack: true } },
+      pose: { [T]: 'stand', [V]: 'stand' }, sound: 'meteor_impact', shake: true, time: 0.3,
+      props: { stone: { kind: 'stone', x: 606, y: 0, glow: true, crack: true } },
     }),
     say(V, '어? 돌이 부들부들 떨려!', { emote: { [V]: '!' }, pose: { [V]: 'shiver' } }),
     act(0.35, {
       pose: { [T]: 'reel', [R]: 'reel', [V]: 'reel' }, sound: 'meteor_impact', shake: true, flash: true, sleep: true,
       props: {
-        stone: null, piece0: { kind: 'piece0', x: 572, y: 8, glow: true }, piece1: { kind: 'piece1', x: 578, y: 26, glow: true }, piece2: { kind: 'piece2', x: 586, y: 8, glow: true },
+        stone: null, piece0: { kind: 'piece0', x: 600, y: 8, glow: true }, piece1: { kind: 'piece1', x: 606, y: 26, glow: true }, piece2: { kind: 'piece2', x: 614, y: 8, glow: true },
       },
     }),
     act(0.9, {
@@ -157,8 +178,8 @@ const POWER: StoryRoute = {
     {
       stage: 'jungle', rival: PACHY,
       before: {
-        stage: 'jungle', snow: true, mirror: true, props: { pedestal: { kind: 'pedestal', x: 578 } },
-        cast: { [T]: { x: 150, face: 1 }, [R]: { x: 330, face: -1 }, [V]: { x: 500, face: -1 }, [PACHY]: { x: 780, face: -1 } },
+        stage: 'jungle', snow: true, mirror: true, props: { pedestal: altar },
+        cast: { [T]: { x: 140, face: 1 }, [R]: { x: 310, face: -1 }, [V]: { x: 455, face: -1 }, [PACHY]: { x: 780, face: -1 } },
         beats: [
           tell('티라노의 이야기예요.'),
           say(T, '너희가 밀어서 깨졌잖아!', { pose: { [T]: 'roar' }, sound: 'trex_roar' }),
@@ -171,8 +192,8 @@ const POWER: StoryRoute = {
           }, 0),
           enter(T),
           say(PACHY, '하늘에서 단단한 돌이 떨어졌어! 박치기하기 딱 좋다!', { hop: [PACHY] }),
-          act(0.5, { to: { [PACHY]: 425 }, time: 0.25, props: { ball: { kind: 'piece0', x: 350, y: 0, arc: 14 } }, sound: 'pachy_butt', shake: true }),
-          say(T, '하지 마! 그거 태양의 돌 조각이야! 돌려줘!', { to: { [PACHY]: RIGHT }, emote: { [T]: '!' } }),
+          act(0.75, { pose: { [PACHY]: 'butt' }, time: 0.45, props: { ball: { kind: 'piece0', x: 350, y: 0, arc: 26, hit: 'near' } }, sound: 'pachy_butt', shake: true }),
+          say(T, '하지 마! 그거 태양의 돌 조각이야! 돌려줘!', { pose: { [PACHY]: 'stand' }, emote: { [T]: '!' } }),
           say(PACHY, '싫어! 나를 이기면 줄게!', { pose: { [PACHY]: 'roar' }, sound: 'pachy_butt' }),
         ],
       },
@@ -181,9 +202,14 @@ const POWER: StoryRoute = {
         beats: [
           riseUp(PACHY),
           say(PACHY, '한 번 더! 박치기!', { pose: { [PACHY]: 'stand' }, hop: [PACHY] }),
-          act(0.9, { to: { [PACHY]: 410 }, time: 0.8, props: { ball: { kind: 'piece0', x: -80, y: 260, arc: 90 } }, sound: 'pachy_butt', shake: true }),
-          say(PACHY, '어, 어어? 바다 건너 사막 섬까지 날아갔다!', { props: { ball: null }, emote: { [PACHY]: 'sweat' } }),
-          say(T, '뭐? 거기는 엄청 멀잖아!', { pose: { [T]: 'roar' }, emote: { [T]: '!' } }),
+          act(0.7, { pose: { [PACHY]: 'brace' }, to: { [PACHY]: 512 }, time: 0.3 }),
+          act(0.34, { pose: { [PACHY]: 'ram' }, to: { [PACHY]: 412 }, time: 0.34, emote: { [T]: '!' } }),
+          act(1.75, {
+            pose: { [PACHY]: 'butt', [T]: 'reel' }, face: { [T]: -1 }, time: 1.1, sound: 'pachy_butt', shake: true,
+            props: { ball: { kind: 'piece0', x: 46, y: 236, arc: 74, hit: 'far' } },
+          }),
+          say(PACHY, '어, 어어? 바다 건너 사막 섬까지 날아갔다!', { pose: { [PACHY]: 'stand' }, props: { ball: null }, emote: { [PACHY]: 'sweat' } }),
+          say(T, '뭐? 거기는 엄청 멀잖아!', { pose: { [T]: 'roar' }, face: { [T]: 1 }, emote: { [T]: '!' } }),
           say(PACHY, '미안해. 너무 세게 박았어.', { pose: { [T]: 'stand', [PACHY]: 'sad' } }),
         ],
       },
@@ -220,7 +246,8 @@ const POWER: StoryRoute = {
         beats: [
           trip(T, ['desert', 'cave'], '사막 섬 땅속에 있는\n보물 동굴로 내려가요.', {}, 0),
           enter(T),
-          say(ANKY, '이 돌은 왜 깨졌니?'),
+          say(T, '할아버지! 빨간 조각 찾으러 왔어요!'),
+          say(ANKY, '티라노구나! 이건 태양의 돌 조각이잖니. 어쩌다 깨졌니?', { emote: { [ANKY]: '?' } }),
           say(T, '치, 친구들이 그랬어요.', { emote: { [T]: 'sweat' } }),
           say(ANKY, '정말이니? 거짓말하면 못 준단다.', { emote: { [ANKY]: '...' } }),
           say(T, '싫어요! 가져갈 거예요!', { pose: { [T]: 'roar' }, sound: 'trex_roar' }),
@@ -230,7 +257,7 @@ const POWER: StoryRoute = {
         stage: 'cave', cast: beaten(T, ANKY), props: { piece: { kind: 'piece0', x: 330, y: 0 } },
         beats: [
           riseUp(ANKY),
-          say(ANKY, '힘이 세구나. 그런데 돌은 왜 깨졌니?', { pose: { [ANKY]: 'stand' } }),
+          say(ANKY, '힘이 세구나. 이제 사실대로 말해 주렴. 돌은 왜 깨졌니?', { pose: { [ANKY]: 'stand' } }),
           say(T, '음…', { emote: { [T]: '...' }, pose: { [T]: 'sad' } }),
           say(T, '사실은… 내가 먼저 밀었어요.'),
           say(ANKY, '솔직하게 말했구나. 참 잘했다! 자, 가져가렴.', { props: { piece: { kind: 'piece0', x: 250, y: 0, arc: 30 } } }),
@@ -414,6 +441,7 @@ const WIT: StoryRoute = {
         beats: [
           trip(V, ['lagoon', 'swamp'], '딜로포를 찾아서\n깜깜한 늪 섬으로 가요.'),
           enter(V),
+          say(V, '저기… 파란 돌 못 봤어?'),
           say(DILO, '돌? 없어! 아니, 있어! 아니, 없어!'),
           say(V, '있어, 없어?', { emote: { [V]: '?' } }),
           say(DILO, '안 알려 주지! 메롱! 메롱!', { hop: [DILO] }),
@@ -492,9 +520,12 @@ export const ROUTES: readonly StoryRoute[] = [POWER, GUARD, WIT];
 
 export const TRUE_ENDING: StoryScript = {
   stage: 'jungle', snow: true, mirror: true,
-  cast: { [T]: { x: 105, face: 1 }, [R]: { x: 530, face: -1 }, [V]: { x: 250, face: 1 } },
+  cast: { [T]: { x: 100, face: 1 }, [V]: { x: 240, face: 1 }, [R]: { x: 398, face: 1 } },
+  // 저마다 찾아온 조각을 제단 위에 올려놓았다.
   props: {
-    piece0: { kind: 'piece0', x: 412, y: 74, glow: true }, piece1: { kind: 'piece1', x: 375, y: 14, glow: true }, piece2: { kind: 'piece2', x: 338, y: 74, glow: true },
+    pedestal: altar,
+    piece0: { kind: 'piece0', x: ALTAR.x + 34, y: ALTAR.top, glow: true }, piece1: { kind: 'piece1', x: ALTAR.x, y: ALTAR.top, glow: true },
+    piece2: { kind: 'piece2', x: ALTAR.x - 34, y: ALTAR.top, glow: true },
   },
   beats: [
     tell('세 친구가 다시 모였어요.\n그런데 조각이 안 붙어요!'),
@@ -502,14 +533,17 @@ export const TRUE_ENDING: StoryScript = {
     // 세 친구가 저마다 배운 말을 해야 돌이 붙는다: 싫어, 미안해, 도와줘.
     say(V, '싫어! 밀지 마!', { pose: { [T]: 'stand', [V]: 'roar' }, face: { [V]: -1 }, sound: 'velo_screech' }),
     say(T, '앗, 미안해!', { pose: { [T]: 'sad', [V]: 'stand' } }),
-    say(R, '혼자는 안 돼. 다 같이 도와줘!', { pose: { [T]: 'stand' }, face: { [V]: 1 } }),
+    say(R, '혼자는 안 돼. 다 같이 도와줘!', { pose: { [T]: 'stand' }, face: { [V]: 1, [R]: -1 } }),
     say(V, '좋아! 하나, 둘…', { hop: [V] }),
     say(T, '셋!', {
-      pose: { [T]: 'stand' }, hop: [T, R, V], time: 0.7,
-      props: { piece0: { kind: 'piece0', x: 388, y: 55, glow: true }, piece1: { kind: 'piece1', x: 375, y: 33, glow: true }, piece2: { kind: 'piece2', x: 362, y: 55, glow: true } },
+      pose: { [T]: 'stand' }, face: { [R]: 1 }, hop: [T, R, V], time: 0.7,
+      props: {
+        piece0: { kind: 'piece0', x: ALTAR.x + 13, y: ALTAR.top + 16, arc: 16, glow: true }, piece1: { kind: 'piece1', x: ALTAR.x, y: ALTAR.top, glow: true },
+        piece2: { kind: 'piece2', x: ALTAR.x - 13, y: ALTAR.top + 16, arc: 16, glow: true },
+      },
     }),
     act(1.3, {
-      props: { piece0: null, piece1: null, piece2: null, stone: { kind: 'stone', x: 375, y: 40, glow: true } },
+      props: { piece0: null, piece1: null, piece2: null, stone: { kind: 'stone', x: ALTAR.x, y: ALTAR.top, glow: true } },
       flash: true, shake: true, sound: 'star_twinkle', emote: { [T]: 'heart', [R]: 'heart', [V]: 'heart' },
     }),
     tell('태양의 돌이 다시 반짝!\n잠자던 세 힘이 깨어나요!'),
@@ -524,7 +558,7 @@ export const TRUE_ENDING: StoryScript = {
     say(R, '와, 따뜻하다! 이제 안 추워!'),
     say(T, '그런데 우리 중에 누가 제일 세?', { emote: { [T]: '?' } }),
     say(V, '또 시작이야!', { pose: { [V]: 'roar' }, face: { [V]: -1 }, shake: true, sound: 'velo_screech' }),
-    say(R, '셋이 힘을 합칠 때가 제일 세지!', { pose: { [V]: 'stand' }, face: { [V]: 1 }, hop: [R], sound: 'trike_snort' }),
+    say(R, '셋이 힘을 합칠 때가 제일 세지!', { pose: { [V]: 'stand' }, face: { [V]: 1, [R]: -1 }, hop: [R], sound: 'trike_snort' }),
     act(1.6, { hop: [T, R, V], emote: { [T]: 'heart', [R]: 'heart', [V]: 'heart' }, sound: 'star_twinkle' }),
   ],
 };
