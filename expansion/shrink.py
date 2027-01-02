@@ -14,13 +14,26 @@ OUTLINE = (16, 12, 20)
 KEY = (255, 0, 255)
 
 
+def holes(im, smallest=200):
+    """다리 사이처럼 몸에 둘러싸인 흰 바탕. 눈의 흰 점처럼 작은 것은 남긴다."""
+    white = Image.fromarray(((np.asarray(im.convert('RGB')) >= 245).all(2) * 255).astype('uint8'))
+    found = np.zeros((im.height, im.width), bool)
+    while (spot := np.argwhere(np.asarray(white) == 255)).size:
+        ImageDraw.floodfill(white, (int(spot[0][1]), int(spot[0][0])), 128)
+        part = np.asarray(white) == 128
+        if part.sum() >= smallest:
+            found |= part
+        white = Image.fromarray(np.where(part, 0, np.asarray(white)).astype('uint8'))
+    return found
+
+
 def cut(path):
-    """바깥쪽 흰 바탕을 지우고 몸에 딱 맞게 자른다."""
+    """흰 바탕을 지우고 몸에 딱 맞게 자른다."""
     src = Image.open(path).convert('RGB')
     im = Image.new('RGB', (src.width + 2, src.height + 2), 'white')
     im.paste(src, (1, 1))
     ImageDraw.floodfill(im, (0, 0), KEY, thresh=70)
-    body = (np.asarray(im) != KEY).any(2)
+    body = (np.asarray(im) != KEY).any(2) & ~holes(im)
     alpha = Image.fromarray((body * 255).astype('uint8')).filter(ImageFilter.MedianFilter(5))
     im.putalpha(alpha)
     return im.crop(alpha.getbbox())
