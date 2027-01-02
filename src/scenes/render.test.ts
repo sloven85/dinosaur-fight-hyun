@@ -106,6 +106,27 @@ describe('화면 렌더 스모크 (프롬프트 6)', () => {
       expect(play).not.toHaveBeenCalled();
     }
   });
+  it('시간이 다 된 라운드는 K.O. 소리 대신 타임업으로 알리고, 쓰러뜨린 라운드만 K.O.다', () => {
+    for (const byTime of [true, false]) {
+      const context = makeContext(), scene = new BattleScene();
+      const play = vi.spyOn(context.audio, 'playSfx');
+      scene.enter(context);
+      const inside = scene as unknown as { match: Match; spriteStage: unknown };
+      // 그림 재생기 대신 아무것도 안 그리는 것을 끼워 경기만 돌린다.
+      inside.spriteStage = { effects: true, cornerPan: 0, step: () => {}, sampleMotion: () => {}, contact: () => undefined };
+      const { match } = inside;
+      match.phase = 'fight';
+      scene.update(1 / 60, context);
+      match.p2.health = byTime ? match.p2.health / 2 : 0;
+      match.timerFrames = 1;
+      play.mockClear();
+      for (let i = 0; i < 3; i++) scene.update(1 / 60, context);
+      const heard = play.mock.calls.map(([id]) => id);
+      expect(match.timedOut).toBe(byTime);
+      expect([heard.includes('ann_timeup'), heard.includes('time_up'), heard.includes('ko'), heard.includes('ann_ko')]).toEqual([byTime, byTime, !byTime, !byTime]);
+    }
+  });
+
   it('모든 화면이 예외 없이 그려진다', () => {
     const context = makeContext();
     const g = fakeContext();

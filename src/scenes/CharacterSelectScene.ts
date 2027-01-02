@@ -39,8 +39,6 @@ export class CharacterSelectScene extends BaseScene {
     { cursor: RANDOM, locked: false, coloring: false, skin: 0 },
     { cursor: RANDOM, locked: false, coloring: false, skin: 0 },
   ];
-  private cpuTimer = 0;
-  private cpuPicked = false;
   /** 둘 다 고른 뒤 흐른 시간. 누가 골라졌는지 보고 넘어가게 잠깐 머문다. */
   private readyTime = 0;
   /** 특수 단추로 펼치는 기술표. 펼친 동안에는 고르기가 멈춘다. */
@@ -67,6 +65,7 @@ export class CharacterSelectScene extends BaseScene {
     const input = this.context.input;
     const session = this.context.session;
     const anyLocked = this.picks[0].locked || this.picks[1].locked;
+    const active = this.active();
     const coloring = this.picks.some((pick) => pick.coloring && !pick.locked);
 
     if (this.showingMoves) {
@@ -76,10 +75,10 @@ export class CharacterSelectScene extends BaseScene {
       }
       if (input.anyPressed('up') || input.anyPressed('down')) this.movesPage = 1 - this.movesPage;
       // 표를 펼친 채 좌우로 다른 공룡을 넘겨 본다.
-      for (const player of PLAYERS) {
-        const pick = this.picks[player];
-        if (pick.locked || (session.mode === 'cpu' && player === 1)) continue;
-        const step = Number(input.isPressed(player, 'right')) - Number(input.isPressed(player, 'left'));
+      for (const player of active) {
+        const pick = this.picks[player], hand = this.handOf(player);
+        if (pick.locked) continue;
+        const step = Number(input.isPressed(hand, 'right')) - Number(input.isPressed(hand, 'left'));
         pick.cursor = (pick.cursor + step + CHARACTERS.length) % CHARACTERS.length;
       }
       return;
@@ -88,7 +87,7 @@ export class CharacterSelectScene extends BaseScene {
     if (!coloring && !input.anyPressed('cancel') && (input.anyPressed('special') || input.anyPressed('heavy'))) {
       // 랜덤 칸에는 보여 줄 기술표가 없다.
       this.movesPage = 0;
-      this.showingMoves = (session.mode === 'cpu' ? [this.picks[0]] : this.picks).every((pick) => pick.cursor !== RANDOM);
+      this.showingMoves = active.every((player) => this.picks[player].cursor !== RANDOM);
       return;
     }
 
@@ -103,7 +102,12 @@ export class CharacterSelectScene extends BaseScene {
     if (this.context.net) {
       if (this.undoOnline()) return;
     } else if (input.anyPressed('cancel')) {
-      if (anyLocked) {
+      if (session.mode === 'cpu' && anyLocked) {
+        // 혼자 둘 다 고르므로 한 걸음씩 물러난다: 상대 다시 고르기 → 내 색 다시 고르기.
+        this.picks[this.picks[1].locked ? 1 : 0].locked = false;
+        this.readyTime = 0;
+        this.calls = [];
+      } else if (anyLocked) {
         this.resetPicks();
       } else {
         this.context.setScene(new ModeScene(this.context.session.mode));
@@ -111,45 +115,48 @@ export class CharacterSelectScene extends BaseScene {
       return;
     }
 
-    for (const player of PLAYERS) {
-      if (session.mode === 'cpu' && player === 1) continue;
-      const pick = this.picks[player];
+    for (const player of active) {
+      const pick = this.picks[player], hand = this.handOf(player);
       if (pick.locked) continue;
 
       if (pick.coloring) {
         this.color(player);
         continue;
       }
-      if (input.isPressed(player, 'left')) pick.cursor = moveListIndex(pick.cursor, RANDOM + 1, -1);
-      if (input.isPressed(player, 'right')) pick.cursor = moveListIndex(pick.cursor, RANDOM + 1, 1);
+      if (input.isPressed(hand, 'left')) pick.cursor = moveListIndex(pick.cursor, RANDOM + 1, -1);
+      if (input.isPressed(hand, 'right')) pick.cursor = moveListIndex(pick.cursor, RANDOM + 1, 1);
 
-      if (input.isPressed(player, 'confirm')) {
-        if (pick.cursor === RANDOM) pick.cursor = randomIndex(CHARACTERS, (id) => this.isLocked(id));
+      if (input.isPressed(hand, 'confirm')) {
+        const foe = hand !== player;
+        if (pick.cursor === RANDOM) {
+          pick.cursor = foe ? CHARACTERS.indexOf(pickCpuCharacter(this.picks[0].cursor, (id) => !this.isLocked(id)))
+            : randomIndex(CHARACTERS, (id) => this.isLocked(id));
+        }
         if (this.isLocked(CHARACTERS[pick.cursor].id)) this.context.audio.playSfx('ui_cancel');
         else {
-          pick.coloring = true;
           pick.skin = 0;
+          // 컴퓨터 공룡은 색까지 고르지 않는다.
+          if (foe) this.lockIn(player);
+          else pick.coloring = true;
           this.calls.push(CHARACTERS[pick.cursor].id);
         }
-      }
-    }
-
-    if (session.mode === 'cpu' && this.picks[0].locked && !this.cpuPicked) {
-      this.cpuTimer += dt;
-      if (this.cpuTimer >= 0.6) {
-        const choice = pickCpuCharacter(this.picks[0].cursor, (id) => !this.isLocked(id));
-        session.characters[1] = choice.id;
-        session.skins[1] = 'base';
-        this.picks[1].cursor = CHARACTERS.indexOf(choice);
-        this.picks[1].locked = true;
-        this.cpuPicked = true;
-        this.calls.push(choice.id);
       }
     }
 
     if (this.picks[0].locked && this.picks[1].locked && (this.readyTime += dt) >= SHOW_PICK && !this.calls.length) {
       this.context.setScene(new StageSelectScene());
     }
+  }
+
+  /** 지금 고르는 쪽. 1인 대전에서는 내 공룡을 정한 다음 컴퓨터 공룡을 고른다. */
+  private active(): readonly (0 | 1)[] {
+    if (this.context.session.mode !== 'cpu') return PLAYERS;
+    return [this.picks[0].locked ? 1 : 0];
+  }
+
+  /** 그 쪽을 고르는 사람. 컴퓨터 공룡도 1P가 고른다. */
+  private handOf(player: 0 | 1): 0 | 1 {
+    return this.context.session.mode === 'cpu' ? 0 : player;
   }
 
   /** 두 기기로 할 때의 뒤로: 자기가 고른 것만 무르고, 무를 게 없으면 두 번 눌러야 나간다. */
@@ -196,10 +203,12 @@ export class CharacterSelectScene extends BaseScene {
     const settings = this.context.settings.value, { net } = this.context;
     const cpuMode = this.context.session.mode === 'cpu';
     // 잠긴 공룡을 가리킨 쪽의 여는 방법을 적는다. 둘 다면 1P 것.
-    const shut = (cpuMode ? [this.picks[0]] : this.picks).map((pick) => CHARACTERS[pick.cursor]?.id).find((id) => id && this.isLocked(id));
+    const active = this.active();
+    const shut = active.map((player) => CHARACTERS[this.picks[player].cursor]?.id).find((id) => id && this.isLocked(id));
     drawSelectScreen(g, {
       loader: this.context.assets,
-      picks: [this.pickView(0), { ...this.pickView(1), hidden: cpuMode && !this.picks[1].locked }],
+      picks: [this.pickView(0), { ...this.pickView(1), hidden: cpuMode && !this.picks[0].locked }],
+      choosing: cpuMode ? active[0] : undefined,
       time: this.time,
       settings: [
         settings.cpuDifficulty === 'easy' ? '난이도 쉬움' : '난이도 보통',
@@ -213,10 +222,9 @@ export class CharacterSelectScene extends BaseScene {
       online: net ? { names: [net.nameOf(0), net.nameOf(1)], me: net.me } : undefined,
     });
     if (this.showingMoves) {
-      const players = cpuMode ? [0 as const] : [0 as const, 1 as const];
       drawMovesScreen(g, {
         loader: this.context.assets,
-        cards: players.map((player) => ({ player, id: CHARACTERS[this.picks[player].cursor].id })),
+        cards: active.map((player) => ({ player, hand: this.handOf(player), id: CHARACTERS[this.picks[player].cursor].id })),
         keys: this.context.input.currentKeyMapping,
         page: this.movesPage,
         footer: '좌우: 다른 공룡 · 위아래: 다음 장 · 확인: 닫기',
@@ -257,8 +265,6 @@ export class CharacterSelectScene extends BaseScene {
     for (const pick of this.picks) pick.locked = pick.coloring = false;
     this.readyTime = 0;
     this.calls = [];
-    this.cpuPicked = false;
-    this.cpuTimer = 0;
   }
 }
 

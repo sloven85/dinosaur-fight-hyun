@@ -44,6 +44,8 @@ const FINISH_ZOOM_FRAMES = 24;
 const FINISH_ZOOM = 1.12;
 /** KO 슬로모션 길이(60fps 기준 1초). */
 const KO_SLOW_FRAMES = 60;
+/** 시간이 다 됐을 때 '타임업!'을 보여 주는 길이(프레임). 그다음 누가 이겼는지 적는다. */
+const TIME_UP_FRAMES = 72;
 
 /** 계획서 16절 프롬프트 6: 대전 화면. 전투 규칙은 Match, 보이는 모양은 SpriteStage·EffectSystem이 맡는다. */
 export class BattleScene extends BaseScene {
@@ -323,8 +325,7 @@ export class BattleScene extends BaseScene {
         continue;
       }
       if (event.type === 'ko') {
-        // 시간이 다 돼 끝난 라운드는 체력이 남아 있다.
-        this.specialFinish = !!this.lastHit.special && this.match.fighters[event.player].health <= 0;
+        this.specialFinish = !!this.lastHit.special;
         this.finishFrames = FINISH_FREEZE_FRAMES + FINISH_ZOOM_FRAMES;
         this.finishX = event.x;
         this.finishY = y;
@@ -516,6 +517,13 @@ export class BattleScene extends BaseScene {
 
   private onRoundFinished(groundY: number): void {
     const winner = this.match.roundWinner;
+    if (this.match.timedOut) {
+      this.specialFinish = false;
+      // 연속기 글자가 '타임업!' 띠와 겹치지 않게 지운다.
+      this.combo.clear();
+      this.context.audio.playSfx('time_up');
+      this.context.audio.playSfx('ann_timeup');
+    }
     if (winner !== null) {
       const fighter = this.match.fighters[winner];
       this.effects.spawnStars(fighter.x, groundY + fighter.y - fighter.bodyHeight * 0.7, 5);
@@ -621,6 +629,11 @@ export class BattleScene extends BaseScene {
 
   // --- HUD ---
 
+  private get callingTimeUp(): boolean {
+    const { phase, phaseFrames, timedOut } = this.match;
+    return phase === 'roundOver' && timedOut && phaseFrames < TIME_UP_FRAMES;
+  }
+
   private winWords(player: 0 | 1): string {
     return tr('{0} 승리', this.context.net?.nameOf(player) ?? `${player + 1}P`);
   }
@@ -628,7 +641,7 @@ export class BattleScene extends BaseScene {
   private renderHud(g: CanvasRenderingContext2D, width: number): void {
     const [p1, p2] = this.match.fighters;
     drawPixelHud(g, width, 1080, {
-      result: this.match.phase !== 'roundOver' ? undefined
+      result: this.match.phase !== 'roundOver' || this.callingTimeUp ? undefined
         : this.koLogoAt >= 0 && this.elapsed - this.koLogoAt < 1.6 ? 'K.O.'
         : this.match.roundWinner === null ? '무승부' : this.winWords(this.match.roundWinner),
       intro: this.match.phase === 'intro',
@@ -657,6 +670,8 @@ export class BattleScene extends BaseScene {
       drawPixelCallout(g, width, height, fight ? '파이트!' : tr('라운드 {0}', this.match.roundNumber), fight ? DOT.p1 : DOT.gold);
       return;
     }
+    // 포효하는 이긴 쪽 머리를 가리지 않게 조금 높이 띄운다.
+    if (this.callingTimeUp) drawPixelCallout(g, width, height, '타임업!', DOT.p2, 70);
     if (phase === 'matchOver') {
       drawPixelCallout(
         g, width, height,

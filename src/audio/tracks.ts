@@ -82,6 +82,7 @@ export const AUDIO_TRACKS: readonly AudioTrack[] = [
   { id: 'ui_cancel', path: 'assets/audio/sfx/ui_cancel.mp3', kind: 'sfx' },
   { id: 'ui_select', path: 'assets/audio/sfx/ui_select.mp3', kind: 'sfx' },
   { id: 'round_start', path: 'assets/audio/sfx/round_start.mp3', kind: 'sfx' },
+  { id: 'time_up', path: 'assets/audio/sfx/round_start.mp3', kind: 'sfx' },
   { id: 'ko_bell', path: 'assets/audio/sfx/ko_bell.mp3', kind: 'sfx' },
   { id: 'gauge_full', path: 'assets/audio/sfx/gauge_full.mp3', kind: 'sfx' },
   { id: 'super_flash', path: 'assets/audio/sfx/super_flash.mp3', kind: 'sfx' },
@@ -118,7 +119,7 @@ export const AUDIO_TRACKS: readonly AudioTrack[] = [
   ...['bite', 'bite_big', 'claw', 'claw_big', 'stab', 'bump', 'ram', 'tail', 'stomp'].map((name): AudioTrack => (
     { id: `move_${name}`, path: `assets/audio/sfx/move_${name}.mp3`, kind: 'sfx' })),
   // 진행자 목소리. 공룡 이름은 고를 때 불러 준다.
-  ...['round1', 'round2', 'round3', 'fight', 'ko', 'win', 'draw'].flatMap((name) => voice(`ann_${name}`, name)),
+  ...['round1', 'round2', 'round3', 'fight', 'ko', 'timeup', 'win', 'draw'].flatMap((name) => voice(`ann_${name}`, name)),
   ...SPECIES.flatMap((id) => voice(nameCall(id), `name_${id}`)),
 ];
 

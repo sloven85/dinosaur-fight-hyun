@@ -391,12 +391,49 @@ describe('대전 잠금', () => {
     };
     expect([choose(false), choose(true)]).toEqual([false, true]);
   });
-  it('컴퓨터도 열린 공룡 가운데서만 고른다', () => {
+  it('내 공룡과 색을 정한 다음 컴퓨터 공룡을 직접 고르고, 뒤로는 한 걸음씩 물러난다', () => {
+    const { context, pressed, tick, id, scenes } = world();
+    context.session.mode = 'cpu';
+    context.settings.update({ unlockAll: true });
+    context.setScene(new CharacterSelectScene());
+    const tap = (action: string): void => { pressed.add(action); tick(); pressed.clear(); tick(); };
+    const picks = (scenes[0] as unknown as { picks: { cursor: number; locked: boolean }[] }).picks;
+    picks[0].cursor = 4;
+    tap('confirm'); tap('confirm');
+    // 내 것을 정해도 컴퓨터가 마음대로 고르지 않고 기다린다.
+    tick(120);
+    expect([picks[0].locked, picks[1].locked, id()]).toEqual([true, false, 'CharacterSelectScene']);
+    // 랜덤 칸에서 오른쪽으로 세 칸이면 세 번째 공룡이다.
+    for (let n = 0; n < 3; n++) tap('right');
+    expect([picks[0].cursor, picks[1].cursor]).toEqual([4, 2]);
+    tap('confirm');
+    expect(picks[1].locked).toBe(true);
+    tap('cancel');
+    expect([picks[0].locked, picks[1].locked]).toEqual([true, false]);
+    tap('cancel');
+    expect([picks[0].locked, id()]).toEqual([false, 'CharacterSelectScene']);
+    tap('confirm'); tap('left'); tap('left'); tap('confirm');
+    tick(240);
+    expect([id(), ...context.session.characters]).toEqual(['StageSelectScene', CHARACTERS[4].id, CHARACTERS[0].id]);
+  });
+  it('컴퓨터 공룡도 안 연 것은 못 고른다', () => {
+    const { context, pressed, tick, scenes } = world();
+    context.session.mode = 'cpu';
+    context.setScene(new CharacterSelectScene());
+    const picks = (scenes[0] as unknown as { picks: { cursor: number; locked: boolean }[] }).picks;
+    for (let n = 0; n < 3; n++) {
+      if (n === 2) picks[1].cursor = CHARACTERS.length - 1;
+      pressed.add('confirm'); tick(); pressed.clear(); tick();
+    }
+    expect([picks[0].locked, picks[1].locked]).toEqual([true, false]);
+  });
+  it('랜덤 상대도 열린 공룡 가운데서만 나온다', () => {
     for (let round = 0; round < 12; round++) {
       const { context, pressed, tick, id } = world();
       context.session.mode = 'cpu';
       context.setScene(new CharacterSelectScene());
-      for (let n = 0; n < 2; n++) { pressed.add('confirm'); tick(); pressed.clear(); tick(); }
+      // 내 공룡, 내 색, 상대 공룡.
+      for (let n = 0; n < 3; n++) { pressed.add('confirm'); tick(); pressed.clear(); tick(); }
       tick(120);
       expect(id()).toBe('StageSelectScene');
       expect(STARTERS).toContain(context.session.characters[0]);

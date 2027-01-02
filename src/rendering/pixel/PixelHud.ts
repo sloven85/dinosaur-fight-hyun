@@ -160,13 +160,15 @@ export function drawPixelHud(g: CanvasRenderingContext2D, width: number, _height
 }
 
 /** 라운드·승부 글자. 화면을 가로지르는 비스듬한 띠 위에 크게 쓴다. */
-export function drawPixelCallout(g: CanvasRenderingContext2D, width: number, _height: number, label: string, color: string = DOT.gold): void {
+export function drawPixelCallout(g: CanvasRenderingContext2D, width: number, _height: number, label: string, color: string = DOT.gold, y = 104): void {
   if (width % DOT_K_UI !== 0) return;
   inDotGrid(g, DOT_K_UI, (c) => {
-    const y = 104, h = 62, w = dotTextWidth(label, 56) + 110, x = Math.round((VIEW_W - w) / 2 - h * LEAN / 2);
+    // 글자가 길면 띠가 화면 안에 들어오게 줄인다.
+    const size = Math.min(56, Math.floor(56 * 500 / dotTextWidth(label, 56)));
+    const h = 62, w = dotTextWidth(label, size) + 110, x = Math.round((VIEW_W - w) / 2 - h * LEAN / 2);
     slab(c, x, y, w, h, 'rgba(18, 13, 28, 0.78)', LEAN);
     slab(c, x - 14, y, 8, h, color, LEAN);
     slab(c, x + w + 6, y, 8, h, color, LEAN);
-    title(c, label, VIEW_W / 2, y + h / 2, 56, DOT.white, { align: 'center', two: color, rim: 3 });
+    title(c, label, VIEW_W / 2, y + h / 2, size, DOT.white, { align: 'center', two: color, rim: 3 });
   });
 }

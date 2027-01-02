@@ -171,6 +171,8 @@ export class Match {
   matchWinner: PlayerIndex | null = null;
   /** 이번 라운드가 무승부였는지(연출 표시용). */
   roundWasDraw = false;
+  /** 쓰러뜨려서가 아니라 시간이 다 돼서 끝난 라운드인지. */
+  timedOut = false;
   /** 두 플레이어가 같은 캐릭터인지(계획서 4절: 동일 캐릭터 대전 허용, 2P 보조색). */
   readonly mirrorMatch: boolean;
   /** 고른 CPU 난이도. */
@@ -339,6 +341,7 @@ export class Match {
     this.phaseFrames = 0;
     this.roundWinner = null;
     this.roundWasDraw = false;
+    this.timedOut = false;
     this.timerFrames = ROUND_SECONDS * SIMULATION_HZ;
     this.applyAssistHealth();
     this.p1.resetForRound(START_X_P1, 1);
@@ -350,11 +353,12 @@ export class Match {
     this.cpu?.reset();
   }
 
-  private endRound(winner: PlayerIndex | null): void {
+  private endRound(winner: PlayerIndex | null, timedOut = false): void {
     this.phase = 'roundOver';
     this.phaseFrames = 0;
     this.roundWinner = winner;
     this.roundWasDraw = winner === null;
+    this.timedOut = timedOut;
 
     this.projectiles = [];
     for (const fighter of this.fighters) {
@@ -367,6 +371,14 @@ export class Match {
       fighter.kbPerFrame = 0;
     }
 
+    // 시간이 다 된 쪽은 체력이 남아 있으므로 쓰러지지 않고 주저앉는다.
+    if (timedOut) {
+      for (const fighter of this.fighters) {
+        if (fighter.player === winner) fighter.roundWins += 1;
+        fighter.finishRound(fighter.player === winner ? 'victory' : 'crouch');
+      }
+      return;
+    }
     if (winner === null) {
       // 무승부는 승수를 올리지 않고 재라운드한다(계획서 2절).
       this.p1.finishRound('down');
@@ -1252,9 +1264,9 @@ export class Match {
     const ratioP1 = this.p1.health / this.p1.maxHealth;
     const ratioP2 = this.p2.health / this.p2.maxHealth;
     if (Math.abs(ratioP1 - ratioP2) < 1e-6) {
-      this.endRound(null);
+      this.endRound(null, true);
     } else {
-      this.endRound(ratioP1 > ratioP2 ? 0 : 1);
+      this.endRound(ratioP1 > ratioP2 ? 0 : 1, true);
     }
   }
 

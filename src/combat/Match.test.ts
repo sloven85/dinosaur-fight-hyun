@@ -120,6 +120,33 @@ describe('전투 규칙', () => {
 
     expect(match.phase).toBe('roundOver');
     expect(match.roundWinner).toBe(1);
+    // 쓰러뜨린 것이 아니므로 K.O.가 아니고, 진 쪽은 눕지 않고 주저앉는다.
+    expect(match.timedOut).toBe(true);
+    expect(match.consumeEvents().some((event) => event.type === 'ko')).toBe(false);
+    expect([match.p1.state, match.p2.state]).toEqual(['crouch', 'victory']);
+    expect([match.p1.roundWins, match.p2.roundWins]).toEqual([0, 1]);
+  });
+
+  it('공중에서 시간이 끝나면 내려와서 앉고, 다음 라운드로 넘어간다', () => {
+    const match = new Match('versus', ['tyrannosaurus', 'triceratops']);
+    fighting(match);
+    match.p1.health *= 0.5;
+    match.p1.y = -300; match.p1.onGround = false;
+    match.timerFrames = 1;
+    for (let i = 0; i < 90; i++) match.step(new ScriptInput(), FIXED_DT);
+    expect([match.p1.state, match.p1.onGround, match.p1.y]).toEqual(['crouch', true, 0]);
+    for (let i = 0; i < 60; i++) match.step(new ScriptInput(), FIXED_DT);
+    expect([match.phase, match.roundNumber, match.timedOut]).toEqual(['intro', 2, false]);
+  });
+
+  it('마지막 순간에 쓰러뜨리면 타임업이 아니라 K.O.다', () => {
+    const match = new Match('versus', ['tyrannosaurus', 'triceratops']);
+    fighting(match);
+    match.p2.health = 0;
+    match.timerFrames = 1;
+    match.step(new ScriptInput(), FIXED_DT);
+    expect([match.timedOut, match.p2.state]).toEqual([false, 'down']);
+    expect(match.consumeEvents().some((event) => event.type === 'ko')).toBe(true);
   });
 
   it('라운드 시작 시 체력·게이지·타이머가 초기화된다', () => {
@@ -206,6 +233,7 @@ describe('1인 대전 CPU와 도움 설정 (프롬프트 5)', () => {
 
     expect(match.phase).toBe('roundOver');
     expect(match.roundWinner).toBeNull();
+    expect([match.timedOut, match.p1.state, match.p2.state]).toEqual([true, 'crouch', 'crouch']);
   });
 });
 

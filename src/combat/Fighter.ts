@@ -469,7 +469,7 @@ export class Fighter {
   }
 
   /** Terminal poses must never inherit an attack, hold, guard, or recoil deformation. */
-  finishRound(state: 'down' | 'victory'): void {
+  finishRound(state: 'down' | 'victory' | 'crouch'): void {
     this.deferredFall = null;
     this.comboQueue = [];
     this.frozenAttack = null;
@@ -491,7 +491,7 @@ export class Fighter {
 
   /** Continue gravity after combat stops; no input or attacks run during this descent. */
   settleAfterRound(dt: number): void {
-    if (this.state !== 'down' && this.state !== 'victory') return;
+    if (this.state !== 'down' && this.state !== 'victory' && this.state !== 'crouch') return;
     if (this.onGround) { this.y = 0; this.vy = 0; return; }
     this.vy += GRAVITY * dt;
     this.y = Math.min(0, this.y + this.vy * dt);
