@@ -17,7 +17,7 @@ export function drawShot(g: CanvasRenderingContext2D, p: Projectile, image: HTML
   if (!image) {
     rubble.clear();
     if (p.spec.wave) {
-      drawWave(rubble, w, h, p.age);
+      drawWave(rubble, w, h, p.age, p.spec.wave === 'echo');
       g.scale(p.facing, 1);
       rubble.paint(g, WAVES[p.spec.wave]);
       return;
@@ -41,11 +41,11 @@ export function drawShot(g: CanvasRenderingContext2D, p: Projectile, image: HTML
   g.drawImage(page.canvas, -SIDE / 2, -SIDE / 2);
 }
 
-/** 앞으로 볼록한 소리 물결 세 겹. 앞의 것일수록 크고, 나가는 동안 살짝 떨린다. */
-function drawWave(d: Ink, w: number, h: number, age: number): void {
-  const grow = Math.min(1, 0.45 + age * 5);
-  for (let i = 0; i < 3; i++) {
-    const half = h / 2 * (1 - i * 0.24) * grow, front = w / 2 - i * w * 0.34 + Math.sin(age * 40 + i * 2) * 1.2, bend = half * 0.5;
-    d.blade((k) => [front - bend * (2 * k - 1) ** 2, half * (2 * k - 1)], 9 - i * 2, 0, 1, [1, 2, 3], 0.4);
+/** 앞으로 볼록한 소리 물결 세 겹. 앞의 것일수록 크고, 나가는 동안 살짝 떨린다. 돌아오는 메아리는 더 크고 다섯 겹이다. */
+function drawWave(d: Ink, w: number, h: number, age: number, echo: boolean): void {
+  const grow = Math.min(1, 0.45 + age * 5) * (echo ? 1.25 : 1), rings = echo ? 5 : 3;
+  for (let i = 0; i < rings; i++) {
+    const half = h / 2 * (1 - i * (echo ? 0.15 : 0.24)) * grow, front = w / 2 - i * w * 0.34 + Math.sin(age * 40 + i * 2) * 1.2, bend = half * 0.5;
+    d.blade((k) => [front - bend * (2 * k - 1) ** 2, half * (2 * k - 1)], (echo ? 11 : 9) - i * 2, 0, 1, [1, 2, 3], 0.4);
   }
 }

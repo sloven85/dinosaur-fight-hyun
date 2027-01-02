@@ -215,7 +215,7 @@ export const DE: Readonly<Record<string, string>> = {
 
   // --- 확장팩: 파라사우롤로푸스 ---
   '파라사우롤로푸스': 'Parasaurolophus', '파라': 'Para', '메아리': 'Echo', '긴 볏으로 우렁차게 우는 공룡 · 울음이 벽에 튕겨 돌아와요': 'Ruft laut mit langem Kamm · Sein Ruf prallt von der Wand zurück', '부리 들이받기': 'Schnabelstoß', '볏 내려치기': 'Kammschlag',
-  '메아리 울음': 'Echoruf', '긴 부리가 멀리까지 닿아요': 'Der lange Schnabel reicht weit', '볏으로 떠서 발라당 뒤집어요': 'Hebt dich hoch und dreht dich um', '발라당 뒤집기': 'Rückenroller', '울음으로 날려 보내기': 'Wegblas-Ruf', '부리로 또 콕': 'Noch ein Picker',
+  '어질어질!': 'Schwindlig!', '메아리 울음': 'Echoruf', '긴 부리가 멀리까지 닿아요': 'Der lange Schnabel reicht weit', '볏으로 떠서 발라당 뒤집어요': 'Hebt dich hoch und dreht dich um', '발라당 뒤집기': 'Rückenroller', '울음으로 날려 보내기': 'Wegblas-Ruf', '부리로 또 콕': 'Noch ein Picker',
   '볏으로 밀기': 'Kammschub', '고개 들어 툭': 'Kopf hoch', '볏 되돌려치기': 'Kamm-Rückschlag', '빽 소리쳐 밀기': 'Schrei-Schub', '볏으로 발 걸기': 'Kamm-Feger', '달려들어 콕': 'Sprint-Picker',
   '볏 걸어 올리기': 'Kamm-Heber', '부리로 콕콕': 'Doppelpicker', '번쩍 일어나 찍기': 'Aufbäum-Stampfer', '콕 찍고 물러나기': 'Picken und zurück', '껑충 뛰어 볏 찍기': 'Sprung-Kammschlag', '텅!': 'BOING!',
 };

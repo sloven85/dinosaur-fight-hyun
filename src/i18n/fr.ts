@@ -215,7 +215,7 @@ export const FR: Readonly<Record<string, string>> = {
 
   // --- 확장팩: 파라사우롤로푸스 ---
   '파라사우롤로푸스': 'Parasaurolophus', '파라': 'Para', '메아리': 'Écho', '긴 볏으로 우렁차게 우는 공룡 · 울음이 벽에 튕겨 돌아와요': 'Il crie fort avec sa longue crête · Son cri rebondit sur les murs', '부리 들이받기': 'Coup de bec', '볏 내려치기': 'Coup de crête',
-  '메아리 울음': 'Cri en écho', '긴 부리가 멀리까지 닿아요': 'Son long bec va loin', '볏으로 떠서 발라당 뒤집어요': 'Te soulève et te retourne', '발라당 뒤집기': 'Ventre en l\'air', '울음으로 날려 보내기': 'Cri qui envoie', '부리로 또 콕': 'Encore un coup de bec',
+  '어질어질!': 'Sonné\u00a0!', '메아리 울음': 'Cri en écho', '긴 부리가 멀리까지 닿아요': 'Son long bec va loin', '볏으로 떠서 발라당 뒤집어요': 'Te soulève et te retourne', '발라당 뒤집기': 'Ventre en l\'air', '울음으로 날려 보내기': 'Cri qui envoie', '부리로 또 콕': 'Encore un coup de bec',
   '볏으로 밀기': 'Poussée de crête', '고개 들어 툭': 'Tête en haut', '볏 되돌려치기': 'Retour de crête', '빽 소리쳐 밀기': 'Cri qui pousse', '볏으로 발 걸기': 'Croche-crête', '달려들어 콕': 'Bec en courant',
   '볏 걸어 올리기': 'Crête vers le haut', '부리로 콕콕': 'Double coup de bec', '번쩍 일어나 찍기': 'Debout et boum', '콕 찍고 물러나기': 'Bec et recul', '껑충 뛰어 볏 찍기': 'Saut coup de crête', '텅!': 'BOING\u00a0!',
 };

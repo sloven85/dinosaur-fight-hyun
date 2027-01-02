@@ -8,7 +8,7 @@
       "cpuStyle": "balanced",
       "cpuPace": {
         "easy": 1.1,
-        "normal": 1.24
+        "normal": 1.18
       },
       "baseHealth": 275,
       "speedScale": 1.05,
@@ -256,8 +256,9 @@
             "pierce": true,
             "fx": "special",
             "echo": {
-              "damage": 12,
-              "knockback": 40,
+              "damage": 10,
+              "knockback": 200,
+              "drag": true,
               "hitstun": 20,
               "hitstop": 7,
               "stun": 62

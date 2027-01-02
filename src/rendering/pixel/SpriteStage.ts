@@ -15,6 +15,7 @@ import { onArt, ceiling, outline, strike, support, type Pose } from './DuelMotio
 import { drawKiAura } from './KiAura';
 import { DashTrail, bracePose, dashPose } from './DashMotion';
 import { diveDepth, divePose, drawFoam, drawPool } from './DiveMotion';
+import { drawDizzy, dizzyPose } from './DizzyArt';
 import { flightPose, grabPose } from './GrabMotion';
 import { drawCrestFlare, showFor } from './Showcase';
 import { uniqueTips } from './UniqueTips';
@@ -285,6 +286,7 @@ export class SpriteStage {
       }
       dashPose(f, p);
       bracePose(f, p);
+      dizzyPose(f, p);
       this.poses.set(f, p);
     }
     // Wind-down and counter stances supply the pose that incoming attacks
@@ -634,6 +636,7 @@ export class SpriteStage {
       drawKiAura(g, pose?.assets ?? assets, frame, fighter.player, drawX, feetY, pose?.dir ?? fighter.facing, scale, lean ?? 0, sole ?? 0, this.aura[fighter.player]);
     }
     drawSpriteFrame(g, pose?.assets ?? assets, frame, drawX, feetY, pose?.dir??fighter.facing, scale, fighter.look, lean, sole);
+    if (pose) drawDizzy(g, fighter, pose, groundY);
     if (diving) {
       g.restore();
       drawFoam(g, fighter, drawX, groundY);

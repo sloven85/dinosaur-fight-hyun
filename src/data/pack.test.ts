@@ -41,7 +41,7 @@ describe('확장팩', () => {
 });
 
 /** 파라가 상대와 떨어져 메아리 울음을 쓴다. foe는 상대가 그 틱에 누르고 있는 단추. */
-function call(x: number, gap: number, foe: (tick: number, m: Match) => string[] = () => [], other = 'carnotaurus') {
+function call(x: number, gap: number, foe: (tick: number, m: Match) => string[] = () => [], other = 'carnotaurus', ticks = 260) {
   const m = new Match('versus', [PARA, other], [rig(PARA), rig(other)], { duel: true, impactTiming: true });
   m.phase = 'fight';
   m.p1.x = x;
@@ -49,7 +49,7 @@ function call(x: number, gap: number, foe: (tick: number, m: Match) => string[] 
   m.p1.meter = 100;
   const log: (MatchEvent & { t: number })[] = [], facing: number[] = [];
   let last: string[] = [];
-  for (let t = 0; t < 260; t++) {
+  for (let t = 0; t < ticks; t++) {
     const keys = foe(t, m);
     m.step({ isHeld: (p, k) => p === 1 && keys.includes(k), isPressed: (p, k) => (p === 0 ? t === 1 && k === 'special' : keys.includes(k) && !last.includes(k)) }, 1 / 60);
     last = keys;
@@ -81,10 +81,17 @@ describe('메아리 울음', () => {
     expect([hits.length, lost]).toEqual([0, 0]);
   });
 
-  it('막으면 기절하지 않고 조금만 아프다', () => {
-    const { hits, guards, stuns, lost } = call(500, 500, () => ['right']);
-    expect([hits.length, guards.length, stuns.length]).toEqual([0, 2, 0]);
-    expect(lost).toBeLessThan(8);
+  it('나가는 울음은 막을 수 있지만, 등 뒤에서 돌아오는 메아리는 막을 수 없다', () => {
+    const { hits, guards, stuns } = call(500, 500, () => ['right']);
+    expect([guards.length, hits.length, stuns.length]).toEqual([1, 1, 1]);
+    expect(guards[0].t).toBeLessThan(hits[0].t);
+  });
+
+  it('메아리에 맞으면 파라 쪽으로 밀려오고, 파라는 제자리에 있다', () => {
+    const after = call(500, 500), before = call(500, 500, undefined, 'carnotaurus', after.stuns[0].t);
+    expect(before.stuns).toHaveLength(0);
+    expect(after.m.p1.x).toBeCloseTo(before.m.p1.x, 0);
+    expect(before.m.p2.x - after.m.p2.x).toBeGreaterThan(150);
   });
 });
 
