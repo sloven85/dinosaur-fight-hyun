@@ -4,7 +4,7 @@ import { PROGRESS_STORAGE_KEY, ProgressStore, STARTERS, arcadeStrength } from '.
 import { createSession } from '../core/session';
 import { SettingsStore } from '../core/settings';
 import { CHARACTERS, STAGES, getStage } from '../data';
-import { PROLOGUE, ROUTES, SHORT_NAMES, TRUE_ENDING, type StoryScript } from '../data/story';
+import { ALTAR, PROLOGUE, ROUTES, SHORT_NAMES, TRUE_ENDING, type StoryScript } from '../data/story';
 import { AUDIO_TRACKS } from '../audio/tracks';
 import type { AssetLoader } from '../rendering/AssetLoader';
 import { drawArcadeSelect, drawUnlockScreen } from '../rendering/pixel/ArcadeScreens';
@@ -108,6 +108,19 @@ describe('아케이드 대본', () => {
       }
     });
     expect(popped).toEqual([]);
+  });
+
+  it('태양의 돌은 높은 제단에서 떨어져 깨지고, 마지막에 같은 제단 위에서 다시 붙는다', () => {
+    const begin = stateAfter(PROLOGUE, 0).props, drop = PROLOGUE.beats.findIndex((beat) => beat.props?.stone?.fall);
+    expect([begin.pedestal.x, begin.stone.x, begin.stone.y]).toEqual([ALTAR.x, ALTAR.x, ALTAR.top]);
+    // 가장 작은 벨로의 머리보다 높은 곳에서 떨어진다.
+    expect(ALTAR.top).toBeGreaterThanOrEqual(90);
+    expect(stateAfter(PROLOGUE, drop).props.stone).toMatchObject({ y: ALTAR.top, wobble: true });
+    expect(PROLOGUE.beats[drop].props!.stone!.y).toBe(0);
+    expect(PROLOGUE.beats[drop + 1].props!.stone!.crack).toBe(true);
+    const end = stateAfter(TRUE_ENDING, TRUE_ENDING.beats.length).props;
+    expect([end.pedestal.x, end.stone.x, end.stone.y]).toEqual([ALTAR.x, ALTAR.x, ALTAR.top]);
+    for (const piece of Object.values(stateAfter(TRUE_ENDING, 0).props)) if (piece.kind !== 'pedestal') expect(piece.y).toBe(ALTAR.top);
   });
 
   it('돌이 깨지면 세 힘이 잠들고, 셋이 다시 붙은 마지막 이야기에서만 모두 깨어난다', () => {
