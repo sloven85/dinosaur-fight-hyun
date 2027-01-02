@@ -53,7 +53,7 @@ export class ResultScene extends BaseScene {
     }
     const options = this.options;
 
-    // 결과 화면 버튼은 가로로 늘어놓는다 — 좌우로도 움직여야 보이는 방향과 맞는다(정종길 11/4).
+    // 결과 화면 버튼은 가로로 늘어놓는다 — 좌우로도 움직여야 보이는 방향과 맞는다(11/4 제보).
     if (input.anyPressed('left') || input.anyPressed('up')) this.index = moveListIndex(this.index, options.length, -1);
     if (input.anyPressed('right') || input.anyPressed('down')) this.index = moveListIndex(this.index, options.length, 1);
     if (input.anyPressed('confirm')) {

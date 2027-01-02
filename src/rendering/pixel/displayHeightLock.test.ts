@@ -7,14 +7,13 @@ import { PIXEL_ART_SCALE, PIXEL_LAYER_W, PIXEL_VIEW_W } from './PixelBackground'
 import { PARALLAX } from './SpriteStage';
 
 /**
- * 그림 크기(artHeight)와 판정 키(displayHeight)를 분리해서 잠근다 (jk 확정 2026-10-29).
+ * 그림 크기(artHeight)와 판정 키(displayHeight)를 분리해서 잠근다 (확정 2026-10-29).
  *
  * - `artHeight` = idle 최고 프레임 알파 bbox 높이 × 4 → **렌더 크기**. 아트가 바뀌면 이 테스트가
  *   먼저 깨져서, 그림만 새로 넣고 기준값을 몰래 두는 일을 막는다.
  * - `displayHeight` = **판정 키**. 판정·피해·사거리는 아트 교체에 흔들리지 않아야 하므로,
  *   여기 값을 상수 표로 못 박아 둔다. 그림이 커졌다고 이 표를 고치면 그건 판정 변경이다.
- * - 두 값의 차이는 `scripts/height-ratio-table.py`가 12행 표로 낸다(±2% 확인용).
-
+ * - 두 값의 차이는 이 테스트가 종마다 확인한다.
  * 지금 차이: 티라노만 아트 452 vs 판정 436(+3.7%) — 마스터 판단 대기. 나머지 11종은 0.0%.
  */
 const ROOT = 'dev-art/species';

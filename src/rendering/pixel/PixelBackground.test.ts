@@ -3,7 +3,7 @@ import {
   LAYER_PARALLAX, PIXEL_LAYER_H, PIXEL_LAYER_W, PIXEL_VIEW_W, PixelBackground, drawCenteredLayer, drawTiledLayer, pixelScaleFor,
 } from './PixelBackground';
 
-// jk 확정 2026-10-29: 아트 1px = 화면 4px. 창은 480×270 아트 px(1920×1080 ÷ 4),
+// 확정 2026-10-29: 아트 1px = 화면 4px. 창은 480×270 아트 px(1920×1080 ÷ 4),
 // 배경 레이어는 640×360 아트 px를 그대로 4배로 그려 창보다 크게 나온다.
 describe('도트 배율: 아트 1px = 화면 4px', () => {
   it('1920×1080 화면의 배율은 4다(캐릭터·배경 공통)', () => {

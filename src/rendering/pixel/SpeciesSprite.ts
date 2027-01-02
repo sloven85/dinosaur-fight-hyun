@@ -225,7 +225,7 @@ export function snapToScale(value: number, scale: number): number {
 
 /**
  * 상태 → 재생할 클립. **항상 클립을 돌려준다** — "그림이 없으니 파츠 렌더러로 그린다"는
- * 폴백을 만들지 않기 위해서다(jk 확정 2026-10-29: 파츠 조립 금지, 전신 1프레임만).
+ * 폴백을 만들지 않기 위해서다(확정 2026-10-29: 파츠 조립 금지, 전신 1프레임만).
  * 매핑이 없는 상태는 가장 가까운 전신 클립으로 보낸다.
  */
 export function spriteStateFor(fighter: Fighter): SpriteState {

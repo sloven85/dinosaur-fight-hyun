@@ -14,7 +14,7 @@ export function bindingKeyFor(player: PlayerIndex, action: Action): string {
 }
 
 /**
- * 키보드 배치(jk 요청·디렉터 확정 A안, 2026-10-01).
+ * 키보드 배치(요청·디렉터 확정 A안, 2026-10-01).
  * 두 사람이 키보드 하나를 나눠 쓸 때 각자 손이 놓인 쪽에서 모든 버튼을 누를 수 있게 한다.
  *
  * 1P(왼쪽): 이동 A D W S · 약/강/특수 F G H · 잡기 T · 확인 F · 취소 G · 일시정지 1 / 2
